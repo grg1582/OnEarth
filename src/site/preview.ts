@@ -41,6 +41,7 @@ ${await script(['tabs.js', 'articles.js', 'coverage.js', 'line.js'])}
 const views = [...document.querySelectorAll('[data-view]')];
 const route = () => {
   const name = location.hash.slice(1);
+  if (document.getElementById(name)?.closest('[data-view=about]')) return;
   const found = views.find(v => v.dataset.view === name) ?? views[0];
   for (const v of views) v.hidden = v !== found;
   scrollTo(0, 0);
