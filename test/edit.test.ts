@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { articleId, type Article } from '../src/article.ts';
 import type { Event } from '../src/cluster.ts';
 import type { Group } from '../src/sources.ts';
-import { findFor, problems, toView, unsummarised, untranslated, type Edit } from '../src/edit.ts';
+import { findFor, problems, toView, unsummarised, untranslated, withLead, type Edit } from '../src/edit.ts';
 
 const article = (over: Partial<Article>): Article => ({
   url: 'https://x.example/right', sourceId: 'kipa', group: 'right', lang: 'he', title: 'השר הודיע על רפורמה במחירי הדיור',
@@ -109,4 +109,11 @@ test('a comparison is not shown when it or one of its summaries has a problem', 
   const wrong = compared('ייבנו 40 אלף דירות.');
   wrong.points = { ...two, right: [{ text: 'השר מבטיח 60 אלף דירות.', from: [id(right)] }] };
   assert.equal(toView(event, wrong).comparison, undefined);
+});
+
+test('the first event has articles from the right, the center and the left', () => {
+  const view = (slug: string, groups: Group[]) => ({ slug, sides: Object.fromEntries(groups.map(g => [g, { points: [], cards: [{}] }])) }) as never;
+  const order = (...views: [string, Group[]][]) => withLead(views.map(v => view(...v))).map(v => v.slug);
+  assert.deepEqual(order(['a', ['center', 'left', 'arab']], ['b', ['right']], ['c', ['right', 'center', 'left']], ['d', ['right', 'center', 'left', 'haredi']]), ['c', 'a', 'b', 'd']);
+  assert.deepEqual(order(['a', ['center']], ['b', ['right']]), ['a', 'b']);
 });

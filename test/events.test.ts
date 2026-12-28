@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { articleId, type Article } from '../src/article.ts';
-import { cluster, findEvents, placeStories, rejoin, score, separate, toEvents } from '../src/cluster.ts';
+import { cluster, findEvents, join, placeStories, rejoin, score, separate, toEvents } from '../src/cluster.ts';
 import { parseOpening } from '../src/front-pages.ts';
 import { mergeArticles } from '../src/store.ts';
 import { isInScope } from '../src/topic.ts';
@@ -50,7 +50,7 @@ test('a place on a home page counts less as the report and the event get older',
   near(score(event(now.toISOString(), { n12: 2 }), now), 2 / center / 2 + 1 / 5);
   // A side with more outlets does not weigh more: all three home pages of the center give 2 together.
   near(score(event(now.toISOString(), { ynet: 1, maariv: 1, n12: 1 }), now), 2 + 1 / 5);
-  near(score(event(now.toISOString(), { haaretz: 1 }), now), 2 * 0.7 + 1 / 5);
+  near(score(event(now.toISOString(), { haaretz: 1 }), now), 2 + 1 / 5);
   near(score(event(now.toISOString(), { kikar: 1, kore: 1 }), now), 1 + 1 / 5);
   // Three outlets have reported on it since the morning, and each has a new report from this minute.
   const sources = ['ynet', 'haaretz', 'kipa'];
@@ -111,4 +111,9 @@ test('the start of an article is read from its description and its first lines',
   const html = '<meta charset="utf-8"><meta name="description" content="מה &quot;קרה&quot;"/><script>{"articleBody":"שורה \\"ראשונה\\" <b>כאן</b>"}</script>';
   assert.equal(parseOpening(html), 'מה "קרה" שורה "ראשונה" כאן');
   assert.equal(parseOpening('<p>ללא תיאור</p>'), '');
+});
+
+test('the article of a story that the editor placed moves into the event', () => {
+  assert.deepEqual(join([[0, 1], [2], [3, 4]], 2, 1), [[0, 1, 2], [3, 4]]);
+  assert.deepEqual(join([[0, 1], [2]], 1, 0), [[0, 1], [2]]);
 });

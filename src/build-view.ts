@@ -1,7 +1,7 @@
 // Joins the events with what the editor wrote, into data/site.json (EventView[]). Problems are printed, and a
 // summary with a problem is left out.
 import type { Event } from './cluster.ts';
-import { findFor, problems, toView, unsummarised, untranslated, type Edit, type Edits } from './edit.ts';
+import { findFor, problems, toView, unsummarised, untranslated, withLead, type Edit, type Edits } from './edit.ts';
 import type { EventView } from './site/model.ts';
 import { EDITS_FILE, EVENTS_FILE, NO_EDITS, readJson, SITE_FILE, writeJson } from './store.ts';
 
@@ -26,6 +26,6 @@ for (const event of events) {
   if (found.every(p => p.part)) views.push(toView(event, edit));
 }
 if (new Set(views.map(v => v.slug)).size !== views.length) throw new Error('Two events have the same slug');
-await writeJson(SITE_FILE, views);
+await writeJson(SITE_FILE, withLead(views));
 console.log(`${SITE_FILE}: ${views.length} events, ${failed} problems`);
 if (failed || !views.length) process.exitCode = 1;

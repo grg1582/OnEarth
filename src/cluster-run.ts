@@ -1,8 +1,8 @@
 import { articleId, type Article } from './article.ts';
-import { center, cluster, findEvents, placeStories, rejoin, separate, toEvents } from './cluster.ts';
+import { center, cluster, findEvents, join, placeStories, rejoin, separate, toEvents } from './cluster.ts';
 import type { Edits } from './edit.ts';
 import { embed } from './embed.ts';
-import type { FrontStory } from './front-pages.ts';
+import { storyKey, type FrontStory } from './front-pages.ts';
 import { GROUP_NAMES, SOURCES } from './sources.ts';
 import { ARTICLES_FILE, EDITS_FILE, EVENTS_FILE, FRONT_FILE, NO_EDITS, OPEN_STORIES_FILE, readJson, writeJson } from './store.ts';
 import { isInScope } from './topic.ts';
@@ -27,7 +27,15 @@ const indexes = (ids: string[]) => ids.flatMap((id) => at.get(id) ?? []);
 const edits = await readJson<Edits>(EDITS_FILE, NO_EDITS);
 const written = edits.events
   .map((e) => ({ kept: indexes(e.read.filter((id) => !e.dropped?.includes(id))), dropped: indexes(e.dropped ?? []) }));
-const clusters = separate(rejoin(cluster(vectors), written.map((w) => w.kept)), written);
+// The editor found the event of these stories. Their articles belong to it too, and can be the only ones of their side.
+const inFeed = new Map(articles.map((a, i) => [storyKey(a.url), i]));
+const placed = front.flatMap((s) => {
+  const target = at.get(edits.stories?.[articleId(s.url)] ?? '');
+  const article = inFeed.get(storyKey(s.url));
+  return target === undefined || article === undefined ? [] : [{ article, target }];
+});
+const joined = placed.reduce((all, { article, target }) => join(all, article, target), rejoin(cluster(vectors), written.map((w) => w.kept)));
+const clusters = separate(joined, written);
 const clusterOf = (id: string) => clusters.findIndex((c) => c.includes(at.get(id) ?? -1));
 const chosen = new Map(Object.entries(edits.stories ?? {}).map(([story, article]) => [story, clusterOf(article)] as const).filter(([, n]) => n >= 0));
 const found = findEvents(front, embedded.slice(articles.length), articles, vectors, clusters, chosen);

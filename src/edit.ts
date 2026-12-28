@@ -79,6 +79,15 @@ export function findFor<T extends { read: string[] }>(event: Event, written: T[]
   return best;
 }
 
+/** The first event of the home page needs articles from each of these sides. */
+const LEAD_SIDES: Group[] = ['right', 'center', 'left'];
+
+/** Puts first the highest event that the right, the center and the left all have articles on. The rest keep their order. */
+export function withLead(views: EventView[]): EventView[] {
+  const lead = views.find(v => LEAD_SIDES.every(g => v.sides[g]?.cards.length));
+  return lead ? [lead, ...views.filter(v => v !== lead)] : views;
+}
+
 /** The event's articles, without those that the editor dropped. */
 export function kept(event: Event, edit: Edit): Article[] {
   const dropped = new Set(edit.dropped);
