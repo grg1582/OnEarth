@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { readJson, SITE_FILE, writeJson } from '../store.ts';
 import { buildSite, type SiteFile } from './build.ts';
 import { iconStyles } from './icons.ts';
-import type { EventView } from './model.ts';
+import type { EventView, Past } from './model.ts';
 
 const where = process.argv.includes('--local') ? '--local' : '--remote';
 const email = process.env.CONTACT_EMAIL;
@@ -24,8 +24,16 @@ async function store(name: string, entries: unknown[]): Promise<void> {
   if (status !== 0) throw new Error(`The ${name} were not stored`);
 }
 
-const { files, pages } = await buildSite(events, { email, iconCss: await iconStyles() });
+/** The events whose pages are stored. Only an answer that there is no list yet starts a new one, so that a failure cannot empty it. */
+function storedArchive(): Past[] {
+  const { status, stdout, stderr } = spawnSync('npx', ['wrangler', 'kv', 'key', 'get', 'archive', '--binding', 'SITE', where, '--text'], { encoding: 'utf8', maxBuffer: 1e8 });
+  if (status === 0 && stdout.trim().startsWith('[')) return JSON.parse(stdout) as Past[];
+  if (/404: Not Found|Value not found/.test(stdout + stderr)) return [];
+  throw new Error(`The archive could not be read: ${stderr || stdout}`);
+}
+
+const { files, pages, archive } = await buildSite(events, { email, iconCss: await iconStyles(), archive: storedArchive() });
 // The files go first, so that no page asks for one that is not there yet.
 await store('files', files.map(entry));
-await store('pages', pages.map(entry));
-console.log(`Stored ${pages.length} pages and ${files.length} files`);
+await store('pages', [...pages.map(entry), { key: 'archive', value: JSON.stringify(archive) }]);
+console.log(`Stored ${pages.length} pages and ${files.length} files. The archive has ${archive.length - events.length} events besides those of the home page.`);

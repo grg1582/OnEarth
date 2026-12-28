@@ -6,6 +6,7 @@ for (const link of document.querySelectorAll('[data-back]')) {
     if (event.ctrlKey || event.metaKey || event.shiftKey) return;
     const from = document.referrer && new URL(document.referrer);
     if (!from || from.origin !== location.origin || from.pathname === location.pathname || history.length < 2) return;
+    if (link.dataset.back && from.pathname !== link.dataset.back) return;
     event.preventDefault();
     history.back();
   });

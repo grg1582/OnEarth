@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Card, EventView } from '../src/site/model.ts';
 import { stylesheet } from '../src/site/assets.ts';
-import { aboutPage, eventPage, footer, home, openingGroup, percentages, placeInTime, ratingsPage, timeline } from '../src/site/render.ts';
+import { aboutPage, archivePage, eventPage, footer, home, listed, openingGroup, percentages, placeInTime, ratingsPage, timeline } from '../src/site/render.ts';
 import { BY_POPULARITY, LINK_ONLY, SOURCES } from '../src/sources.ts';
 import { hebrewDate, hebrewNumber, sunset } from '../src/site/today.js';
 
@@ -151,7 +151,7 @@ test('the dark colours are the same by choice and by device', async () => {
 });
 
 test('the events and the pages of explanations have a link back', () => {
-  for (const html of [eventPage(event(), href), ratingsPage(href), aboutPage(href, 'desk@example.com')]) assert.match(html, /<a class="back" href="[^"]+" data-back>/);
+  for (const html of [eventPage(event(), href), ratingsPage(href), aboutPage(href, 'desk@example.com')]) assert.match(html, /<a class="back" href="[^"]+" data-back="">/);
 });
 
 test('an event stands on the timeline when its third outlet reported on it', () => {
@@ -170,6 +170,20 @@ test('the timeline has the newest event first, under the date of its day', () =>
   const on = (slug: string, publishedAt: string) => event({ slug, sides: { center: { points: [], cards: [card({ publishedAt })] } } });
   const html = timeline([on('old', '2026-12-27T10:00:00.000Z'), on('new', '2026-12-28T10:05:00.000Z')], href);
   assert.match(html, /<h2>יום שני, 28 בדצמבר<\/h2>[\s\S]*12:05[\s\S]*href="\/new"[\s\S]*<h2>יום ראשון, 27 בדצמבר<\/h2>[\s\S]*href="\/old"/);
+});
+
+test('a list has a button for each of its topics, and none when there is only one', () => {
+  const html = home([event(), event({ slug: 'b', topic: 'ביטחון וחוץ' }), event({ slug: 'c', topic: 'ביטחון' })], href);
+  assert.deepEqual([...html.matchAll(/data-show-topic="([^"]*)"/g)].map(m => m[1]), ['', 'ביטחון', 'כלכלה']);
+  assert.deepEqual([...html.matchAll(/<li[^>]* data-topic="([^"]*)"/g)].map(m => m[1]), ['כלכלה', 'ביטחון', 'ביטחון']);
+  assert.ok(!home([event(), event({ slug: 'b' })], href).includes('data-show-topic'));
+});
+
+test('the archive goes by days, newest first, and leads back to the home page', () => {
+  const past = (slug: string, updatedAt: string) => ({ ...listed(event({ slug, updatedAt })), storedAt: updatedAt });
+  const html = archivePage([past('a', '2026-12-26T10:00:00.000Z'), past('b', '2026-12-28T08:00:00.000Z'), past('c', '2026-12-28T22:30:00.000Z')], href);
+  assert.deepEqual([...html.matchAll(/<h2>([^<]+)|href="\/([abc])"/g)].map(m => m[1] ?? m[2]), ['יום שלישי, 29 בדצמבר', 'c', 'יום שני, 28 בדצמבר', 'b', 'יום שבת, 26 בדצמבר', 'a']);
+  assert.match(html, /data-back="\/home">.*חזרה לעמוד הראשי/);
 });
 
 test('the comparison is a tab of its own, and keeps one order of the sides', () => {

@@ -42,7 +42,7 @@ The first `cluster` run downloads a language model of about 280 MB into `.cache/
 - `BY_POPULARITY` in the same file is a fixed order, from the most to the least visited site. Each side's articles follow it, and an outlet repeats only after the others had a turn. The full list takes the sides in turn, starting with the side whose summary is open.
 - `src/topic.ts` leaves out sport, celebrity news and lifestyle.
 - `src/cluster.ts` joins articles on one event by the similarity of their text, across Hebrew and Arabic.
-- Events are ranked by their place on the home pages of the popular outlets in `src/front-pages.ts`: the main story of one home page gives an event 1, the second gives 1/2, the third 1/3, and so on. The rest go by the coverage of the last 24 hours: first the number of outlets, then of sides, then of articles. An event needs four outlets.
+- Events are ranked by their place on the home pages of the popular outlets in `src/front-pages.ts`: the main story of one home page gives an event 1, the second gives 1/2, the third 1/3, and so on. Each outlet that reported on it adds 1/8. All of these halve with every four hours that pass since that outlet's last report, so the first event is recent and also widely covered. An event needs four outlets.
 - `/timeline` shows the same events by time. An event stands at the time its third outlet reported on it, on the last day that had three.
 - `docs/update.md` is what the scheduled task does on each run.
 - `src/edit.ts` holds what the editor writes about an event and the checks on it. Every point of a summary names the articles it comes from. A point with a number that they do not have, a quotation, copied wording or an outlet's name removes that side's summary.
@@ -51,8 +51,8 @@ The first `cluster` run downloads a language model of about 280 MB into `.cache/
 - `src/site/render.ts` makes the pages. Every side gets the same space, and every event opens with the center's summary.
 
 - `src/site/pictures.ts` cuts each picture around the middle of its subject, which the editor marks with `npm run picture -- focus`. The lists get a small cut, and the first event gets a wide and a tall one. `data/edits.json` keeps the whole picture, up to 1,920 pixels wide.
-- `src/site/build.ts` turns the events into files. `src/site/publish.ts` stores them in Workers KV, and `src/worker/` serves them. An event's page stays for 30 days after the event leaves the home page.
+- `src/site/build.ts` turns the events into files. `src/site/publish.ts` stores them in Workers KV, and `src/worker/` serves them. An event's page stays for 30 days after the event leaves the home page, and `/archive` lists it. The list is the KV entry `archive`, which each publish reads and stores again.
 - `/stats` shows the counts, behind its own code (the secret `STATS_CODE`). `src/worker/counter.ts` keeps them in a Durable Object: readers in each day and month, and how often each event was opened. The browser keeps the days on which it opened the site, and only their number is used, so nothing identifies a reader. A reader is regular after 8 days in one month. A browser with the code of `/stats` is not counted.
-- Workers KV allows 1,000 writes a day on the free plan. An update takes about 40, and reports stop at 100 a day. The counts do not use it.
+- Workers KV allows 1,000 writes a day on the free plan. An update takes about 42, and reports stop at 100 a day. The counts do not use it.
 
 `data/` is not committed, because the headlines belong to the outlets.

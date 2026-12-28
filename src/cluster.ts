@@ -94,8 +94,12 @@ export function separate(clusters: number[][], written: { kept: number[]; droppe
   }), clusters);
 }
 
-/** An event's coverage is counted in this time, so that yesterday's story goes down by itself. */
+/** An event is shown for its coverage in this time. */
 const RANK_HOURS = 24;
+/** After this time an outlet's report counts half as much, and after twice the time a quarter. */
+const HALF_LIFE_HOURS = 4;
+/** This many outlets with a report from this minute weigh as much as the main story of one home page. */
+const OUTLETS_PER_MAIN_STORY = 8;
 
 /**
  * Finds the event of each home page story, as an index into `clusters`: by its address, or else by the headlines
@@ -124,8 +128,20 @@ export function placeStories(
   return places;
 }
 
-/** The main story of a home page gives an event 1, the second gives 1/2, the third 1/3, and so on. */
-export const frontScore = (front: Record<string, number>) => Object.values(front).reduce((sum, place) => sum + 1 / place, 0);
+/**
+ * How high an event stands on the site. The main story of a home page gives it 1, the second 1/2, the third 1/3, and so
+ * on, and every outlet that reported on it gives a little more. Each of these fades with the age of that outlet's last
+ * report, so the first event is a recent one that is also much talked about.
+ */
+export function score(event: Pick<Event, 'articles' | 'front'>, now: Date): number {
+  const latest = new Map<string, number>();
+  for (const a of event.articles) latest.set(a.sourceId, Math.max(latest.get(a.sourceId) ?? 0, Date.parse(a.publishedAt)));
+  const newest = Math.max(...latest.values());
+  // An outlet can show a story at the top that its feed does not have. The event's last report then gives the time.
+  const fresh = (sourceId: string) => 0.5 ** (Math.max(0, now.getTime() - (latest.get(sourceId) ?? newest)) / 3_600_000 / HALF_LIFE_HOURS);
+  const front = Object.entries(event.front).reduce((sum, [sourceId, place]) => sum + fresh(sourceId) / place, 0);
+  return front + [...latest.keys()].reduce((sum, sourceId) => sum + fresh(sourceId), 0) / OUTLETS_PER_MAIN_STORY;
+}
 
 /** Some outlets publish one article at two addresses. */
 function withoutRepeats(articles: Article[]): Article[] {
@@ -137,17 +153,14 @@ function withoutRepeats(articles: Article[]): Article[] {
 }
 
 /**
- * Builds events, in the order of the site: first the ones that are highest on the home pages of the popular
- * outlets. The rest, and equal ones, go by the coverage of the last day: number of outlets, then of groups,
- * then of articles. An event needs `minSources` outlets in that time, or on
- * their home pages now, because with fewer there is little to compare. `places` comes from placeStories.
+ * Builds events, in the order of the site, which `score` gives. An event needs `minSources` outlets in the last day, or
+ * on their home pages now, because with fewer there is little to compare. `places` comes from placeStories.
  */
 export function toEvents(articles: Article[], clusters: number[][], now: Date, places: Record<string, number>[] = [], minSources = 4): Event[] {
   const recent = now.getTime() - RANK_HOURS * 3_600_000;
   return clusters
     .map((indexes, n) => {
       const list = withoutRepeats(indexes.map((i) => articles[i]!).sort((a, b) => a.publishedAt.localeCompare(b.publishedAt)));
-      const latest = list.filter((a) => Date.parse(a.publishedAt) >= recent);
       const event: Event = {
         id: list[0]!.url,
         articles: list,
@@ -155,12 +168,10 @@ export function toEvents(articles: Article[], clusters: number[][], now: Date, p
         groups: [...new Set(list.map((a) => a.group))],
         front: places[n] ?? {},
       };
-      const rank = [
-        frontScore(event.front), new Set([...latest.map((a) => a.sourceId), ...Object.keys(event.front)]).size, new Set(latest.map((a) => a.group)).size, latest.length,
-      ] as const;
-      return { event, rank };
+      const outlets = new Set([...list.filter((a) => Date.parse(a.publishedAt) >= recent).map((a) => a.sourceId), ...Object.keys(event.front)]);
+      return { event, outlets: outlets.size, score: score(event, now) };
     })
-    .filter(({ rank }) => rank[1] >= minSources)
-    .sort((a, b) => b.rank[0] - a.rank[0] || b.rank[1] - a.rank[1] || b.rank[2] - a.rank[2] || b.rank[3] - a.rank[3])
+    .filter(({ outlets }) => outlets >= minSources)
+    .sort((a, b) => b.score - a.score)
     .map(({ event }) => event);
 }

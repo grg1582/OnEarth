@@ -1,6 +1,6 @@
 import { FRONT_PAGES } from '../front-pages.ts';
 import { BY_POPULARITY, GROUP_NAMES, LINK_ONLY, SLOT_NAMES, SOURCES, type Group, type Slot, type Source } from '../sources.ts';
-import type { Card, Comparison, EventView, Picture, View } from './model.ts';
+import type { Card, Comparison, EventView, Listed, Past, Picture, View } from './model.ts';
 
 /** Right to left on the screen, so that "right" is on the right. The order says nothing about importance. */
 export const ORDER: Group[] = ['right', 'center', 'left', 'haredi', 'arab'];
@@ -14,7 +14,10 @@ function slotOf(s: Source): Slot {
   return s.slot ?? s.group;
 }
 
-/** Maps a page name (home, timeline, about, ratings, or an event's slug) to its address. */
+/** An event leaves the home page within a day or two, but its page is kept, and the archive leads to it. */
+export const EVENT_DAYS = 30;
+
+/** Maps a page name (home, timeline, archive, about, ratings, or an event's slug) to its address. */
 export type Href = (page: string) => string;
 
 export function esc(s: string): string {
@@ -112,22 +115,46 @@ function leadPicture(p: Picture | undefined): string {
   return `<picture><source media="(min-width: 560px)" srcset="${esc(wide)}"><img src="${esc(tall)}" alt="${esc(p.alt)}" fetchpriority="high"></picture>`;
 }
 
-export function home(events: EventView[], href: Href): string {
+export function listed(e: EventView): Listed {
+  const { slug, title, topic, updatedAt } = e;
+  const { focus, lead, ...picture } = e.picture ?? {} as Picture;
+  return { slug, title, topic, updatedAt, ...(e.picture && { picture }), ...shares(e), outlets: countSources(e) };
+}
+
+function listItem(e: Listed, heading: 'h2' | 'h3', href: Href): string {
+  return `<li data-topic="${topicOf(e)}"><a href="${href(e.slug)}"><div>
+<p class="meta">${esc(e.topic)}, ${time(e.updatedAt)}</p>
+<${heading}>${esc(e.title)}</${heading}>
+<p class="coverage">${miniBar(e.share)}<span>${e.leaders.length ? `${leading(e.share, e.leaders)}, ` : ''}${countOutlets(e.outlets)}</span></p>
+</div>${picture(e.picture)}</a></li>`;
+}
+
+/** The buttons above a list. Foreign affairs have no button of their own, because their topic is always "security and foreign". */
+const TOPIC_BUTTONS = ['פוליטיקה', 'ביטחון', 'כלכלה', 'משפט', 'חברה'];
+const topicOf = ({ topic }: { topic: string }) => TOPIC_BUTTONS.find(t => topic.startsWith(t)) ?? '';
+
+/** Only the topics that the list has. topics.js does the filtering. */
+function topics(events: { topic: string }[]): string {
+  const found = TOPIC_BUTTONS.filter(t => events.some(e => topicOf(e) === t));
+  if (found.length < 2) return '';
+  return `<div class="topics" role="group" aria-label="סינון לפי נושא">${['', ...found].map(t =>
+    `<button type="button" data-show-topic="${t}" aria-pressed="${!t}">${t || 'הכל'}</button>`).join('')}</div>`;
+}
+
+const archiveLink = (href: Href) => `<a class="older" href="${href('archive')}">אירועים מימים קודמים</a>`;
+
+export function home(events: EventView[], href: Href, hasArchive = false): string {
   const items = events.map((e, i) => {
-    const { share, leaders } = shares(e);
+    const { share } = shares(e);
     if (i === 0) {
-      return `<li class="lead"><a href="${href(e.slug)}">${leadPicture(e.picture)}
+      return `<li class="lead" data-topic="${topicOf(e)}"><a href="${href(e.slug)}">${leadPicture(e.picture)}
 <div><h2>${esc(e.title)}</h2>${bar(share)}</div></a>
 ${e.picture ? `<details class="credit"><summary aria-label="פרטי התמונה">${INFO}</summary><p>${credit(e.picture)}</p></details>` : ''}</li>`;
     }
-    return `<li><a href="${href(e.slug)}"><div>
-<p class="meta">${esc(e.topic)}, ${time(e.updatedAt)}</p>
-<h2>${esc(e.title)}</h2>
-<p class="coverage">${miniBar(share)}<span>${leaders.length ? `${leading(share, leaders)}, ` : ''}${countOutlets(e)}</span></p>
-</div>${picture(e.picture)}</a></li>`;
+    return listItem(listed(e), 'h2', href);
   }).join('\n');
-  return `<main class="wrap home"><h1 class="unseen">תמונה מלאה, האירועים המרכזיים</h1>${views('home', href)}<ol class="events">${items}</ol>
-${credits(events)}</main>`;
+  return `<main class="wrap home"><h1 class="unseen">תמונה מלאה, האירועים המרכזיים</h1>${views('home', href)}${topics(events)}<ol class="events">${items}</ol>
+${hasArchive ? archiveLink(href) : ''}${credits(events)}</main>`;
 }
 
 /** The two orders of the same events. */
@@ -136,7 +163,7 @@ function views(open: 'home' | 'timeline', href: Href): string {
   return `<nav class="views" aria-label="סדר האירועים">${link('home', 'מובילים')}${link('timeline', 'ציר זמן')}</nav>`;
 }
 
-function credits(events: EventView[]): string {
+function credits(events: { picture?: Picture }[]): string {
   const pictures = events.flatMap(e => e.picture ? [`<li>${esc(e.picture.alt)}. ${credit(e.picture)}</li>`] : []);
   return pictures.length ? `<details class="credits"><summary>קרדיט לתמונות</summary><ul>${pictures.join('')}</ul></details>` : '';
 }
@@ -144,6 +171,7 @@ function credits(events: EventView[]): string {
 const israel = (iso: string, locale: string, format: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat(locale, { timeZone: 'Asia/Jerusalem', ...format }).format(new Date(iso));
 const dayOf = (iso: string) => israel(iso, 'en-CA', {});
+const dayName = (iso: string) => esc(israel(iso, 'he-IL', { weekday: 'long', day: 'numeric', month: 'long' }));
 
 /** One outlet's time can be wrong, or belong to an earlier version of the article, so an event starts with its third outlet. */
 const OUTLETS_TO_START = 3;
@@ -170,20 +198,35 @@ export function placeInTime(event: EventView): { at: string; since?: string } | 
 }
 
 /** The events of the home page by the time they were reported, the newest first. */
-export function timeline(events: EventView[], href: Href): string {
+export function timeline(events: EventView[], href: Href, hasArchive = false): string {
   const placed = events.flatMap(e => { const place = placeInTime(e); return place ? [{ e, ...place }] : []; })
     .sort((a, b) => b.at.localeCompare(a.at));
   const days = [...new Set(placed.map(p => dayOf(p.at)))].map(day => {
     const items = placed.filter(p => dayOf(p.at) === day);
     // The full date and not "today", because the page stays the same after midnight until the next update.
-    return `<h2>${esc(israel(items[0]!.at, 'he-IL', { weekday: 'long', day: 'numeric', month: 'long' }))}</h2>
-<ol class="timeline">${items.map(({ e, at, since }) => `<li><time datetime="${esc(at)}">${israel(at, 'he-IL', { hour: '2-digit', minute: '2-digit' })}</time>
+    return `<section class="day"><h2>${dayName(items[0]!.at)}</h2>
+<ol class="timeline">${items.map(({ e, at, since }) => `<li data-topic="${topicOf(e)}"><time datetime="${esc(at)}">${israel(at, 'he-IL', { hour: '2-digit', minute: '2-digit' })}</time>
 <a href="${href(e.slug)}"><div><h3>${esc(e.title)}</h3>
-<p class="coverage">${miniBar(shares(e).share)}<span>${countOutlets(e)}</span></p>
-${since ? `<p class="meta">התחיל ב${esc(israel(since, 'he-IL', { weekday: 'long' }))}</p>` : ''}</div>${picture(e.picture)}</a></li>`).join('\n')}</ol>`;
+<p class="coverage">${miniBar(shares(e).share)}<span>${countOutlets(countSources(e))}</span></p>
+${since ? `<p class="meta">התחיל ב${esc(israel(since, 'he-IL', { weekday: 'long' }))}</p>` : ''}</div>${picture(e.picture)}</a></li>`).join('\n')}</ol></section>`;
   }).join('\n');
-  return `<main class="wrap home"><h1 class="unseen">תמונה מלאה, ציר הזמן של האירועים המרכזיים</h1>${views('timeline', href)}${days}
-${credits(events)}</main>`;
+  return `<main class="wrap home"><h1 class="unseen">תמונה מלאה, ציר הזמן של האירועים המרכזיים</h1>${views('timeline', href)}${topics(events)}${days}
+${hasArchive ? archiveLink(href) : ''}${credits(events)}</main>`;
+}
+
+/** The events that have left the home page, by the day of their last article. */
+export function archivePage(events: Past[], href: Href): string {
+  const inOrder = [...events].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  const days = [...new Set(inOrder.map(e => dayOf(e.updatedAt)))].map(day => {
+    const items = inOrder.filter(e => dayOf(e.updatedAt) === day);
+    return `<section class="day"><h2>${dayName(items[0]!.updatedAt)}</h2><ol class="events">${items.map(e => listItem(e, 'h3', href)).join('\n')}</ol></section>`;
+  }).join('\n');
+  return `<main class="wrap home archive">${back(href, 'חזרה לעמוד הראשי', href('home'))}<h1>ארכיון</h1>
+<p>אירועים שירדו מהעמוד הראשי. כל אירוע נשמר ${EVENT_DAYS} יום.</p>
+<input type="search" aria-label="חיפוש בארכיון" placeholder="חיפוש בארכיון" data-search-events>
+${topics(events)}${days}
+<p class="empty" hidden>לא נמצאו אירועים.</p>
+${credits(inOrder)}</main>`;
 }
 
 function outletName(id: string): string {
@@ -226,8 +269,7 @@ function countSources(event: EventView): number {
   return new Set(coveredGroups(event).flatMap(g => event.sides[g]!.cards.map(c => c.sourceId))).size;
 }
 
-function countOutlets(event: EventView): string {
-  const sources = countSources(event);
+function countOutlets(sources: number): string {
   return sources === 1 ? 'מקור אחד' : `${sources} מקורות`;
 }
 
@@ -390,8 +432,9 @@ ${articles(event, open)}
 
 const FRONT_NAMES = new Intl.ListFormat('he').format(FRONT_PAGES.map(p => outletName(p.sourceId)));
 
-function back(href: Href): string {
-  return `<a class="back" href="${href('home')}" data-back><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>חזרה לאתר</a>`;
+/** `only` is the one page that the link goes back to. Without it, that is any page of the site. */
+function back(href: Href, name = 'חזרה לאתר', only = ''): string {
+  return `<a class="back" href="${href('home')}" data-back="${only}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>${name}</a>`;
 }
 
 /** The address comes from a setting, because this code is public. */
@@ -406,7 +449,7 @@ export function aboutPage(href: Href, email: string): string {
 <h2>איך האתר עובד</h2>
 <ol><li><strong>איסוף.</strong> האתר עוקב אחרי ${SOURCES.length + LINK_ONLY.length} אתרי חדשות בעברית ובערבית.</li>
 <li><strong>קיבוץ.</strong> כתבות על אותו אירוע מרוכזות בעמוד אחד, תחת כותרת שמתארת מה קרה בלי לנקוט עמדה.</li>
-<li><strong>סדר.</strong> בראש העמוד הראשי נמצאים האירועים שמופיעים הכי גבוה בעמודי הבית של ${FRONT_NAMES}. אחריהם באים האירועים שהכי הרבה אתרים כתבו עליהם. בציר הזמן אותם אירועים מסודרים לפי השעה שבה אתר שלישי דיווח עליהם.</li>
+<li><strong>סדר.</strong> בעמוד הראשי הסדר נקבע לפי שלושה דברים: כמה גבוה האירוע מופיע בעמודי הבית של ${FRONT_NAMES}, כמה אתרים כתבו עליו, וכמה הדיווחים חדשים. דיווח מלפני ארבע שעות נחשב חצי מדיווח שפורסם עכשיו. בציר הזמן אותם אירועים מסודרים לפי השעה שבה אתר שלישי דיווח עליהם.</li>
 <li><strong>סיכום.</strong> לכל קבוצה נכתב סיכום קצר של מה שפורסם בה. הניסוח הוא שלי, בלי ציטוטים מהכתבות, אבל המונחים הם אלה שמקובלים באותה קבוצה. כך אפשר לראות לא רק מה כל צד מספר, אלא גם איך הוא מספר את זה.</li>
 <li><strong>השוואה.</strong> פילוח הסיקור מראה אילו אתרים כתבו על האירוע וכמה כתבות פרסמה כל קבוצה. גם שתיקה היא מידע: קבוצה שלא נמצא בה סיקור מופיעה באפור. ליד חמשת הסיכומים נמצאת לשונית של השוואה, שמראה מה משותף לצדדים ובמה הם נבדלים, לפי הסיכומים, הכותרות והיקף הסיקור.</li>
 <li><strong>קריאה במקור.</strong> בהמשך העמוד מופיעות כותרות הכתבות, עם שם האתר וקישור לכתבה המלאה. הסיכום הוא נקודת פתיחה, ולא תחליף לקריאה במקור.</li></ol>

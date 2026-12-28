@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { fontFaces, script, stylesheet } from './assets.ts';
-import type { EventView } from './model.ts';
+import type { EventView, Past } from './model.ts';
 import { cutPictures } from './pictures.ts';
-import { aboutPage, esc, eventPage, footer, header, home, loginPage, MARK_ICON, missingPage, ratingsPage, SLOGAN, statsLoginPage, statsPage, timeline, type Href } from './render.ts';
+import { aboutPage, archivePage, esc, EVENT_DAYS, eventPage, footer, header, home, listed, loginPage, MARK_ICON, missingPage, ratingsPage, SLOGAN, statsLoginPage, statsPage, timeline, type Href } from './render.ts';
 
 /** One stored file, as the Worker serves it. */
 export interface SiteFile {
@@ -17,16 +17,24 @@ export interface SiteFile {
   days?: number;
 }
 
-/** An event leaves the home page within a day or two, but a link that a reader sent keeps working. */
-const EVENT_DAYS = 30;
-
 export const siteHref: Href = page => {
   if (page === 'home') return '/';
-  return ['about', 'ratings', 'timeline'].includes(page) ? `/${page}` : `/e/${page}`;
+  return ['about', 'archive', 'ratings', 'timeline'].includes(page) ? `/${page}` : `/e/${page}`;
 };
 
-/** The pages, and the files they use. A file's name changes with its content, so browsers can keep it. */
-export async function buildSite(events: EventView[], options: { email: string; iconCss: string }): Promise<{ files: SiteFile[]; pages: SiteFile[] }> {
+interface Options {
+  email: string;
+  iconCss: string;
+  /** What the last call returned. */
+  archive?: Past[];
+  now?: Date;
+}
+
+/**
+ * The pages, and the files they use. A file's name changes with its content, so browsers can keep it. `archive` has every
+ * event whose page is still stored, with those of the home page. It is a day short, so that no link leads to a deleted page.
+ */
+export async function buildSite(events: EventView[], options: Options): Promise<{ files: SiteFile[]; pages: SiteFile[]; archive: Past[] }> {
   const files = new Map<string, SiteFile>();
   const add = (dir: 'f' | 'p', name: string, type: string, body: string | Buffer): string => {
     const path = `/${dir}/${createHash('sha256').update(body).digest('hex').slice(0, 12)}-${name}`;
@@ -36,11 +44,15 @@ export async function buildSite(events: EventView[], options: { email: string; i
 
   const css = [await fontFaces((name, body) => add('f', name, 'font/woff2', body)), await stylesheet(), options.iconCss].join('\n');
   const style = add('f', 'style.css', 'text/css; charset=utf-8', css);
-  const code = add('f', 'site.js', 'text/javascript; charset=utf-8', await script(['tabs.js', 'articles.js', 'coverage.js', 'line.js', 'report.js', 'back.js']));
+  const code = add('f', 'site.js', 'text/javascript; charset=utf-8', await script(['tabs.js', 'articles.js', 'coverage.js', 'line.js', 'report.js', 'back.js', 'topics.js']));
   const theme = add('f', 'theme.js', 'text/javascript; charset=utf-8', await readFile(new URL('theme.js', import.meta.url)));
   const icon = add('f', 'icon.svg', 'image/svg+xml', MARK_ICON);
 
   const shown = await cutPictures(events, (name, webp) => add('p', name, 'image/webp', webp));
+
+  const now = options.now ?? new Date();
+  const oldest = new Date(now.getTime() - (EVENT_DAYS - 1) * 86_400_000).toISOString();
+  const past = (options.archive ?? []).filter(p => p.storedAt > oldest && !events.some(e => e.slug === p.slug));
 
   const page = (path: string, title: string, body: string, days?: number): SiteFile => ({
     path, days, type: 'text/html; charset=utf-8', body: `<!DOCTYPE html>
@@ -72,9 +84,11 @@ ${body}
       page('/login', name, loginPage()),
       page('/stats-login', `נתוני שימוש | ${name}`, statsLoginPage()),
       full('/stats', `נתוני שימוש | ${name}`, statsPage()),
-      full('/timeline', `ציר זמן | ${name}`, timeline(shown, siteHref)),
+      full('/timeline', `ציר זמן | ${name}`, timeline(shown, siteHref, past.length > 0)),
+      ...past.length ? [full('/archive', `ארכיון | ${name}`, archivePage(past, siteHref))] : [],
       // Last, so that it never links to a page that is not stored yet.
-      full('/', `${name} | ${SLOGAN}`, home(shown, siteHref)),
+      full('/', `${name} | ${SLOGAN}`, home(shown, siteHref, past.length > 0)),
     ],
+    archive: [...shown.map(e => ({ ...listed(e), storedAt: now.toISOString() })), ...past],
   };
 }

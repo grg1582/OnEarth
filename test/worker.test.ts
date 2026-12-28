@@ -206,3 +206,20 @@ test('a report is saved with its text and page, and a bad or a hundred-and-first
   assert.equal((await send({ slug: 'budget', text: 'x' })).status, 503);
   assert.equal(reports().length, 100);
 });
+
+test('an event that left the home page stays in the archive as long as its page', async () => {
+  const build = (list: EventView[], now: string, archive = site.archive) =>
+    buildSite(list, { email: 'editor@example.com', iconCss: '', archive, now: new Date(now) });
+  const paths = (s: typeof site) => s.pages.map(p => p.path);
+  assert.ok(!paths(site).includes('/archive') && !site.pages.at(-1)!.body.includes('/archive'));
+  const first = await build(events, '2026-12-28T12:00:00Z');
+  const next: EventView[] = [{ ...events[0]!, slug: 'other' }];
+  const second = await build(next, '2026-12-29T12:00:00Z', first.archive);
+  assert.deepEqual(second.archive.map(e => e.slug), ['other', 'budget']);
+  const page = second.pages.find(p => p.path === '/archive')!.body as string;
+  assert.ok(page.includes('href="/e/budget"') && !page.includes('href="/e/other"'));
+  // Its small picture is a file that the first build stored.
+  assert.ok(first.files.some(f => page.includes(`src="${f.path}"`)));
+  assert.ok(second.pages.at(-1)!.body.includes('href="/archive"'));
+  assert.ok(!paths(await build(next, '2027-01-27T12:00:00Z', second.archive)).includes('/archive'));
+});

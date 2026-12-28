@@ -52,6 +52,25 @@ export interface Picture {
   lead?: { wide: string; tall: string };
 }
 
+/** What a list shows of an event. */
+export interface Listed {
+  slug: string;
+  title: string;
+  topic: string;
+  updatedAt: string;
+  picture?: Picture;
+  share: Record<Group, number>;
+  /** The groups with the largest share. */
+  leaders: Group[];
+  outlets: number;
+}
+
+/** An event that was on the home page. */
+export interface Past extends Listed {
+  /** When its page was last stored. */
+  storedAt: string;
+}
+
 export interface EventView {
   /** ASCII, used in the page address. */
   slug: string;

@@ -1,7 +1,7 @@
 // Finds a freely licensed picture on Wikimedia Commons.
 // `npm run picture -- search <words>` lists files with their sizes.
 // `npm run picture -- add <slug> <File:name> <alt text in Hebrew>` puts one in data/edits.json, with its author and
-// licence, and writes data/picture-<slug>.webp to look at.
+// licence, and writes data/picture-<slug>.webp to look at. It refuses a picture that another event has.
 // `npm run picture -- focus <slug> <x> <y>` says where the middle of its subject is, in percent from the left and the top.
 // `npm run picture -- refresh` fetches again the pictures that were stored at a lower quality.
 import { writeFile } from 'node:fs/promises';
@@ -36,7 +36,9 @@ async function query(params: Record<string, string>): Promise<{ title: string; i
     res = await fetch(`${API}?${search}`, { headers: HEADERS });
   }
   if (!res.ok) throw new Error(`Commons answered ${res.status}`);
-  return ((await res.json()) as { query?: { pages?: [] } }).query?.pages ?? [];
+  const { error, query: found } = await res.json() as { error?: { info: string }; query?: { pages?: [] } };
+  if (error) throw new Error(`Commons: ${error.info}`);
+  return found?.pages ?? [];
 }
 
 const plain = (html = '') => html.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
@@ -77,6 +79,8 @@ if (command === 'search') {
   const meta = info.extmetadata;
   const license = plain(meta.LicenseShortName?.value);
   if (!FREE.test(license)) throw new Error(`Not a free licence: ${license}`);
+  const user = (await readJson<Edits>(EDITS_FILE, NO_EDITS)).events.find(e => e.slug !== slug && e.picture?.page === info.descriptionurl);
+  if (user) throw new Error(`${user.slug} has this picture. Choose another one.`);
   const src = await download(info);
   const author = plain(meta.Artist?.value) || 'לא ידוע';
   await change(slug, edit => {

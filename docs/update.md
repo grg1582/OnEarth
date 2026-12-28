@@ -13,9 +13,9 @@ The state folder is `/mnt/project-files/site-state/`. It keeps what the next upd
 5. For each new event, search once for articles from the outlets in `LINK_HOSTS`, with `allowed_domains`. Take only results on the same event and from the same days. Do not open the articles. If a side that covered the event has only such results, its summary rests on their headlines.
 6. Write `data/draft.json` (see `src/save-edits.ts` and `Edit` in `src/edit.ts`), then `npm run save-edits`. Correct what it prints and run it again until there are no problems. If two events in the brief are one story, write one of them and give the numbers of the others in `also`.
 7. Read every new point once more beside the articles that it names. Correct or remove a point that says more than they do. Then read the comparison once more beside the summaries, and its overview beside the headlines that it names.
-8. Give an event without a picture one from `npm run picture`. It shows the place or the subject, never something that could be taken for the event itself. No picture is better than a misleading one. Take a file at least 1,920 pixels wide when there is one. Then look at `data/picture-<slug>.webp` and run `npm run picture -- focus <slug> <x> <y>`, with the middle of the subject (a face, a building, a car) in percent from the left and from the top. The site cuts the picture around that point.
+8. Give an event without a picture one from `npm run picture`. It shows the place or the subject, never something that could be taken for the event itself. No picture is better than a misleading one. Be inventive: before searching, think of three things that only this story has, such as an object, a document, a street, a machine or a person in it, and prefer them to a building that fits every story, such as the Knesset. Two events cannot have the same picture, and `add` refuses one that is in use. Avoid two official portraits in the same style, too. Search for one thing at a time, because Commons refuses quick repeated searches. Take a file at least 1,920 pixels wide when there is one. Then look at `data/picture-<slug>.webp` and run `npm run picture -- focus <slug> <x> <y>`, with the middle of the subject (a face, a building, a car) in percent from the left and from the top. The site cuts the picture around that point.
 9. `npm run cluster` again, because joined events and dropped articles change the order. Then `npm run build-view`, and if a new event without a summary came up, go back to step 4. Then `npm run publish-site`.
-10. Copy `data/articles.json` and `data/edits.json` back to the state folder.
+10. Copy `data/articles.json`, `data/edits.json` and `data/front.json` back to the state folder. The last one lets the pages be built again between updates without changing the order.
 11. After a minute, see that the first event of `data/site.json` is on the home page. The first command keeps this check out of the counts of readers:
     ```sh
     site=https://news.tmuna-mlea.workers.dev; state=/mnt/project-files/site-state
@@ -29,7 +29,7 @@ If a step fails, leave the site as it is. An old page is better than a wrong one
 
 ## Choosing events
 
-The order comes from the home pages and the coverage, and the editor does not change it. An event is skipped only when its subject is outside politics, security, society and economy, such as a weather forecast, or when it is not one event. Never skip one because of what it says about a side.
+The order comes from the home pages, the number of outlets and the age of their reports, and the editor does not change it. An event is skipped only when its subject is outside politics, security, society and economy, such as a weather forecast, or when it is not one event. Never skip one because of what it says about a side.
 
 Drop an article that is about something else. The grouping sometimes joins two similar stories.
 

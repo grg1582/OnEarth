@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Article } from '../src/article.ts';
-import { cluster, frontScore, placeStories, rejoin, separate, toEvents } from '../src/cluster.ts';
+import { cluster, placeStories, rejoin, score, separate, toEvents } from '../src/cluster.ts';
 import { mergeArticles } from '../src/store.ts';
 import { isInScope } from '../src/topic.ts';
 
@@ -17,27 +17,34 @@ test('joins similar vectors and keeps the others apart', () => {
   assert.deepEqual(cluster([], 0.5), []);
 });
 
-test('ranks events by the number of outlets, then of groups, and drops those with one outlet', () => {
+test('ranks events by the number of outlets, and drops those with one outlet', () => {
   const list = [
     article({ url: 'a1', sourceId: 'ynet' }), article({ url: 'a2', sourceId: 'n12' }), article({ url: 'a3', sourceId: 'maariv' }),
     article({ url: 'b1', sourceId: 'haaretz', group: 'left' }), article({ url: 'b2', sourceId: 'kipa', group: 'right' }),
     article({ url: 'c1', sourceId: 'jdn', group: 'haredi' }), article({ url: 'c2', sourceId: 'jdn', group: 'haredi' }),
-    article({ url: 'd1', sourceId: 'ynet' }), article({ url: 'd2', sourceId: 'n12' }),
   ];
-  const events = toEvents(list, [[7, 8], [3, 4], [5, 6], [0, 1, 2]], new Date('2026-12-28T12:00:00Z'), [], 2);
-  assert.deepEqual(events.map((e) => e.id), ['a1', 'b1', 'd1']);
+  const events = toEvents(list, [[3, 4], [5, 6], [0, 1, 2]], new Date('2026-12-28T12:00:00Z'), [], 2);
+  assert.deepEqual(events.map((e) => e.id), ['a1', 'b1']);
 });
 
-test('ranks events by the coverage of the last day, and counts a repeated article once', () => {
-  const old = '2026-12-27T08:00:00.000Z';
+test('a recent event comes before an older one with more outlets, and a repeated article counts once', () => {
+  const at = (hour: number) => `2026-12-28T${String(hour).padStart(2, '0')}:00:00.000Z`;
   const list = [
-    article({ url: 'a1', sourceId: 'haaretz', group: 'left', publishedAt: old }), article({ url: 'a2', sourceId: 'kipa', group: 'right', publishedAt: old }),
-    article({ url: 'a3', sourceId: 'ynet' }), article({ url: 'a4', sourceId: 'n12' }),
-    article({ url: 'b1', sourceId: 'jdn', group: 'haredi' }), article({ url: 'b2', sourceId: 'jdn', group: 'haredi' }), article({ url: 'b3', sourceId: 'ynet' }),
-    article({ url: 'c1', sourceId: 'jdn', group: 'haredi', publishedAt: old }), article({ url: 'c2', sourceId: 'ynet', publishedAt: old }),
+    ...['haaretz', 'kipa', 'n12'].map((sourceId, i) => article({ url: `a${i}`, sourceId, publishedAt: at(4) })),
+    article({ url: 'b1', sourceId: 'jdn', publishedAt: at(11) }), article({ url: 'b2', sourceId: 'jdn', publishedAt: at(11) }), article({ url: 'b3', sourceId: 'ynet', publishedAt: at(11) }),
+    article({ url: 'c1', sourceId: 'jdn', publishedAt: '2026-12-27T08:00:00.000Z' }), article({ url: 'c2', sourceId: 'ynet', publishedAt: '2026-12-27T08:00:00.000Z' }),
   ];
-  const events = toEvents(list, [[0, 1, 2, 3], [4, 5, 6], [7, 8]], new Date('2026-12-28T12:00:00Z'), [], 2);
-  assert.deepEqual(events.map((e) => [e.id, e.articles.length]), [['b1', 2], ['a1', 4]]);
+  const events = toEvents(list, [[0, 1, 2], [3, 4, 5], [6, 7]], new Date(at(12)), [], 2);
+  assert.deepEqual(events.map((e) => [e.id, e.articles.length]), [['b1', 2], ['a0', 3]]);
+});
+
+test('a place on a home page counts less as the report gets older', () => {
+  const now = new Date('2026-12-28T12:00:00Z');
+  const event = (publishedAt: string, front: Record<string, number>) => ({ articles: [article({ publishedAt })], front });
+  assert.equal(score(event(now.toISOString(), { ynet: 1 }), now), 1 + 1 / 8);
+  assert.equal(score(event('2026-12-28T08:00:00.000Z', { ynet: 1 }), now), (1 + 1 / 8) / 2);
+  // The feed of an outlet can lack the story that its home page shows.
+  assert.equal(score(event(now.toISOString(), { n12: 2 }), now), 1 / 2 + 1 / 8);
 });
 
 test('an event that popular outlets show first comes before one with more coverage', () => {
@@ -52,7 +59,6 @@ test('an event that popular outlets show first comes before one with more covera
   const places = placeStories(stories, [[1, 0], [0.6, 0.8], [1, 0], [-1, 0]].map((x) => Float32Array.from(x)), list, vectors, clusters);
   // By address, by headline, a lower place of the same outlet, and a story that belongs to no event.
   assert.deepEqual(places, [{}, { n12: 1, walla: 2 }]);
-  assert.equal(frontScore(places[1]!), 1.5);
   const now = new Date('2026-12-28T12:00:00Z');
   assert.deepEqual(toEvents(list, clusters, now, places, 3).map((e) => e.id), ['https://b.example/1', 'https://a.example/1']);
   assert.deepEqual(toEvents(list, clusters, now, [], 3).map((e) => e.id), ['https://a.example/1']);
