@@ -60,7 +60,7 @@ h1, h2 { line-height: 1.2; font-weight: 700; text-wrap: balance; }
 .mini i { flex: 1 1 0; background: var(--side); }
 .lead { position: relative; margin-bottom: 12px; }
 .events .lead > a { align-items: flex-end; min-height: 420px; padding: 20px; border-radius: 10px; overflow: hidden; background: #222; color: #fff; }
-.events picture { display: contents; }
+.events picture { position: absolute; inset: 0; }
 /* 38% is where pictures.ts puts the subject, above the title. */
 .events .lead img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 10px; object-position: 50% 38%; }
 .events .lead > a::before { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: 10px; background: linear-gradient(transparent 15%, rgb(0 0 0 / .82) 80%); }

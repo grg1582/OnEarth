@@ -20,6 +20,10 @@ test('a cut stays inside the picture and does not come too close', () => {
   assert.deepEqual(cut(1000, 1000, square, { x: 100, y: 0 }), { left: 350, top: 0, width: 650, height: 650 });
 });
 
+test('a wide cut shows the whole width when it cannot bring the subject to the middle', () => {
+  assert.equal(cut(1920, 1440, { width: 1448, height: 840, subjectAt: 0.38, closest: 0.8, orWhole: true }, { x: 80, y: 55 }).width, 1920);
+});
+
 test('the subject of the large picture is above the title', () => {
   const c = cut(1920, 1440, { width: 1448, height: 840, subjectAt: 0.38, closest: 0.8 }, { x: 50, y: 50 });
   assert.ok(Math.abs((720 - c.top) / c.height - 0.38) < 0.01);

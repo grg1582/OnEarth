@@ -10,18 +10,20 @@ interface Shape {
   subjectAt: number;
   /** The smallest part of the largest possible cut to keep when moving closer brings the subject to the middle. */
   closest: number;
+  /** When that is not close enough, show as much as possible instead. A wide cut then keeps what is on the other side. */
+  orWhole?: boolean;
 }
 
 /** Enough for a sharp picture of 124 pixels on a phone with three dots to a pixel. */
 const SMALL: Shape = { width: 400, height: 400, subjectAt: 0.5, closest: 0.65 };
 /** The title covers the lower half of the large picture, so its subject is above the middle. style.css has the same number. */
-const WIDE: Shape = { width: 1448, height: 840, subjectAt: 0.38, closest: 0.8 };
+const WIDE: Shape = { width: 1448, height: 840, subjectAt: 0.38, closest: 0.8, orWhole: true };
 const TALL: Shape = { width: 1062, height: 1260, subjectAt: 0.38, closest: 0.8 };
 
 const MIDDLE: Focus = { x: 50, y: 50 };
 const clamp = (n: number, low: number, high: number) => Math.min(Math.max(n, low), high);
 
-/** The part of a picture to show. Near an edge it gets smaller, down to `closest`, and then the subject is off the middle. */
+/** The part of a picture to show. For a subject near an edge it gets smaller, as far as `closest` allows. */
 export function cut(width: number, height: number, shape: Shape, { x, y }: Focus = MIDDLE): { left: number; top: number; width: number; height: number } {
   const largest = Math.min(width / shape.width, height / shape.height);
   const [px, py] = [width * x / 100, height * y / 100];
@@ -30,7 +32,8 @@ export function cut(width: number, height: number, shape: Shape, { x, y }: Focus
     py / (shape.height * shape.subjectAt),
     (height - py) / (shape.height * (1 - shape.subjectAt)),
   );
-  const scale = clamp(centred, largest * shape.closest, largest);
+  const closest = largest * shape.closest;
+  const scale = shape.orWhole && centred < closest ? largest : clamp(centred, closest, largest);
   const w = Math.min(width, Math.round(shape.width * scale));
   const h = Math.min(height, Math.round(shape.height * scale));
   return {
