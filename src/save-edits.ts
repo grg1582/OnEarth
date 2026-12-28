@@ -61,9 +61,9 @@ for (const { number, also = [], ...fields } of draft.events) {
 const onFront = new Set((await readJson<FrontStory[]>(FRONT_FILE, [])).map(s => articleId(s.url)));
 const stories = Object.entries(draft.stories ?? {}).map(([id, number]): [string, string] => {
   if (!onFront.has(id)) throw new Error(`No home page has the story ${id}`);
-  const slug = findFor(eventAt(number), out.events)?.slug;
-  if (!slug) throw new Error(`Event ${number} has not been written, so ${id} cannot be put in it`);
-  return [id, slug];
+  const event = eventAt(number);
+  const dropped = findFor(event, out.events)?.dropped;
+  return [id, ids(event).find(a => !dropped?.includes(a))!];
 });
 out.stories = Object.fromEntries([...Object.entries(saved.stories ?? {}).filter(([id]) => onFront.has(id)), ...stories]);
 await writeJson(EDITS_FILE, out);

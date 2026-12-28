@@ -28,11 +28,8 @@ const edits = await readJson<Edits>(EDITS_FILE, NO_EDITS);
 const written = edits.events
   .map((e) => ({ kept: indexes(e.read.filter((id) => !e.dropped?.includes(id))), dropped: indexes(e.dropped ?? []) }));
 const clusters = separate(rejoin(cluster(vectors), written.map((w) => w.kept)), written);
-const clusterOf = (slug: string) => {
-  const first = written[edits.events.findIndex((e) => e.slug === slug)]?.kept[0];
-  return clusters.findIndex((c) => c.includes(first ?? -1));
-};
-const chosen = new Map(Object.entries(edits.stories ?? {}).map(([id, slug]) => [id, clusterOf(slug)] as const).filter(([, n]) => n >= 0));
+const clusterOf = (id: string) => clusters.findIndex((c) => c.includes(at.get(id) ?? -1));
+const chosen = new Map(Object.entries(edits.stories ?? {}).map(([story, article]) => [story, clusterOf(article)] as const).filter(([, n]) => n >= 0));
 const found = findEvents(front, embedded.slice(articles.length), articles, vectors, clusters, chosen);
 const events = toEvents(articles, clusters, new Date(), placeStories(front, found, clusters));
 await writeJson(EVENTS_FILE, events);

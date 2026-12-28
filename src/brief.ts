@@ -12,7 +12,8 @@ import { EDITS_FILE, EVENTS_FILE, NO_EDITS, OPEN_STORIES_FILE, readJson } from '
 const EVENTS = 14;
 const names = new Map([...SOURCES, ...LINK_ONLY].map(s => [s.id, s.name]));
 
-const events = (await readJson<Event[]>(EVENTS_FILE, [])).slice(0, EVENTS);
+const all = await readJson<Event[]>(EVENTS_FILE, []);
+const events = all.slice(0, EVENTS);
 const edits = await readJson<Edits>(EDITS_FILE, NO_EDITS);
 
 /** The short text is given for the first two articles of each outlet, which is enough to write from. */
@@ -58,6 +59,10 @@ const out = events.map((event, i) => {
 const stories = await readJson<FrontStory[]>(OPEN_STORIES_FILE, []);
 const openings = await readOpenings(stories);
 const open = stories.map((s, i) => `- [${articleId(s.url)}] ${names.get(s.sourceId)}, place ${s.place}: ${s.title}\n  ${openings[i] || '(the article could not be read)'}`);
-if (open.length) out.push(`## Main stories of home pages that belong to no event\n${open.join('\n')}`);
+if (open.length) {
+  // A main story can lift an event that stands lower. Two headlines are enough to know it.
+  out.push(`## Other events, only for placing the main stories below\n${all.slice(EVENTS).map((e, i) => `${EVENTS + i + 1}. ${e.articles.slice(0, 2).map(a => a.title).join(' | ')}`).join('\n')}`);
+  out.push(`## Main stories of home pages that belong to no event\n${open.join('\n')}`);
+}
 await writeFile('data/brief.md', `${out.join('\n\n')}\n`);
 console.log(`data/brief.md: ${events.length} events, ${out.filter(t => /\nNew\n/.test(t)).length} new, ${out.filter(t => t.endsWith('\nNo change')).length} unchanged, ${open.length} main stories without an event`);
