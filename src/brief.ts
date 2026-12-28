@@ -41,12 +41,14 @@ const out = events.map((event, i) => {
   const read = new Set(edit.read);
   const added = event.articles.filter(a => !read.has(articleId(a.url)));
   const todo = [
-    ...problems(event, edit).map(p => `- ${p.group ?? 'event'}: ${p.text}`),
+    ...problems(event, edit).map(p => `- ${p.part ?? 'event'}: ${p.text}`),
     ...untranslated(event, edit).filter(a => read.has(articleId(a.url))).map(a => `- no Hebrew headline: ${articleId(a.url)}`),
   ];
   const title = `Written as ${edit.slug}: ${edit.title}`;
   if (!added.length && !todo.length) return `${head}\n${title}\nNo change`;
-  return [head, title, ...todo.length ? ['Problems:', ...todo] : [], ...added.length ? ['New articles:', byGroup(added)] : []].join('\n');
+  // The comparison is written from the summaries, so the editor needs them.
+  const summaries = Object.entries(edit.points).flatMap(([g, points]) => points.map(p => `- ${g}: ${p.text}`));
+  return [head, title, ...summaries.length ? ['Summaries:', ...summaries] : [], ...todo.length ? ['Problems:', ...todo] : [], ...added.length ? ['New articles:', byGroup(added)] : []].join('\n');
 });
 await writeFile('data/brief.md', `${out.join('\n\n')}\n`);
 console.log(`data/brief.md: ${events.length} events, ${out.filter(t => /\nNew\n/.test(t)).length} new, ${out.filter(t => t.endsWith('\nNo change')).length} unchanged`);

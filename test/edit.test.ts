@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { articleId, type Article } from '../src/article.ts';
 import type { Event } from '../src/cluster.ts';
+import type { Group } from '../src/sources.ts';
 import { findFor, problems, toView, untranslated, type Edit } from '../src/edit.ts';
 
 const article = (over: Partial<Article>): Article => ({
@@ -56,4 +57,34 @@ test('an event is matched with what was written about it by the articles they sh
   const [a, b] = [{ read: [id(right)] }, { read: [id(right), id(left)] }];
   assert.equal(findFor(event, [a, b]), b);
   assert.equal(findFor(event, [{ read: ['0000000'] }]), undefined);
+});
+
+const two = { right: [{ text: 'השר מבטיח 40 אלף דירות.', from: [id(right)] }], left: [{ text: 'יש ספק אם התוכנית תצליח.', from: [id(left)] }] };
+const compared = (text: string, sides: Group[] = ['right']): Edit => edit({
+  points: two, comparison: { differences: [{ subject: 'מה יקרה לדיור', views: [{ sides, text }, { sides: ['left'], text: 'לא בטוח שהתוכנית תצליח.' }] }] },
+});
+
+test('two summaries need a comparison, and one does not', () => {
+  assert.deepEqual(problems(event, edit({ points: two })), [{ part: 'comparison', text: 'missing' }]);
+  assert.deepEqual(problems(event, compared('ייבנו 40 אלף דירות.')), []);
+  assert.ok(toView(event, compared('ייבנו 40 אלף דירות.')).comparison);
+});
+
+test('a comparison says only what the summaries say, and leaves no side out', () => {
+  const first = (e: Edit) => problems(event, e)[0]!.text;
+  assert.match(first(compared('ייבנו 50 אלף דירות.')), /^50 not in the summary of right/);
+  assert.match(first(compared('ייבנו דירות.', ['arab'])), /^arab has no summary/);
+  assert.match(first(compared('ייבנו דירות.', ['left'])), /^a side appears twice/);
+  const without = compared('ייבנו דירות.');
+  without.comparison!.differences[0]!.views.shift();
+  assert.deepEqual(problems(event, without).map(p => p.text), ['fewer than two views: מה יקרה לדיור', 'right is left out']);
+});
+
+test('a comparison is not shown when it or one of its summaries has a problem', () => {
+  const view = toView(event, compared('ייבנו 50 אלף דירות.'));
+  assert.equal(view.comparison, undefined);
+  assert.equal(view.sides.right!.points.length, 1);
+  const wrong = compared('ייבנו 40 אלף דירות.');
+  wrong.points = { ...two, right: [{ text: 'השר מבטיח 60 אלף דירות.', from: [id(right)] }] };
+  assert.equal(toView(event, wrong).comparison, undefined);
 });

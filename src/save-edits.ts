@@ -34,11 +34,13 @@ for (const { number, also = [], ...fields } of draft.events) {
   const event: Event = { ...parts[0]!, articles: parts.flatMap(e => e.articles) };
   const before = findFor(event, out.events);
   const edit = { points: {}, ...before, ...fields, read: ids(event) } as Edit;
+  // The old comparison is of the old summaries.
+  if (fields.points && !fields.comparison) delete edit.comparison;
   edit.hebrew = { ...before?.hebrew, ...fields.hebrew };
   out.events = [...out.events.filter(e => e !== before), edit];
   for (const p of problems(event, edit)) {
     failed++;
-    console.log(`${edit.slug}, ${p.group ?? 'event'}: ${p.text}`);
+    console.log(`${edit.slug}, ${p.part ?? 'event'}: ${p.text}`);
   }
   for (const a of untranslated(event, edit)) {
     failed++;

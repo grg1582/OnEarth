@@ -17,6 +17,19 @@ export interface Side {
   cards: Card[];
 }
 
+/** What some of the sides report about one subject. */
+export interface View {
+  sides: Group[];
+  text: string;
+}
+
+/** Compares the sides' summaries, and nothing that is not in them. */
+export interface Comparison {
+  /** What several summaries have in common. */
+  shared?: View;
+  differences: { subject: string; views: View[] }[];
+}
+
 /** A freely licensed picture of the subject, not of the event itself. */
 export interface Picture {
   src: string;
@@ -35,6 +48,7 @@ export interface EventView {
   topic: string;
   updatedAt: string;
   picture?: Picture;
+  comparison?: Comparison;
   /** A group with no coverage is absent. */
   sides: Partial<Record<Group, Side>>;
 }

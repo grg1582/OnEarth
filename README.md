@@ -46,6 +46,7 @@ The first `cluster` run downloads a language model of about 280 MB into `.cache/
 - `/timeline` shows the same events by time. An event stands at the time its third outlet reported on it, on the last day that had three.
 - `docs/update.md` is what the scheduled task does on each run.
 - `src/edit.ts` holds what the editor writes about an event and the checks on it. Every point of a summary names the articles it comes from. A point with a number that they do not have, a quotation, copied wording or an outlet's name removes that side's summary.
+- The same file checks the comparison of the sides. It is written from the summaries, so each number must be in the summary of every side it is given to. When a summary changes or fails its check, the comparison is not shown until it is written again.
 - `src/summary-check.ts` finds quotations and copied wording in a summary. Summaries are always in our own words.
 - `src/site/render.ts` makes the pages. Every side gets the same space, and every event opens with the center's summary.
 

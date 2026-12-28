@@ -178,3 +178,11 @@ test('the timeline has the newest event first, under the date of its day', () =>
   const html = timeline([on('old', '2026-12-27T10:00:00.000Z'), on('new', '2026-12-28T10:05:00.000Z')], href);
   assert.match(html, /<h2>יום שני, 28 בדצמבר<\/h2>[\s\S]*12:05[\s\S]*href="\/new"[\s\S]*<h2>יום ראשון, 27 בדצמבר<\/h2>[\s\S]*href="\/old"/);
 });
+
+test('the comparison keeps one order of the sides and is absent when there is none', () => {
+  assert.ok(!eventPage(event(), href).includes('class="comparison"'));
+  const html = eventPage(event({ comparison: { differences: [{ subject: 'הסיבה', views: [{ sides: ['left'], text: 'ב' }, { sides: ['arab', 'right'], text: '<u>' }] }] } }), href);
+  const sides = [...html.slice(html.indexOf('class="comparison"'), html.indexOf('data-report')).matchAll(/class="side c-(\w+)"/g)].map(m => m[1]);
+  assert.deepEqual(sides, ['right', 'arab', 'left']);
+  assert.ok(!html.includes('<u>'));
+});

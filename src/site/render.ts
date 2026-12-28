@@ -1,6 +1,6 @@
 import { FRONT_PAGES } from '../front-pages.ts';
 import { BY_POPULARITY, GROUP_NAMES, LINK_ONLY, SLOT_NAMES, SOURCES, type Group, type Slot, type Source } from '../sources.ts';
-import type { Card, EventView, Picture } from './model.ts';
+import type { Card, Comparison, EventView, Picture, View } from './model.ts';
 
 /** Right to left on the screen, so that "right" is on the right. The order says nothing about importance. */
 export const ORDER: Group[] = ['right', 'center', 'left', 'haredi', 'arab'];
@@ -92,11 +92,8 @@ export function header(href: Href): string {
 }
 
 export function footer(href: Href): string {
-  return `<footer><div class="wrap">
-<p>בינה מלאכותית כותבת את הסיכומים לפי הכתבות של כל קבוצה. לפני הפרסום נבדק שכל סיכום תואם לכתבות.</p>
-<p>נתוני מזג האוויר: <a href="https://www.met.no/en">MET Norway</a>, ברישיון <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
-<p class="links"><a href="${href('about')}">אודות ויצירת קשר</a> <a href="${href('ratings')}">איך האתרים מסווגים</a></p>
-</div></footer>`;
+  return `<footer><p class="wrap"><a href="${href('about')}">אודות ויצירת קשר</a> <a href="${href('ratings')}">איך האתרים מסווגים</a>
+<span>סיכומים: בינה מלאכותית</span> <span>מזג אוויר: <a href="https://www.met.no/en">MET Norway</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></span></p></footer>`;
 }
 
 // Drawn and not written, because a letter sits at a different height in each phone's font.
@@ -323,13 +320,25 @@ function articles(event: EventView, open: Group | undefined): string {
 <button type="button" class="more-articles" data-more hidden>עוד כתבות</button></section>`;
 }
 
+function comparison({ shared, differences }: Comparison): string {
+  const row = ({ sides, text }: View) =>
+    `<div><dt>${ORDER.filter(g => sides.includes(g)).map(g => `<span class="side c-${g}">${GROUP_NAMES[g]}</span>`).join(' ')}</dt><dd>${esc(text)}</dd></div>`;
+  // The sides keep one order in every subject.
+  const inOrder = (views: View[]) => [...views].sort((a, b) => first(a) - first(b));
+  const first = (v: View) => Math.min(...v.sides.map(g => ORDER.indexOf(g)));
+  return `<section class="comparison"><h2>השוואה בין הצדדים</h2>
+${shared ? `<dl class="shared">${row(shared)}</dl>` : ''}
+${differences.map(({ subject, views }, i) => `<details${i ? '' : ' open'}><summary><h3>${esc(subject)}</h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><dl>${inOrder(views).map(row).join('')}</dl></details>`).join('\n')}
+<p class="note">ההשוואה היא בין הסיכומים שלמעלה. צד שלא מופיע בנושא מסוים לא התייחס אליו בסיכום.</p></section>`;
+}
+
 export function eventPage(event: EventView, href: Href): string {
   const covered = coveredGroups(event);
   const open = openingGroup(event);
   const id = (g: Group) => `${event.slug}-${g}`;
 
   const tabs = ORDER.map(g => event.sides[g]?.cards.length
-    ? `<button type="button" role="tab" data-side="${g}" id="${id(g)}-tab" aria-controls="${id(g)}" aria-selected="${g === open}" tabindex="${g === open ? 0 : -1}">${GROUP_NAMES[g]}</button>`
+    ? `<button type="button" role="tab" class="c-${g}" data-side="${g}" id="${id(g)}-tab" aria-controls="${id(g)}" aria-selected="${g === open}" tabindex="${g === open ? 0 : -1}">${GROUP_NAMES[g]}</button>`
     : `<button type="button" role="tab" aria-selected="false" aria-label="${GROUP_NAMES[g]}, אין סיקור" disabled>${GROUP_NAMES[g]}</button>`).join('');
 
   const panels = covered.map(g => {
@@ -346,6 +355,7 @@ export function eventPage(event: EventView, href: Href): string {
 <div class="sides"><div class="tabs" role="tablist" aria-label="סיכום לפי קבוצה">${tabs}</div>
 ${panels}
 <p class="note">סיכום בבינה מלאכותית, מתוך הפרסומים של כל קבוצה. כתבה שלא נכללה בו מסומנת ברשימת הכתבות.</p></div>
+${event.comparison ? comparison(event.comparison) : ''}
 <details class="report"><summary>דיווח על טעות</summary>
 <form data-report="${esc(event.slug)}"><label for="${event.slug}-text">מה לא נכון בעמוד?</label>
 <textarea id="${event.slug}-text" name="text" rows="3" maxlength="1000" required></textarea>
@@ -376,7 +386,7 @@ export function aboutPage(href: Href, email: string): string {
 <li><strong>קיבוץ.</strong> כתבות על אותו אירוע מרוכזות בעמוד אחד, תחת כותרת שמתארת מה קרה בלי לנקוט עמדה.</li>
 <li><strong>סדר.</strong> בראש העמוד הראשי נמצאים האירועים שמופיעים הכי גבוה בעמודי הבית של ${FRONT_NAMES}. אחריהם באים האירועים שהכי הרבה אתרים כתבו עליהם. בציר הזמן אותם אירועים מסודרים לפי השעה שבה אתר שלישי דיווח עליהם.</li>
 <li><strong>סיכום.</strong> לכל קבוצה נכתב סיכום קצר של מה שפורסם בה. הניסוח הוא שלי, בלי ציטוטים מהכתבות, אבל המונחים הם אלה שמקובלים באותה קבוצה. כך אפשר לראות לא רק מה כל צד מספר, אלא גם איך הוא מספר את זה.</li>
-<li><strong>השוואה.</strong> פילוח הסיקור מראה אילו אתרים כתבו על האירוע וכמה כתבות פרסמה כל קבוצה. גם שתיקה היא מידע: קבוצה שלא נמצא בה סיקור מופיעה באפור.</li>
+<li><strong>השוואה.</strong> פילוח הסיקור מראה אילו אתרים כתבו על האירוע וכמה כתבות פרסמה כל קבוצה. גם שתיקה היא מידע: קבוצה שלא נמצא בה סיקור מופיעה באפור. מתחת לסיכומים מופיעה השוואה קצרה: מה משותף להם ובמה הם נבדלים.</li>
 <li><strong>קריאה במקור.</strong> בהמשך העמוד מופיעות כותרות הכתבות, עם שם האתר וקישור לכתבה המלאה. הסיכום הוא נקודת פתיחה, ולא תחליף לקריאה במקור.</li></ol>
 
 <h2>העקרונות של האתר</h2>
@@ -391,7 +401,7 @@ export function aboutPage(href: Href, email: string): string {
 <p>גם החלוקה לקבוצות היא הכללה. בכל אתר כותבים אנשים עם דעות שונות, והסיווג מתאר את קו המערכת או את הקהל של האתר, ולא בהכרח כל כתבה שמתפרסמת בו.</p>
 
 <h2>השימוש בבינה מלאכותית</h2>
-<p>את כותרות האירועים ואת הסיכומים כותבת בינה מלאכותית, על סמך הכותרות והתקצירים שהאתרים מפרסמים. לפני הפרסום כל סיכום עובר בדיקה אוטומטית מול המקורות שלו, וסיכום שלא תואם להם, או שמעתיק מהם משפטים, אינו מתפרסם. הבדיקה מקטינה את הסיכון לטעות אבל לא מבטלת אותו, ולכן בכל עמוד אירוע אפשר לדווח על טעות.</p>
+<p>את כותרות האירועים, הסיכומים וההשוואות כותבת בינה מלאכותית, על סמך הכותרות והתקצירים שהאתרים מפרסמים. לפני הפרסום כל סיכום עובר בדיקה אוטומטית מול המקורות שלו, וסיכום שלא תואם להם, או שמעתיק מהם משפטים, אינו מתפרסם. הבדיקה מקטינה את הסיכון לטעות אבל לא מבטלת אותו, ולכן בכל עמוד אירוע אפשר לדווח על טעות.</p>
 
 <h2>פרטיות</h2>
 <p>האתר לא מבקש שם או כתובת מייל, ולא שומר מי קרא מה. הדפדפן זוכר שהוקלד קוד כניסה, אם נבחר מצב כהה או בהיר, ובאילו ימים בחודש האחרון האתר נפתח בו. כך אפשר לספור כמה אנשים חוזרים לאתר בלי לדעת מי הם. האתר סופר גם כמה פעמים נפתח כל אירוע, בלי לשמור מי פתח אותו.</p>

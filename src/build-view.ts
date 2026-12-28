@@ -19,10 +19,10 @@ for (const event of events) {
   if (!edit || used.has(edit)) continue;
   used.add(edit);
   const found = problems(event, edit);
-  for (const p of found) console.log(`${edit.slug}, ${p.group ?? 'event'}: ${p.text}`);
+  for (const p of found) console.log(`${edit.slug}, ${p.part ?? 'event'}: ${p.text}`);
   for (const a of untranslated(event, edit)) console.log(`${edit.slug}: no Hebrew headline, not shown: ${a.url}`);
   failed += found.length;
-  if (found.every(p => p.group)) views.push(toView(event, edit));
+  if (found.every(p => p.part)) views.push(toView(event, edit));
 }
 if (new Set(views.map(v => v.slug)).size !== views.length) throw new Error('Two events have the same slug');
 await writeJson(SITE_FILE, views);

@@ -1,11 +1,14 @@
 import { articleId, type Article } from './article.ts';
 import type { Event } from './cluster.ts';
-import type { Card, EventView, Picture, Side } from './site/model.ts';
+import type { Card, Comparison, EventView, Picture, Side } from './site/model.ts';
 import { LINK_HOSTS, LINK_ONLY, SOURCES, type Group } from './sources.ts';
 import { copiedWords, hasQuotation } from './summary-check.ts';
 
 export const TOPICS = ['פוליטיקה', 'ביטחון', 'ביטחון וחוץ', 'חברה', 'כלכלה', 'משפט'];
 export const MAX_POINTS = 5;
+export const MAX_DIFFERENCES = 3;
+/** A comparison is read at a glance, beside the full summaries. */
+const MAX_VIEW_LENGTH = 130;
 
 export interface Point {
   text: string;
@@ -30,6 +33,8 @@ export interface Edit {
   /** Articles that a search found, from the outlets in LINK_HOSTS. */
   links?: { sourceId: string; url: string; title: string }[];
   points: Partial<Record<Group, Point[]>>;
+  /** Needed when two sides or more have a summary. It is written again whenever a summary changes. */
+  comparison?: Comparison;
 }
 
 /** The editor's file. An event is skipped only when its subject is not one of the site's. */
@@ -39,8 +44,8 @@ export interface Edits {
 }
 
 export interface Problem {
-  /** Without a group, the problem is in the whole event. */
-  group?: Group;
+  /** The side or the part with the problem, which is not shown. Without it, the problem is in the whole event. */
+  part?: Group | 'comparison';
   text: string;
 }
 
@@ -74,6 +79,42 @@ export function kept(event: Event, edit: Edit): Article[] {
   return event.articles.filter(a => !dropped.has(articleId(a.url)));
 }
 
+/** Checks a comparison against the summaries. Each number must be in the summary of every side it is given to. */
+function comparisonProblems(edit: Edit, summaries: Map<Group, string>, sources: string[]): string[] {
+  const { comparison } = edit;
+  if (!comparison) return summaries.size > 1 ? ['missing'] : [];
+  const found: string[] = [];
+  const { shared, differences } = comparison;
+  if (!differences.length || differences.length > MAX_DIFFERENCES) found.push(`${differences.length} differences`);
+  if (shared && shared.sides.length < 2) found.push('one side cannot share something');
+  for (const { subject, views } of differences) {
+    if (!subject.trim() || views.length < 2) found.push(`fewer than two views: ${subject}`);
+    const sides = views.flatMap(v => v.sides);
+    if (new Set(sides).size !== sides.length) found.push(`a side appears twice: ${subject}`);
+  }
+  const all = [...shared ? [shared] : [], ...differences.flatMap(d => d.views)];
+  for (const { sides, text } of all) {
+    if (!text.trim() || !sides.length) found.push(`empty: ${text}`);
+    if (text.length > MAX_VIEW_LENGTH) found.push(`${text.length} characters: ${text}`);
+    for (const side of sides) {
+      const summary = summaries.get(side);
+      if (!summary) found.push(`${side} has no summary: ${text}`);
+      const unknown = numbers(text).filter(n => !numbers(summary ?? '').includes(n));
+      if (summary && unknown.length) found.push(`${unknown.join(', ')} not in the summary of ${side}: ${text}`);
+    }
+  }
+  for (const text of [...all.map(v => v.text), ...differences.map(d => d.subject)]) {
+    if (hasQuotation(text)) found.push(`quotation: ${text}`);
+    const copied = copiedWords(text, sources);
+    if (copied) found.push(`copied "${copied}": ${text}`);
+    const outlet = namedOutlet(text);
+    if (outlet) found.push(`names ${outlet}: ${text}`);
+  }
+  const compared = new Set(all.flatMap(v => v.sides));
+  for (const side of summaries.keys()) if (!compared.has(side)) found.push(`${side} is left out`);
+  return found;
+}
+
 /** Compares what the editor wrote with the articles. A side with a problem is shown without a summary. */
 export function problems(event: Event, edit: Edit): Problem[] {
   const found: Problem[] = [];
@@ -94,7 +135,7 @@ export function problems(event: Event, edit: Edit): Problem[] {
 
   for (const [key, points] of Object.entries(edit.points)) {
     const group = key as Group;
-    const add = (text: string) => found.push({ group, text });
+    const add = (text: string) => found.push({ part: group, text });
     if (points.length > MAX_POINTS) add(`${points.length} points`);
     for (const { text, from } of points) {
       const sources = from.map(id => byId.get(id));
@@ -112,6 +153,12 @@ export function problems(event: Event, edit: Edit): Problem[] {
       if (outlet) add(`names ${outlet}: ${text}`);
     }
   }
+
+  const failed = new Set(found.map(p => p.part));
+  const summaries = new Map((Object.entries(edit.points) as [Group, Point[]][])
+    .filter(([group, points]) => points.length && !failed.has(group))
+    .map(([group, points]) => [group, points.map(p => p.text).join(' ')]));
+  for (const text of comparisonProblems(edit, summaries, texts)) found.push({ part: 'comparison', text });
   return found;
 }
 
@@ -121,7 +168,7 @@ export function untranslated(event: Event, edit: Edit): Article[] {
 }
 
 export function toView(event: Event, edit: Edit): EventView {
-  const failed = new Set(problems(event, edit).map(p => p.group));
+  const failed = new Set(problems(event, edit).map(p => p.part));
   const missing = new Set(untranslated(event, edit));
   const sides: Partial<Record<Group, Side>> = {};
   const add = (group: Group, card: Card) => (sides[group] ??= { points: [], cards: [] }).cards.push(card);
@@ -144,5 +191,6 @@ export function toView(event: Event, edit: Edit): EventView {
     slug: edit.slug, title: edit.title, topic: edit.topic, sides,
     updatedAt: kept(event, edit).at(-1)?.publishedAt ?? event.articles.at(-1)!.publishedAt,
     ...(edit.picture && { picture: edit.picture }),
+    ...(edit.comparison && !failed.has('comparison') && { comparison: edit.comparison }),
   };
 }
