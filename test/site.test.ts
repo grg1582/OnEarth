@@ -151,7 +151,7 @@ test('the dark colours are the same by choice and by device', async () => {
 });
 
 test('the events and the pages of explanations have a link back', () => {
-  for (const html of [eventPage(event(), href), ratingsPage(href), aboutPage(href, 'desk@example.com')]) assert.match(html, /<a class="back" href="[^"]+" data-back="">/);
+  for (const html of [eventPage(event(), href), ratingsPage(href), aboutPage(href, 'desk@example.com')]) assert.match(html, /<a class="back" href="\/home">.*?חזרה לעמוד הראשי</);
 });
 
 test('an event stands on the timeline when its third outlet reported on it', () => {
@@ -183,7 +183,7 @@ test('the archive goes by days, newest first, and leads back to the home page', 
   const past = (slug: string, updatedAt: string) => ({ ...listed(event({ slug, updatedAt })), storedAt: updatedAt });
   const html = archivePage([past('a', '2026-12-26T10:00:00.000Z'), past('b', '2026-12-28T08:00:00.000Z'), past('c', '2026-12-28T22:30:00.000Z')], href);
   assert.deepEqual([...html.matchAll(/<h2>([^<]+)|href="\/([abc])"/g)].map(m => m[1] ?? m[2]), ['יום שלישי, 29 בדצמבר', 'c', 'יום שני, 28 בדצמבר', 'b', 'יום שבת, 26 בדצמבר', 'a']);
-  assert.match(html, /data-back="\/home">.*חזרה לעמוד הראשי/);
+  assert.match(html, /<a class="back" href="\/home">.*?חזרה לעמוד הראשי</);
 });
 
 test('the comparison is a tab of its own, and keeps one order of the sides', () => {

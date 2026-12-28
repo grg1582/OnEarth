@@ -218,7 +218,7 @@ export function archivePage(events: Past[], href: Href): string {
     const items = inOrder.filter(e => dayOf(e.updatedAt) === day);
     return `<section class="day"><h2>${dayName(items[0]!.updatedAt)}</h2><ol class="events">${items.map(e => listItem(e, 'h3', href)).join('\n')}</ol></section>`;
   }).join('\n');
-  return `<main class="wrap home archive">${back(href, 'חזרה לעמוד הראשי', href('home'))}<h1>ארכיון</h1>
+  return `<main class="wrap home archive">${back(href)}<h1>ארכיון</h1>
 <input type="search" aria-label="חיפוש בארכיון" placeholder="חיפוש בארכיון" data-search-events>
 ${topics(events)}${days}
 <p class="empty" hidden>לא נמצאו אירועים.</p>
@@ -428,9 +428,8 @@ ${articles(event, open)}
 
 const FRONT_NAMES = new Intl.ListFormat('he').format(FRONT_PAGES.map(p => outletName(p.sourceId)));
 
-/** `only` is the one page that the link goes back to. Without it, that is any page of the site. */
-function back(href: Href, name = 'חזרה לאתר', only = ''): string {
-  return `<a class="back" href="${href('home')}" data-back="${only}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>${name}</a>`;
+function back(href: Href): string {
+  return `<a class="back" href="${href('home')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>חזרה לעמוד הראשי</a>`;
 }
 
 /** The parts that a reader is most likely to look for. */
