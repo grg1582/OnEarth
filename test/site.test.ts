@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Card, EventView } from '../src/site/model.ts';
 import { nearestCity } from '../src/site/cities.ts';
-import { coveredGroups, eventPage, home, openingGroup } from '../src/site/render.ts';
+import { coveredGroups, eventPage, home, openingGroup, percentages } from '../src/site/render.ts';
 import { hebrewDate, hebrewNumber, sunset } from '../src/site/today.js';
 
 const card = (over: Partial<Card> = {}): Card => ({
@@ -18,7 +18,7 @@ const href = (page: string) => `/${page}`;
 
 test('a side with no coverage gets a disabled button and no panel', () => {
   const html = eventPage(event(), href);
-  assert.equal(html.match(/ disabled>/g)?.length, 3);
+  assert.equal(html.match(/role="tab"[^>]* disabled>/g)?.length, 3);
   assert.equal(html.match(/role="tabpanel"/g)?.length, 2);
   assert.ok(!html.includes('id="a-right"'));
 });
@@ -40,16 +40,32 @@ test('a side without a summary says so and still lists its articles', () => {
 test('text from outlets cannot add markup or script links', () => {
   const bad = event({
     title: '<script>x</script>',
-    sides: { center: { points: ['<img onerror=x>'], cards: [card({ title: '"><b>', url: 'javascript:alert(1)' })] } },
+    sides: { center: { points: ['<img onerror=x>'], cards: [card({ title: '"><u>', url: 'javascript:alert(1)' })] } },
   });
   const html = eventPage(bad, href) + home([bad], href);
-  assert.ok(!/<script|<img|<b>|javascript:/.test(html));
+  assert.ok(!/<script|<img|<u>|javascript:/.test(html));
 });
 
-test('the home page does not show the sides, and the event page groups articles by outlet', () => {
+test('the home page does not show the sides', () => {
   assert.ok(!home([event()], href).includes('שמאל'));
-  const two = event({ sides: { center: { points: ['נקודה'], cards: [card(), card({ sourceId: 'n12' }), card()] } } });
-  assert.deepEqual([...eventPage(two, href).matchAll(/<h4>(.*?)<\/h4>/g)].map(m => m[1]), ['ynet', 'N12']);
+});
+
+test('the split counts outlets, and its percentages add up to 100', () => {
+  assert.deepEqual(percentages([1, 1, 1, 0, 0]), [34, 33, 33, 0, 0]);
+  assert.deepEqual(percentages([0, 0]), [0, 0]);
+  const e = event({ sides: {
+    center: { points: [], cards: [card(), card(), card({ sourceId: 'n12' })] },
+    left: { points: [], cards: [card({ sourceId: 'haaretz' })] },
+  } });
+  const html = eventPage(e, href);
+  assert.ok(html.includes('67% מהמקורות שסיקרו הם מהמרכז'));
+  assert.equal(html.match(/<li class="none">/g)?.length, 3);
+});
+
+test('the article tabs show how many articles each side has', () => {
+  const html = eventPage(event(), href);
+  assert.match(html, /data-show="center" aria-pressed="false">מרכז <small>1</);
+  assert.match(html, /data-show="right" aria-pressed="false" disabled>ימין <small>0</);
 });
 
 test('Hebrew dates use letters and change at sunset', () => {

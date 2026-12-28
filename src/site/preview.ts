@@ -2,6 +2,7 @@
 // Reads data/preview.json (EventView[]), which holds outlets' texts and so is not committed.
 import { readFile, writeFile } from 'node:fs/promises';
 import { readJson } from '../store.ts';
+import { iconStyles } from './icons.ts';
 import type { EventView } from './model.ts';
 import { CITIES } from './cities.ts';
 import { eventPage, footer, header, home, loginPage, ratingsPage } from './render.ts';
@@ -34,6 +35,8 @@ const city = CITIES.find(c => c.id === 'tel-aviv')!;
 const weather = JSON.stringify({ city, temperature: (await temperatures())[city.id] });
 const tabs = await readFile(here('tabs.js'), 'utf8');
 
+const filter = await readFile(here('articles.js'), 'utf8');
+
 const html = `<!DOCTYPE html>
 <html lang="he" dir="rtl"><head><meta charset="utf-8">
 <title>תמונה מלאה, תצוגה ראשונה</title>
@@ -42,6 +45,7 @@ const html = `<!DOCTYPE html>
 <style>
 ${await fonts()}
 ${css}
+${await iconStyles()}
 .try{padding:10px 18px;background:#ececec;font-size:14px;text-align:center}
 </style></head><body>
 <p class="try">תצוגה לתכנון, עם חדשות מ-28 בדצמבר. כל קוד כניסה יעבוד. העיר והמעלות הן לדוגמה.</p>
@@ -52,6 +56,7 @@ ${view('ratings', ratingsPage())}
 <script>
 {
 ${tabs}
+${filter}
 ${today}
 const { city, temperature } = ${weather};
 const now = new Date();

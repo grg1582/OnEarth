@@ -28,6 +28,6 @@ The first `cluster` run downloads a language model of about 280 MB into `.cache/
 - Requests name this project in the User-Agent. Outlets behind a bot check are left out, not worked around.
 - `src/topic.ts` leaves out sport, celebrity news and lifestyle.
 - `src/cluster.ts` joins articles on one event by the similarity of their text, across Hebrew and Arabic.
-- `src/site/render.ts` makes the pages. Every side gets the same space and no colour, and the summary that opens first changes between events.
+- `src/site/render.ts` makes the pages. Every side gets the same space, the colours are not those of parties, and the summary that opens first changes between events.
 
 `data/` is not committed, because the headlines belong to the outlets.

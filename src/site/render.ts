@@ -74,19 +74,73 @@ export function home(events: EventView[], href: Href): string {
   return `<main class="wrap home"><h1>אותו אירוע, חמש נקודות מבט</h1><ol class="events">${items}</ol></main>`;
 }
 
-function card(c: Card): string {
-  return `<li><a href="${safeUrl(c.url)}" target="_blank" rel="noopener">
-<h5>${esc(c.title)}</h5>
-${c.intro ? `<p>${esc(c.intro)}</p>` : ''}
-<p class="meta">${time(c.publishedAt)}${c.translated ? ', תורגם מערבית' : ''} <span class="go">לכתבה המלאה</span></p></a></li>`;
+function outletName(id: string): string {
+  return SOURCE_NAMES.get(id) ?? id;
 }
 
-/** One side's articles, outlet by outlet. */
-function byOutlet(cards: Card[]): string {
-  const outlets = new Map<string, Card[]>();
-  for (const c of cards) outlets.set(c.sourceId, [...(outlets.get(c.sourceId) ?? []), c]);
-  return [...outlets].map(([id, list]) =>
-    `<h4>${esc(SOURCE_NAMES.get(id) ?? id)}</h4><ul class="cards">${list.map(card).join('\n')}</ul>`).join('\n');
+function icon(id: string): string {
+  const name = esc(outletName(id));
+  return `<span class="src src-${esc(id)}" role="img" aria-label="${name}" title="${name}">${name}</span>`;
+}
+
+/** Whole percentages that add up to exactly 100. */
+export function percentages(counts: number[]): number[] {
+  const total = counts.reduce((a, b) => a + b, 0);
+  if (!total) return counts.map(() => 0);
+  const exact = counts.map(n => (n * 100) / total);
+  const whole = exact.map(Math.floor);
+  const byRest = exact.map((x, i) => ({ i, rest: x - whole[i]! })).sort((a, b) => b.rest - a.rest || a.i - b.i);
+  const left = 100 - whole.reduce((a, b) => a + b, 0);
+  for (const { i } of byRest.slice(0, left)) whole[i]!++;
+  return whole;
+}
+
+const FROM: Record<Group, string> = { right: 'מהימין', center: 'מהמרכז', left: 'מהשמאל', haredi: 'חרדיים', arab: 'ערביים' };
+
+/** Which outlets covered the event, by side. Counts outlets, not articles. */
+function distribution(event: EventView): string {
+  const outlets = ORDER.map(g => [...new Set((event.sides[g]?.cards ?? []).map(c => c.sourceId))]);
+  const counts = outlets.map(o => o.length);
+  const share = percentages(counts);
+  const most = Math.max(...counts);
+  const leaders = ORDER.filter((_, i) => counts[i] === most);
+  const line = leaders.length === 1
+    ? `${share[counts.indexOf(most)]}% מהמקורות שסיקרו הם ${FROM[leaders[0]!]}`
+    : leaders.length === coveredGroups(event).length
+      ? 'המקורות שסיקרו מתחלקים שווה בין הקבוצות'
+      : `הכי הרבה מקורות: ${leaders.map(g => GROUP_NAMES[g]).join(', ')}`;
+  const bar = ORDER.map((g, i) => counts[i] ? `<span class="c-${g}" style="flex-grow:${counts[i]}">${share[i]! >= 25 ? `${GROUP_NAMES[g]} ` : ''}<b>${share[i]}%</b></span>` : '').join('');
+  const columns = ORDER.map((g, i) => `<li class="${counts[i] ? `c-${g}` : 'none'}"><div><p>${outlets[i]!.map(icon).join('')}</p></div>${GROUP_NAMES[g]}</li>`).join('');
+  return `<section class="split"><h2>פילוח הסיקור</h2><p>${line}</p>
+<div class="bar">${bar}</div><ul class="columns">${columns}</ul></section>`;
+}
+
+function card(c: Card, group: Group): string {
+  return `<li data-group="${group}" data-source="${esc(c.sourceId)}"><a href="${safeUrl(c.url)}" target="_blank" rel="noopener">
+<p class="by">${icon(c.sourceId)}<strong>${esc(outletName(c.sourceId))}</strong><span class="side c-${group}">${GROUP_NAMES[group]}</span></p>
+<h3>${esc(c.title)}</h3>
+${c.intro ? `<p>${esc(c.intro)}</p>` : ''}
+<p class="meta">${time(c.publishedAt)}${c.translated ? ', תורגם מערבית' : ''}</p></a></li>`;
+}
+
+/** All the articles, newest first, with a tab for each side, a search field and a filter by outlet. */
+function articles(event: EventView): string {
+  const all = coveredGroups(event)
+    .flatMap(group => event.sides[group]!.cards.map(c => ({ c, group })))
+    .sort((a, b) => b.c.publishedAt.localeCompare(a.c.publishedAt));
+  const tabs = ORDER.map(g => {
+    const n = event.sides[g]?.cards.length ?? 0;
+    return `<button type="button" data-show="${g}" aria-pressed="false"${n ? '' : ' disabled'}>${GROUP_NAMES[g]} <small>${n}</small></button>`;
+  }).join('');
+  const outlets = coveredGroups(event).flatMap(g => [...new Set(event.sides[g]!.cards.map(c => c.sourceId))]);
+  const slug = esc(event.slug);
+  return `<section class="articles" data-articles><div class="head"><h2>${countArticles(all.length)}</h2>
+<div class="tools"><button type="button" data-toggle="${slug}-search" aria-expanded="false" aria-controls="${slug}-search" aria-label="חיפוש בכתבות"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button>
+<button type="button" data-toggle="${slug}-outlets" aria-expanded="false" aria-controls="${slug}-outlets" aria-label="סינון לפי ערוץ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18M6 12h12M9 17h6"/></svg></button></div>
+<div class="filter"><button type="button" data-show="" aria-pressed="true">הכל</button>${tabs}</div></div>
+<div id="${slug}-search" class="extra" hidden><input type="search" aria-label="חיפוש בכתבות" placeholder="חיפוש בכתבות" data-search></div>
+<div id="${slug}-outlets" class="extra outlets" hidden>${outlets.map(o => `<button type="button" data-outlet="${esc(o)}" aria-pressed="false">${esc(outletName(o))}</button>`).join('')}</div>
+<ul class="cards">${all.map(({ c, group }) => card(c, group)).join('\n')}</ul><p class="empty" hidden>אין כתבות שמתאימות לסינון.</p></section>`;
 }
 
 export function eventPage(event: EventView, href: Href): string {
@@ -94,11 +148,9 @@ export function eventPage(event: EventView, href: Href): string {
   const open = openingGroup(event);
   const id = (g: Group) => `${event.slug}-${g}`;
 
-  const tabs = ORDER.map(g => {
-    const n = event.sides[g]?.cards.length ?? 0;
-    if (!n) return `<button type="button" role="tab" aria-selected="false" disabled>${GROUP_NAMES[g]}<small>אין סיקור</small></button>`;
-    return `<button type="button" role="tab" id="${id(g)}-tab" aria-controls="${id(g)}" aria-selected="${g === open}" tabindex="${g === open ? 0 : -1}">${GROUP_NAMES[g]}<small>${countArticles(n)}</small></button>`;
-  }).join('');
+  const tabs = ORDER.map(g => event.sides[g]?.cards.length
+    ? `<button type="button" role="tab" id="${id(g)}-tab" aria-controls="${id(g)}" aria-selected="${g === open}" tabindex="${g === open ? 0 : -1}">${GROUP_NAMES[g]}</button>`
+    : `<button type="button" role="tab" aria-selected="false" aria-label="${GROUP_NAMES[g]}, אין סיקור" disabled>${GROUP_NAMES[g]}</button>`).join('');
 
   const panels = covered.map(g => {
     const points = event.sides[g]!.points;
@@ -108,9 +160,7 @@ export function eventPage(event: EventView, href: Href): string {
     return `<div role="tabpanel" id="${id(g)}" aria-labelledby="${id(g)}-tab"${g === open ? '' : ' hidden'}>${body}</div>`;
   }).join('\n');
 
-  const lists = covered.map(g => `<section><h3>${GROUP_NAMES[g]}</h3>${byOutlet(event.sides[g]!.cards)}</section>`).join('\n');
-
-  return `<main class="wrap event"><article>
+  return `<main class="wrap"><article class="event"><div class="story">
 <p class="meta">${esc(event.topic)}, עודכן ${time(event.updatedAt)}</p>
 <h1>${esc(event.title)}</h1>
 <p class="facts">${esc(event.facts)}</p>
@@ -121,8 +171,9 @@ ${panels}
 <form data-report="${esc(event.slug)}"><label for="${event.slug}-text">מה לא נכון בעמוד?</label>
 <textarea id="${event.slug}-text" name="text" rows="3" maxlength="1000" required></textarea>
 <button type="submit">שליחה</button><p role="status"></p></form></details>
-<h2>הכתבות לפי דעה ולפי ערוץ</h2>
-${lists}
+</div>
+${distribution(event)}
+${articles(event)}
 </article></main>`;
 }
 
@@ -135,7 +186,8 @@ export function ratingsPage(): string {
 <h2>איך שומרים על איזון</h2>
 <ul><li>לכל קבוצה אותו מקום ואותו אורך סיכום.</li>
 <li>הסיכום שנפתח ראשון מתחלף מאירוע לאירוע.</li>
-<li>אין צבעים לקבוצות, כדי שלא ייקשרו למפלגות.</li>
+<li>הצבעים בפילוח נבחרו כדי להבדיל בין הקבוצות, ולא לפי צבעי מפלגות.</li>
+<li>האחוזים בפילוח סופרים אתרים שסיקרו את האירוע, ולא כתבות.</li>
 <li>כשקבוצה לא סיקרה אירוע, הכפתור שלה אפור. הכוונה היא רק לאתרים שברשימה הזאת.</li></ul></main>`;
 }
 
