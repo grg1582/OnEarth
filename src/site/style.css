@@ -108,9 +108,7 @@ h1, h2 { line-height: 1.2; font-weight: 700; text-wrap: balance; }
 .tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); max-width: 540px; margin-bottom: 11px; border-radius: 6px; background: var(--card); }
 .tabs:has(.all) { grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(0, 1.3fr); max-width: 660px; }
 .tabs button { position: relative; min-height: 44px; padding: 6px 2px; border: 0; border-radius: 6px; background: none; color: var(--ink); font: inherit; font-size: 16px; line-height: 1.3; cursor: pointer; }
-.tabs button:enabled::after { content: ""; position: absolute; top: calc(100% + 4px); inset-inline: 1px; height: 6px; border-radius: 3px; background: var(--side); }
-/* All the sides' colours, from right to left as the tabs are. */
-.tabs .all:enabled::after { background: linear-gradient(to left, #5aa9e6 20%, #cbcbcb 20% 40%, #ee6055 40% 60%, #bda6d6 60% 80%, #f7a43a 80%); }
+.tabs [data-side]::after { content: ""; position: absolute; top: calc(100% + 4px); inset-inline: 1px; height: 6px; border-radius: 3px; background: var(--side); }
 .tabs button:enabled:hover { background: var(--track); }
 .tabs button[aria-selected=true], .tabs button[aria-selected=true]:hover { background: var(--chosen); }
 .tabs button:disabled { color: var(--off); cursor: default; }
