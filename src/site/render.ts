@@ -92,7 +92,7 @@ function picture(p: Picture | undefined): string {
 
 export function home(events: EventView[], href: Href): string {
   const items = events.map((e, i) => {
-    const { share, leader } = shares(e);
+    const { share, leaders } = shares(e);
     if (i === 0) {
       return `<li class="lead"><a href="${href(e.slug)}">${picture(e.picture)}
 <div><h2>${esc(e.title)}</h2>${bar(share)}</div></a>
@@ -102,7 +102,7 @@ ${e.picture ? `<details class="credit"><summary aria-label="פרטי התמונ�
     return `<li><a href="${href(e.slug)}"><div>
 <p class="meta">${esc(e.topic)}, ${time(e.updatedAt)}</p>
 <h2>${esc(e.title)}</h2>
-<p class="coverage">${miniBar(share)}${leader ? `${share[leader]}% ${SLOT_NAMES[leader]}, ` : ''}${sources === 1 ? 'מקור אחד' : `${sources} מקורות`}</p>
+<p class="coverage">${miniBar(share)}<span>${leaders.length ? `${leading(share, leaders)}, ` : ''}${sources === 1 ? 'מקור אחד' : `${sources} מקורות`}</span></p>
 </div>${picture(e.picture)}</a></li>`;
   }).join('\n');
   const pictures = events.flatMap(e => e.picture ? [`<li>${esc(e.picture.alt)}. ${credit(e.picture)}</li>`] : []);
@@ -119,29 +119,32 @@ function icon(id: string): string {
   return `<span class="src src-${esc(id)}" role="img" aria-label="${name}" title="${name}">${name}</span>`;
 }
 
-/** Whole percentages that add up to exactly 100. */
+/** Whole percentages. Equal counts always get equal percentages, so the total can be 99 or 101. */
 export function percentages(counts: number[]): number[] {
   const total = counts.reduce((a, b) => a + b, 0);
-  if (!total) return counts.map(() => 0);
-  const exact = counts.map(n => (n * 100) / total);
-  const whole = exact.map(Math.floor);
-  const byRest = exact.map((x, i) => ({ i, rest: x - whole[i]! })).sort((a, b) => b.rest - a.rest || a.i - b.i);
-  const left = 100 - whole.reduce((a, b) => a + b, 0);
-  for (const { i } of byRest.slice(0, left)) whole[i]!++;
-  return whole;
+  return counts.map(n => (n ? Math.max(1, Math.round((n * 100) / total)) : 0));
 }
 
-/** Each side's share of the articles on an event. `leader` is the side with the most, unless it is a tie. */
-function shares(event: EventView): { share: Record<Slot, number>; leader: Slot | undefined } {
+/** Each side's share of the articles on an event. `leaders` are the sides with the most: more than one in a tie. */
+function shares(event: EventView): { share: Record<Slot, number>; leaders: Slot[] } {
   const cards = cardsBySlot(event);
   const counts = SLOTS.map(s => cards[s].length);
   const whole = percentages(counts);
   const most = Math.max(...counts);
-  const leaders = SLOTS.filter((_, i) => counts[i] === most);
   return {
     share: Object.fromEntries(SLOTS.map((s, i) => [s, whole[i]!])) as Record<Slot, number>,
-    leader: leaders.length === 1 ? leaders[0] : undefined,
+    leaders: most ? SLOTS.filter((_, i) => counts[i] === most) : [],
   };
+}
+
+/** "א", "א וב" or "א, ב וג". */
+function list(words: string[]): string {
+  return words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} ו${words.at(-1)}`;
+}
+
+/** For example "33% ימין", or in a tie "33% שמאל, 33% ערבי". */
+function leading(share: Record<Slot, number>, leaders: Slot[]): string {
+  return leaders.map(s => `<span>${share[s]}% ${SLOT_NAMES[s]}</span>`).join(', ');
 }
 
 function countSources(event: EventView): number {
@@ -173,16 +176,17 @@ function column(ids: string[]): string {
 
 /** Beside the summary: how many outlets covered the event, and how the articles are split between the sides. */
 function coverage(event: EventView): string {
-  const { share, leader } = shares(event);
+  const { share, leaders } = shares(event);
   const cards = cardsBySlot(event);
   const outlets = Object.fromEntries(SLOTS.map(s => [s, [...new Set(cards[s].map(c => c.sourceId))]])) as Record<Slot, string[]>;
   const rows: [string, string | number][] = [
     ['סך כל מקורות החדשות', countSources(event)],
     ...SLOTS.map((s): [string, number] => [SLOT_NAMES[s], outlets[s].length]),
     ['עדכון אחרון', time(event.updatedAt)],
-    ['פילוח הסיקור', leader ? `${share[leader]}% ${SLOT_NAMES[leader]}` : 'שוויון'],
+    ['פילוח הסיקור', leading(share, leaders)],
   ];
-  const line = leader ? `${share[leader]}% מהכתבות הן ${FROM[leader]}` : 'אין קבוצה אחת שפרסמה יותר מכולן';
+  const from = list(leaders.map(s => FROM[s]));
+  const line = leaders.length === 1 ? `${share[leaders[0]!]}% מהכתבות הן ${from}` : `הכי הרבה כתבות הן ${from}, במידה שווה`;
   const segments = SLOTS.filter(s => share[s]).map(s =>
     `<span class="c-${s}" style="flex-grow:${share[s]}" title="${SLOT_NAMES[s]}">${share[s]}%</span>`).join('');
   const columns = SLOTS.map(s =>

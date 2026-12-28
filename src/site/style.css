@@ -79,7 +79,9 @@ h1, h2 { line-height: 1.2; font-weight: 700; text-wrap: balance; }
 .coverage-side h2 { font-size: 18px; }
 .details dl { margin: 8px 0 0; }
 .details dl div { display: flex; justify-content: space-between; gap: 12px; padding-block: 4px; font-size: 16px; line-height: 1.45; }
-.details dd { flex: none; margin: 0; font-weight: 600; }
+.details dt { flex: none; }
+.details dd { margin: 0; font-weight: 600; text-align: end; }
+.details dd span, .coverage span span { white-space: nowrap; }
 .split { container-type: inline-size; }
 .split > p { margin-block: 4px 12px; font-size: 14px; font-weight: 600; }
 .split .bar { font-size: 13px; font-weight: 700; }

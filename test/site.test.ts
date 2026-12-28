@@ -48,8 +48,8 @@ test('text from outlets cannot add markup or script links', () => {
   assert.ok(!/<script|<img|<u>|javascript:/.test(html));
 });
 
-test('the split counts articles, and its percentages add up to 100', () => {
-  assert.deepEqual(percentages([1, 1, 1, 0, 0]), [34, 33, 33, 0, 0]);
+test('the split counts articles, and equal counts get equal percentages', () => {
+  assert.deepEqual(percentages([1, 3, 2, 3, 0]), [11, 33, 22, 33, 0]);
   assert.deepEqual(percentages([0, 0]), [0, 0]);
   const e = event({ sides: {
     center: { points: [], cards: [card(), card(), card({ sourceId: 'maariv' })] },
@@ -59,8 +59,10 @@ test('the split counts articles, and its percentages add up to 100', () => {
   assert.ok(html.includes('75% מהכתבות הן מהמרכז'));
   assert.equal(html.match(/<li class="none">/g)?.length, 4);
   // In the list below the lead: the leading side's share, and the number of outlets.
-  assert.ok(home([event(), e], href).includes('75% מרכז, 3 מקורות'));
-  assert.ok(!home([e, event()], href).includes('50% '), 'a tie names no leading side');
+  assert.ok(home([event(), e], href).includes('<span>75% מרכז</span>, 3 מקורות'));
+  // A tie names every leading side.
+  assert.ok(home([e, event()], href).includes('<span>50% מרכז</span>, <span>50% שמאל</span>, 2 מקורות'));
+  assert.ok(eventPage(event(), href).includes('הכי הרבה כתבות הן מהמרכז ומהשמאל, במידה שווה'));
 });
 
 test('N12 is counted as center-left in the split, while its summary stays with the center', () => {
@@ -78,7 +80,7 @@ test('the coverage details count each outlet once', () => {
   assert.ok(html.includes('<dt>סך כל מקורות החדשות</dt><dd>3</dd>'));
   assert.ok(html.includes('<dt>מרכז</dt><dd>2</dd>'));
   assert.ok(html.includes('<dt>ימין</dt><dd>0</dd>'));
-  assert.ok(html.includes('<dt>פילוח הסיקור</dt><dd>75% מרכז</dd>'));
+  assert.ok(html.includes('<dt>פילוח הסיקור</dt><dd><span>75% מרכז</span></dd>'));
 });
 
 test('an outlet that cannot be read is marked as a headline and a link', () => {
