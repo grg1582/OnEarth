@@ -106,7 +106,7 @@ const COVERAGE_POINTS = 1;
 const SIDES = [...new Set(SOURCES.map((s) => s.group))].map((group) => SOURCES.filter((s) => s.group === group).map((s) => s.id));
 const FRONT_SIDES = SIDES.map((ids) => ids.filter((id) => FRONT_PAGES.some((p) => p.sourceId === id))).filter((ids) => ids.length);
 /** After this time an event stands half as high, however many reports still come in about it. */
-const EVENT_HALF_LIFE_HOURS = 12;
+const EVENT_HALF_LIFE_HOURS = 8;
 /** An event is as old as the first report of this outlet, counted in the order in which they came. */
 const OUTLETS_TO_START = 3;
 

@@ -44,7 +44,7 @@ test('a place on a home page counts less as the report and the event get older',
   const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
   const center = 3; // home pages that are read on this side
   near(score(event(now.toISOString(), { ynet: 1 }), now), 2 / center + 1 / 5);
-  near(score(event('2026-12-28T08:00:00.000Z', { ynet: 1 }), now), (2 / center + 1 / 5) / 2 * 0.5 ** (4 / 12));
+  near(score(event('2026-12-28T08:00:00.000Z', { ynet: 1 }), now), (2 / center + 1 / 5) / 2 * 0.5 ** (4 / 8));
   // The feed of an outlet can lack the story that its home page shows.
   near(score(event(now.toISOString(), { n12: 2 }), now), 2 / center / 2 + 1 / 5);
   // Every side weighs the same: all three home pages of the center give as much as the only one of the left.
@@ -55,7 +55,7 @@ test('a place on a home page counts less as the report and the event get older',
   const morning = sources.map((sourceId, i) => article({ url: `m${i}`, sourceId, publishedAt: '2026-12-28T00:00:00.000Z' }));
   const followUps = sources.map((sourceId, i) => article({ url: `f${i}`, sourceId, publishedAt: now.toISOString() }));
   // One of five outlets on the right and in the center, and one of three on the left.
-  near(score({ articles: [...morning, ...followUps], front: {} }, now), (1 / 5 + 1 / 3 + 1 / 5) / 2);
+  near(score({ articles: [...morning, ...followUps], front: {} }, now), (1 / 5 + 1 / 3 + 1 / 5) * 0.5 ** (12 / 8));
 });
 
 test('an event that popular outlets show first comes before one with more coverage', () => {
