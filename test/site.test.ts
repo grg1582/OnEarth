@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import type { Card, EventView } from '../src/site/model.ts';
 import { nearestCity } from '../src/site/cities.ts';
 import { stylesheet } from '../src/site/assets.ts';
-import { aboutPage, eventPage, footer, home, openingGroup, percentages, ratingsPage } from '../src/site/render.ts';
+import { aboutPage, eventPage, footer, home, openingGroup, percentages, placeInTime, ratingsPage, timeline } from '../src/site/render.ts';
 import { BY_POPULARITY, LINK_ONLY, SOURCES } from '../src/sources.ts';
 import { hebrewDate, hebrewNumber, sunset } from '../src/site/today.js';
 
@@ -159,4 +159,22 @@ test('the dark colours are the same by choice and by device', async () => {
 
 test('the pages of explanations have a link back', () => {
   for (const html of [ratingsPage(href), aboutPage(href, 'desk@example.com')]) assert.match(html, /<a class="back" href="[^"]+" data-back>/);
+});
+
+test('an event stands on the timeline when its third outlet reported on it', () => {
+  const at = (...times: [string, string?][]) => placeInTime(event({ sides: { center: { points: [], cards: times.map(([sourceId, publishedAt]) => card({ sourceId, publishedAt })) } } }));
+  const today = (hour: string) => `2026-12-28T${hour}:00.000Z`;
+  assert.deepEqual(at(['maariv', today('11:00')], ['ynet', today('08:00')], ['ynet', today('09:00')], ['n12', today('10:00')]), { at: today('11:00') });
+  // The day changes in Israel at 22:00 UTC. The second day has three outlets of its own.
+  const before = '2026-12-27T21:59:00.000Z';
+  assert.deepEqual(at(['ynet', before], ['n12', before], ['i24', before], ['ynet', today('08:00')], ['n12', today('09:00')], ['i24', today('10:00')]), { at: today('10:00'), since: before });
+  assert.deepEqual(at(['ynet', before], ['n12', before], ['i24', before], ['ynet', today('08:00')]), { at: before });
+  assert.deepEqual(at(['ynet', today('08:00')], ['c14']), { at: today('08:00') });
+  assert.equal(at(['c14']), undefined);
+});
+
+test('the timeline has the newest event first, under the date of its day', () => {
+  const on = (slug: string, publishedAt: string) => event({ slug, sides: { center: { points: [], cards: [card({ publishedAt })] } } });
+  const html = timeline([on('old', '2026-12-27T10:00:00.000Z'), on('new', '2026-12-28T10:05:00.000Z')], href);
+  assert.match(html, /<h2>יום שני, 28 בדצמבר<\/h2>[\s\S]*12:05[\s\S]*href="\/new"[\s\S]*<h2>יום ראשון, 27 בדצמבר<\/h2>[\s\S]*href="\/old"/);
 });

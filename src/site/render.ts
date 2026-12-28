@@ -14,7 +14,7 @@ function slotOf(s: Source): Slot {
   return s.slot ?? s.group;
 }
 
-/** Maps a page name (home, about, ratings, or an event's slug) to its address. */
+/** Maps a page name (home, timeline, about, ratings, or an event's slug) to its address. */
 export type Href = (page: string) => string;
 
 export function esc(s: string): string {
@@ -118,16 +118,70 @@ export function home(events: EventView[], href: Href): string {
 <div><h2>${esc(e.title)}</h2>${bar(share)}</div></a>
 ${e.picture ? `<details class="credit"><summary aria-label="פרטי התמונה">${INFO}</summary><p>${credit(e.picture)}</p></details>` : ''}</li>`;
     }
-    const sources = countSources(e);
     return `<li><a href="${href(e.slug)}"><div>
 <p class="meta">${esc(e.topic)}, ${time(e.updatedAt)}</p>
 <h2>${esc(e.title)}</h2>
-<p class="coverage">${miniBar(share)}<span>${leaders.length ? `${leading(share, leaders)}, ` : ''}${sources === 1 ? 'מקור אחד' : `${sources} מקורות`}</span></p>
+<p class="coverage">${miniBar(share)}<span>${leaders.length ? `${leading(share, leaders)}, ` : ''}${countOutlets(e)}</span></p>
 </div>${picture(e.picture)}</a></li>`;
   }).join('\n');
+  return `<main class="wrap home"><h1 class="unseen">תמונה מלאה, האירועים המרכזיים</h1>${views('home', href)}<ol class="events">${items}</ol>
+${credits(events)}</main>`;
+}
+
+/** The two orders of the same events. */
+function views(open: 'home' | 'timeline', href: Href): string {
+  const link = (page: 'home' | 'timeline', name: string) => `<a href="${href(page)}"${page === open ? ' aria-current="page"' : ''}>${name}</a>`;
+  return `<nav class="views" aria-label="סדר האירועים">${link('home', 'מובילים')}${link('timeline', 'ציר זמן')}</nav>`;
+}
+
+function credits(events: EventView[]): string {
   const pictures = events.flatMap(e => e.picture ? [`<li>${esc(e.picture.alt)}. ${credit(e.picture)}</li>`] : []);
-  return `<main class="wrap home"><h1 class="unseen">תמונה מלאה, האירועים המרכזיים</h1><ol class="events">${items}</ol>
-${pictures.length ? `<details class="credits"><summary>קרדיט לתמונות</summary><ul>${pictures.join('')}</ul></details>` : ''}</main>`;
+  return pictures.length ? `<details class="credits"><summary>קרדיט לתמונות</summary><ul>${pictures.join('')}</ul></details>` : '';
+}
+
+const israel = (iso: string, locale: string, format: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat(locale, { timeZone: 'Asia/Jerusalem', ...format }).format(new Date(iso));
+const dayOf = (iso: string) => israel(iso, 'en-CA', {});
+
+/** One outlet's time can be wrong, or belong to an earlier version of the article, so an event starts with its third outlet. */
+const OUTLETS_TO_START = 3;
+
+/** When the third outlet reported, from articles in the order of their times. */
+function start(cards: { sourceId: string; publishedAt: string }[]): string | undefined {
+  const outlets = new Set<string>();
+  return cards.find(c => outlets.add(c.sourceId).size === OUTLETS_TO_START)?.publishedAt;
+}
+
+/**
+ * An event's place on the timeline: the last day on which three outlets reported on it, at the time of the third.
+ * `since` is the time it started, when that was on an earlier day. An outlet that cannot be read has no times.
+ */
+export function placeInTime(event: EventView): { at: string; since?: string } | undefined {
+  const cards = coveredGroups(event).flatMap(g => event.sides[g]!.cards)
+    .flatMap(({ sourceId, publishedAt }) => publishedAt ? [{ sourceId, publishedAt }] : [])
+    .sort((a, b) => a.publishedAt.localeCompare(b.publishedAt));
+  const first = start(cards) ?? cards[0]?.publishedAt;
+  if (!first) return undefined;
+  const days = [...new Set(cards.map(c => dayOf(c.publishedAt)))].reverse();
+  const at = days.map(day => start(cards.filter(c => dayOf(c.publishedAt) === day))).find(Boolean) ?? first;
+  return { at, ...(dayOf(first) < dayOf(at) && { since: first }) };
+}
+
+/** The events of the home page by the time they were reported, the newest first. */
+export function timeline(events: EventView[], href: Href): string {
+  const placed = events.flatMap(e => { const place = placeInTime(e); return place ? [{ e, ...place }] : []; })
+    .sort((a, b) => b.at.localeCompare(a.at));
+  const days = [...new Set(placed.map(p => dayOf(p.at)))].map(day => {
+    const items = placed.filter(p => dayOf(p.at) === day);
+    // The full date and not "today", because the page stays the same after midnight until the next update.
+    return `<h2>${esc(israel(items[0]!.at, 'he-IL', { weekday: 'long', day: 'numeric', month: 'long' }))}</h2>
+<ol class="timeline">${items.map(({ e, at, since }) => `<li><time datetime="${esc(at)}">${israel(at, 'he-IL', { hour: '2-digit', minute: '2-digit' })}</time>
+<a href="${href(e.slug)}"><div><h3>${esc(e.title)}</h3>
+<p class="coverage">${miniBar(shares(e).share)}<span>${countOutlets(e)}</span></p>
+${since ? `<p class="meta">התחיל ב${esc(israel(since, 'he-IL', { weekday: 'long' }))}</p>` : ''}</div>${picture(e.picture)}</a></li>`).join('\n')}</ol>`;
+  }).join('\n');
+  return `<main class="wrap home"><h1 class="unseen">תמונה מלאה, ציר הזמן של האירועים המרכזיים</h1>${views('timeline', href)}${days}
+${credits(events)}</main>`;
 }
 
 function outletName(id: string): string {
@@ -168,6 +222,11 @@ function leading(share: Record<Group, number>, leaders: Group[]): string {
 
 function countSources(event: EventView): number {
   return new Set(coveredGroups(event).flatMap(g => event.sides[g]!.cards.map(c => c.sourceId))).size;
+}
+
+function countOutlets(event: EventView): string {
+  const sources = countSources(event);
+  return sources === 1 ? 'מקור אחד' : `${sources} מקורות`;
 }
 
 function bar(share: Record<Group, number>): string {
@@ -315,7 +374,7 @@ export function aboutPage(href: Href, email: string): string {
 <h2>איך האתר עובד</h2>
 <ol><li><strong>איסוף.</strong> האתר עוקב אחרי ${SOURCES.length + LINK_ONLY.length} אתרי חדשות בעברית ובערבית.</li>
 <li><strong>קיבוץ.</strong> כתבות על אותו אירוע מרוכזות בעמוד אחד, תחת כותרת שמתארת מה קרה בלי לנקוט עמדה.</li>
-<li><strong>סדר.</strong> בראש העמוד הראשי נמצאים האירועים שמופיעים הכי גבוה בעמודי הבית של ${FRONT_NAMES}. אחריהם באים האירועים שהכי הרבה אתרים כתבו עליהם.</li>
+<li><strong>סדר.</strong> בראש העמוד הראשי נמצאים האירועים שמופיעים הכי גבוה בעמודי הבית של ${FRONT_NAMES}. אחריהם באים האירועים שהכי הרבה אתרים כתבו עליהם. בציר הזמן אותם אירועים מסודרים לפי השעה שבה אתר שלישי דיווח עליהם.</li>
 <li><strong>סיכום.</strong> לכל קבוצה נכתב סיכום קצר של מה שפורסם בה. הניסוח הוא שלי, בלי ציטוטים מהכתבות, אבל המונחים הם אלה שמקובלים באותה קבוצה. כך אפשר לראות לא רק מה כל צד מספר, אלא גם איך הוא מספר את זה.</li>
 <li><strong>השוואה.</strong> פילוח הסיקור מראה אילו אתרים כתבו על האירוע וכמה כתבות פרסמה כל קבוצה. גם שתיקה היא מידע: קבוצה שלא נמצא בה סיקור מופיעה באפור.</li>
 <li><strong>קריאה במקור.</strong> בהמשך העמוד מופיעות כותרות הכתבות, עם שם האתר וקישור לכתבה המלאה. הסיכום הוא נקודת פתיחה, ולא תחליף לקריאה במקור.</li></ol>

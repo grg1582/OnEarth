@@ -6,7 +6,7 @@ import { CITIES, temperatureAt } from './cities.ts';
 import { fontFaces, script, stylesheet } from './assets.ts';
 import { iconStyles } from './icons.ts';
 import type { EventView } from './model.ts';
-import { aboutPage, esc, eventPage, footer, header, home, loginPage, ratingsPage } from './render.ts';
+import { aboutPage, esc, eventPage, footer, header, home, loginPage, ratingsPage, timeline } from './render.ts';
 import { forecasts } from './weather.ts';
 
 const email = process.env.CONTACT_EMAIL;
@@ -36,6 +36,7 @@ ${await iconStyles()}
 <p class="try">תצוגה לתכנון, עם חדשות מ-28 בדצמבר. כל קוד כניסה יעבוד. העיר, המעלות והתמונות הן לדוגמה.</p>
 ${view('login', loginPage(), false)}
 ${view('home', home(events, href))}
+${view('timeline', timeline(events, href))}
 ${events.map(e => view(e.slug, eventPage(e, href))).join('\n')}
 ${view('about', aboutPage(href, email))}
 ${view('ratings', ratingsPage(href))}

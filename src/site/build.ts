@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { fontFaces, script, stylesheet } from './assets.ts';
 import type { EventView } from './model.ts';
-import { aboutPage, esc, eventPage, footer, header, home, loginPage, MARK_ICON, missingPage, ratingsPage, SLOGAN, statsLoginPage, statsPage, type Href } from './render.ts';
+import { aboutPage, esc, eventPage, footer, header, home, loginPage, MARK_ICON, missingPage, ratingsPage, SLOGAN, statsLoginPage, statsPage, timeline, type Href } from './render.ts';
 
 /** One stored file, as the Worker serves it. */
 export interface SiteFile {
@@ -21,7 +21,7 @@ const EVENT_DAYS = 30;
 
 export const siteHref: Href = page => {
   if (page === 'home') return '/';
-  return page === 'about' || page === 'ratings' ? `/${page}` : `/e/${page}`;
+  return ['about', 'ratings', 'timeline'].includes(page) ? `/${page}` : `/e/${page}`;
 };
 
 /** The pages, and the files they use. A file's name changes with its content, so browsers can keep it. */
@@ -77,6 +77,7 @@ ${body}
       page('/login', name, loginPage()),
       page('/stats-login', `נתוני שימוש | ${name}`, statsLoginPage()),
       full('/stats', `נתוני שימוש | ${name}`, statsPage()),
+      full('/timeline', `ציר זמן | ${name}`, timeline(shown, siteHref)),
       // Last, so that it never links to a page that is not stored yet.
       full('/', `${name} | ${SLOGAN}`, home(shown, siteHref)),
     ],
