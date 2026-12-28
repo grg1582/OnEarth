@@ -39,6 +39,7 @@ Drop an article that is about something else. The grouping sometimes joins two s
 - **Slug:** a few English words on this event, such as `cuba-strikes`. Do not reuse one from another event, because old pages stay for 30 days.
 - **Title:** what happened, in neutral words that every side would accept. No blame, no quotation, no question.
 - **Points:** up to five for each side, one sentence or two short ones. Only what that side's own articles say, and only from the articles named in `from`. Fewer articles give fewer points. Do not fill up.
+- **Correct Hebrew:** read each sentence, title and subject of the comparison once more as a reader who has not seen the articles. The tense fits the date of the update: something set for a date that has not come yet is written in the present or the future (`אמור לצאת עד 10 בינואר`), never `היה צריך`, also when someone now refuses to do it.
 - **Own words:** no quotations and no sentence from an article. Report what a person said instead of quoting it.
 - **Headline only:** a side whose articles are all in `links` still gets a summary, usually one point. It says no more than the headline does, in our own words, and `from` names the article by its address, or by its id in the brief. The page tells the reader that it rests on the headline.
 - **Comparison:** the tab "השוואת הטיות", written again whenever a point changes. It has three parts, and every side with a summary appears in the overview and in the rest.
