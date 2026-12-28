@@ -16,8 +16,12 @@ The state folder is `/mnt/project-files/site-state/`. It keeps what the next upd
 8. Give an event without a picture one from `npm run picture`. It shows the place or the subject, never something that could be taken for the event itself. No picture is better than a misleading one.
 9. `npm run build-view`, then `npm run publish-site`.
 10. Copy `data/articles.json` and `data/edits.json` back to the state folder.
-11. After a minute, see that the first event of `data/site.json` is on the home page:
-    `curl -s -L -c /tmp/jar --data-urlencode "code=$(cat /mnt/project-files/site-state/entry-code.txt)" https://news.tmuna-mlea.workers.dev/`
+11. After a minute, see that the first event of `data/site.json` is on the home page. The first command keeps this check out of the counts of readers:
+    ```sh
+    site=https://news.tmuna-mlea.workers.dev; state=/mnt/project-files/site-state
+    curl -s -o /dev/null -c /tmp/jar --data-urlencode "code=$(cat $state/stats-code.txt)" $site/stats
+    curl -s -L -b /tmp/jar -c /tmp/jar --data-urlencode "code=$(cat $state/entry-code.txt)" $site/ | grep -o '<h2>[^<]*' | head -3
+    ```
 
 An update changes only `data/` and the state folder. It does not change the code or push to the repository. A problem in the code is reported and left for the editor.
 
