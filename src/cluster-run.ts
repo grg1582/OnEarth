@@ -3,7 +3,7 @@ import { center, cluster, findEvents, join, placeStories, rejoin, separate, toEv
 import type { Edits } from './edit.ts';
 import { embed } from './embed.ts';
 import { storyKey, type FrontStory } from './front-pages.ts';
-import { GROUP_NAMES, SOURCES } from './sources.ts';
+import { GROUP_NAMES, LINK_ONLY, SOURCES } from './sources.ts';
 import { ARTICLES_FILE, EDITS_FILE, EVENTS_FILE, FRONT_FILE, NO_EDITS, OPEN_STORIES_FILE, readJson, writeJson } from './store.ts';
 import { isInScope } from './topic.ts';
 
@@ -39,7 +39,10 @@ const clusters = separate(joined, written);
 const clusterOf = (id: string) => clusters.findIndex((c) => c.includes(at.get(id) ?? -1));
 const chosen = new Map(Object.entries(edits.stories ?? {}).map(([story, article]) => [story, clusterOf(article)] as const).filter(([, n]) => n >= 0));
 const found = findEvents(front, embedded.slice(articles.length), articles, vectors, clusters, chosen);
-const events = toEvents(articles, clusters, new Date(), placeStories(front, found, clusters));
+// Some sides have only links on an event, which the editor found.
+const linkGroups = new Map([...SOURCES, ...LINK_ONLY].map((s) => [s.id, s.group]));
+const linked = clusters.map((c) => edits.events.flatMap((e, n) => (written[n]!.kept.some((i) => c.includes(i)) ? (e.links ?? []).map((l) => linkGroups.get(l.sourceId)!) : [])));
+const events = toEvents(articles, clusters, new Date(), placeStories(front, found, clusters), undefined, linked);
 await writeJson(EVENTS_FILE, events);
 // A main story in a group that is too small for an event may be another side of one that is on the list.
 const inEvents = new Set(events.flatMap((e) => e.articles.map((a) => a.url)));

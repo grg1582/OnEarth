@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { articleId, type Article } from '../src/article.ts';
-import { cluster, findEvents, join, placeStories, rejoin, score, separate, toEvents } from '../src/cluster.ts';
+import { cluster, diversity, findEvents, join, placeStories, rejoin, score, separate, toEvents } from '../src/cluster.ts';
 import { parseOpening } from '../src/front-pages.ts';
 import { mergeArticles } from '../src/store.ts';
 import { isInScope } from '../src/topic.ts';
@@ -20,7 +20,7 @@ test('joins similar vectors and keeps the others apart', () => {
 
 test('ranks events by the number of outlets, and drops those with one outlet', () => {
   const list = [
-    article({ url: 'a1', sourceId: 'ynet' }), article({ url: 'a2', sourceId: 'n12' }), article({ url: 'a3', sourceId: 'maariv' }),
+    article({ url: 'a1', sourceId: 'ynet' }), article({ url: 'a2', sourceId: 'n12' }), article({ url: 'a3', sourceId: 'srugim', group: 'right' }),
     article({ url: 'b1', sourceId: 'haaretz', group: 'left' }), article({ url: 'b2', sourceId: 'kipa', group: 'right' }),
     article({ url: 'c1', sourceId: 'jdn', group: 'haredi' }), article({ url: 'c2', sourceId: 'jdn', group: 'haredi' }),
   ];
@@ -116,4 +116,13 @@ test('the start of an article is read from its description and its first lines',
 test('the article of a story that the editor placed moves into the event', () => {
   assert.deepEqual(join([[0, 1], [2], [3, 4]], 2, 1), [[0, 1, 2], [3, 4]]);
   assert.deepEqual(join([[0, 1], [2]], 1, 0), [[0, 1], [2]]);
+});
+
+test('an event that more sides cover stands higher', () => {
+  const both = [article({ sourceId: 'ynet', group: 'center' }), article({ url: 'k', sourceId: 'kipa', group: 'right' })];
+  assert.equal(diversity({ articles: both, front: {} }), 2 / 5);
+  assert.equal(diversity({ articles: both, front: { haaretz: 3, ynet: 1 } }, ['arab', 'right']), 4 / 5);
+  const at = (n: number, group: 'center' | 'left' | 'right', sourceId: string) => article({ url: `https://${n}.example/a`, group, sourceId });
+  const list = [at(1, 'center', 'ynet'), at(2, 'center', 'maariv'), at(3, 'center', 'globes'), at(4, 'center', 'ynet'), at(5, 'left', 'haaretz'), at(6, 'right', 'kipa')];
+  assert.equal(toEvents(list, [[0, 1, 2], [3, 4, 5]], new Date(list[0]!.publishedAt), [], 2)[0]!.groups.length, 3);
 });

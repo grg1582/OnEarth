@@ -179,6 +179,12 @@ export function score(event: Pick<Event, 'articles' | 'front'>, now: Date): numb
   return points * left(start, EVENT_HALF_LIFE_HOURS);
 }
 
+/** The part of the sides that cover an event, on their home pages or in their articles. `linked` are sides with links only. */
+export function diversity(event: Pick<Event, 'articles' | 'front'>, linked: Group[] = []): number {
+  const covering = SIDES.filter(({ group, ids }) => linked.includes(group) || event.articles.some((a) => a.group === group) || ids.some((id) => event.front[id]));
+  return covering.length / SIDES.length;
+}
+
 /** Some outlets publish one article at two addresses. */
 function withoutRepeats(articles: Article[]): Article[] {
   const seen = new Set<string>();
@@ -192,7 +198,7 @@ function withoutRepeats(articles: Article[]): Article[] {
  * Builds events, in the order of the site, which `score` gives. An event needs `minSources` outlets in the last day, or
  * on their home pages now, because with fewer there is little to compare. `places` comes from placeStories.
  */
-export function toEvents(articles: Article[], clusters: number[][], now: Date, places: Record<string, number>[] = [], minSources = 4): Event[] {
+export function toEvents(articles: Article[], clusters: number[][], now: Date, places: Record<string, number>[] = [], minSources = 4, linked: Group[][] = []): Event[] {
   const recent = now.getTime() - RANK_HOURS * 3_600_000;
   return clusters
     .map((indexes, n) => {
@@ -205,7 +211,7 @@ export function toEvents(articles: Article[], clusters: number[][], now: Date, p
         front: places[n] ?? {},
       };
       const outlets = new Set([...list.filter((a) => Date.parse(a.publishedAt) >= recent).map((a) => a.sourceId), ...Object.keys(event.front)]);
-      return { event, outlets: outlets.size, score: score(event, now) };
+      return { event, outlets: outlets.size, score: score(event, now) * diversity(event, linked[n]) };
     })
     .filter(({ outlets }) => outlets >= minSources)
     .sort((a, b) => b.score - a.score)
