@@ -288,9 +288,10 @@ form button { min-height: 48px; margin-top: 12px; padding: 0 28px; border: 0; ba
 .login .wrong { margin-block: 10px 0; font-weight: 600; }
 .welcome { align-content: center; justify-items: center; gap: 28px; }
 .welcome > * { width: min(440px, 100%); }
-.welcome .logo { margin-bottom: 26px; }
-.welcome .logo .mark { width: 34px; height: 34px; }
-.welcome h1 { margin-block: 0 10px; font-size: clamp(30px, 8.6vw, 44px); }
+.welcome .logo { gap: 16px; margin-bottom: 28px; font-size: clamp(32px, 11vw, 56px); line-height: 1.05; }
+.welcome .logo small { margin-top: 8px; color: var(--ink); font-size: .47em; font-weight: 600; }
+.welcome .logo .mark { width: 1.5em; height: 1.5em; }
+.welcome h1 { margin-block: 0 8px; font-size: 26px; }
 .welcome h1 + p { margin-bottom: 18px; font-size: 18px; }
 .welcome .bar { border-radius: 18px; overflow: hidden; font-weight: 600; }
 .welcome ul { margin: 18px 0 0; padding: 0; list-style: none; }
