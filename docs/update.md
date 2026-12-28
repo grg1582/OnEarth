@@ -1,6 +1,6 @@
 # An update of the site
 
-A scheduled task follows these steps seven times a day. Whoever does the writing is called the editor here.
+A scheduled task follows these steps eight times a day. Whoever does the writing is called the editor here.
 
 ## Steps
 
