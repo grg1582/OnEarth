@@ -150,8 +150,8 @@ test('the dark colours are the same by choice and by device', async () => {
   assert.equal(lists[0], lists[1]);
 });
 
-test('the pages of explanations have a link back', () => {
-  for (const html of [ratingsPage(href), aboutPage(href, 'desk@example.com')]) assert.match(html, /<a class="back" href="[^"]+" data-back>/);
+test('the events and the pages of explanations have a link back', () => {
+  for (const html of [eventPage(event(), href), ratingsPage(href), aboutPage(href, 'desk@example.com')]) assert.match(html, /<a class="back" href="[^"]+" data-back>/);
 });
 
 test('an event stands on the timeline when its third outlet reported on it', () => {

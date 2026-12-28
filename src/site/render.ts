@@ -366,7 +366,7 @@ export function eventPage(event: EventView, href: Href): string {
     return `<div role="tabpanel" id="${id(g)}" aria-labelledby="${id(g)}-tab"${g === open ? '' : ' hidden'}>${body}</div>`;
   }).join('\n');
 
-  return `<main class="wrap"><article class="event"><div class="story">
+  return `<main class="wrap"><article class="event"><div class="story">${back(href)}
 <p class="meta">${esc(event.topic)}, עודכן ${time(event.updatedAt)}</p>
 <h1>${esc(event.title)}</h1>
 <div class="sides"><div class="tabs" role="tablist" aria-label="סיכום לפי קבוצה">${tabs}</div>
