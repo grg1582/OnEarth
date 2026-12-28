@@ -54,7 +54,8 @@ test('a place on a home page counts less as the report and the event get older',
   const sources = ['ynet', 'haaretz', 'kipa'];
   const morning = sources.map((sourceId, i) => article({ url: `m${i}`, sourceId, publishedAt: '2026-12-28T00:00:00.000Z' }));
   const followUps = sources.map((sourceId, i) => article({ url: `f${i}`, sourceId, publishedAt: now.toISOString() }));
-  near(score({ articles: [...morning, ...followUps], front: {} }, now), 3 / 5 / 2);
+  // One of five outlets on the right and in the center, and one of three on the left.
+  near(score({ articles: [...morning, ...followUps], front: {} }, now), (1 / 5 + 1 / 3 + 1 / 5) / 2);
 });
 
 test('an event that popular outlets show first comes before one with more coverage', () => {
