@@ -341,8 +341,7 @@ function comparison(event: EventView, { overview, shared, differences }: Compari
   const inOrder = (views: View[]) => [...views].sort((a, b) => first(a) - first(b));
   return `<ul>${overview.map(p => `<li>${esc(p)}</li>`).join('')}<li><strong>היקף הסיקור:</strong> ${amounts(event)}</li></ul>
 <div class="comparison">${shared ? `<dl class="shared">${row(shared)}</dl>` : ''}
-${differences.map(({ subject, views }, i) => `<details${i ? '' : ' open'}><summary><h3>${esc(subject)}</h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><dl>${inOrder(views).map(row).join('')}</dl></details>`).join('\n')}</div>
-<p class="note">השוואה בבינה מלאכותית, לפי הסיכומים, הכותרות ופילוח הסיקור שבעמוד. צד שלא מופיע בנושא מסוים לא התייחס אליו בסיכום.</p>`;
+${differences.map(({ subject, views }, i) => `<details${i ? '' : ' open'}><summary><h3>${esc(subject)}</h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><dl>${inOrder(views).map(row).join('')}</dl></details>`).join('\n')}</div>`;
 }
 
 export function eventPage(event: EventView, href: Href): string {
