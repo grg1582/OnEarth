@@ -516,22 +516,32 @@ export function missingPage(href: Href): string {
 <p><a href="${href('home')}">לאירועים של היום</a></p></main>`;
 }
 
-function codePage(text: string, label: string): string {
-  return `<main class="login"><form method="post" data-login>${MARK}
-<h1>תמונה מלאה</h1><p class="slogan">${SLOGAN}</p>
-<p>${text}</p>
+function codeForm(label: string, before = ''): string {
+  return `<form method="post" data-login>${before}
 <label for="code">${label}</label><input id="code" name="code" autocomplete="off" autocapitalize="off" required>
 <p class="wrong" role="alert" hidden>הקוד לא נכון. כדאי לבדוק אותו ולנסות שוב.</p>
-<button type="submit">כניסה</button></form></main>`;
+<button type="submit">כניסה</button></form>`;
 }
 
-/** The Worker shows this page at every address until the code is entered, and shows the error after a wrong one. */
+/**
+ * The Worker shows this page at every address until the code is entered, and shows the error after a wrong one.
+ * Everyone can see it, so it explains the site without showing an event.
+ */
 export function loginPage(): string {
-  return codePage('איך כל צד בישראל מסקר את אותו אירוע. האתר פתוח כרגע למוזמנים בלבד.', 'קוד הכניסה שקיבלת');
+  return `<main class="login welcome"><div><p class="logo">${MARK}<span>תמונה מלאה<small>${SLOGAN}</small></span></p>
+<h1>אותו אירוע, מכל הצדדים</h1>
+<p>אתר חדשות שמראה זה לצד זה איך כל חלקי התקשורת בישראל מסקרים את אירועי היום.</p>
+<div class="bar">${ORDER.map(g => `<span class="c-${g}">${GROUP_NAMES[g]}</span>`).join('')}</div>
+<ul><li>כתבות מ-${SOURCES.length + LINK_ONLY.length} אתרי חדשות, במקום אחד</li>
+<li>סיכום קצר של כל צד, והשוואה ביניהם</li>
+<li>קישור לכל כתבה באתר המקורי</li></ul></div>
+${codeForm('קוד הכניסה שקיבלת', '<p>האתר פתוח כרגע למוזמנים בלבד.</p>')}</main>`;
 }
 
 export function statsLoginPage(): string {
-  return codePage('העמוד הזה מציג את נתוני השימוש באתר, ופתוח רק לעורכים.', 'קוד הנתונים');
+  return `<main class="login">${codeForm('קוד הנתונים', `${MARK}
+<h1>תמונה מלאה</h1><p class="slogan">${SLOGAN}</p>
+<p>העמוד הזה מציג את נתוני השימוש באתר, ופתוח רק לעורכים.</p>`)}</main>`;
 }
 
 /** The Worker adds the counts. */

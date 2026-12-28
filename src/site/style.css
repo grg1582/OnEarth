@@ -286,6 +286,23 @@ form button { min-height: 48px; margin-top: 12px; padding: 0 28px; border: 0; ba
 .login p { margin-bottom: 28px; }
 .login button { width: 100%; }
 .login .wrong { margin-block: 10px 0; font-weight: 600; }
+.welcome { align-content: center; justify-items: center; gap: 28px; }
+.welcome > * { width: min(440px, 100%); }
+.welcome .logo { margin-bottom: 26px; }
+.welcome .logo .mark { width: 34px; height: 34px; }
+.welcome h1 { margin-block: 0 10px; font-size: clamp(30px, 8.6vw, 44px); }
+.welcome h1 + p { margin-bottom: 18px; font-size: 18px; }
+.welcome .bar { border-radius: 18px; overflow: hidden; font-weight: 600; }
+.welcome ul { margin: 18px 0 0; padding: 0; list-style: none; }
+.welcome li { position: relative; padding-inline-start: 26px; }
+.welcome li + li { margin-top: 6px; }
+.welcome li::before { content: ""; position: absolute; top: .5em; inset-inline-start: 2px; width: 13px; height: 7px; border: solid var(--ink); border-width: 0 0 2.5px 2.5px; transform: rotate(-45deg); }
+.welcome form { padding: 18px; border-radius: 10px; background: var(--card); }
+.welcome form > p:first-child { margin-bottom: 12px; font-size: 15px; color: var(--soft); }
+@media (min-width: 860px) {
+  .welcome { grid-template-columns: minmax(0, 480px) 360px; justify-content: center; gap: 72px; }
+  .welcome form { padding: 26px; }
+}
 
 /* The counts are in the ink colour, because every other colour here stands for a side. */
 .stats .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 16px 0 0; }
