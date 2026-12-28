@@ -4,7 +4,7 @@
 
 ## Status
 
-Collecting headlines and grouping them into events works. Claude writes the summaries in a scheduled task, and a check compares them with the articles. The site runs on a Cloudflare Worker behind an entry code. It is not online yet.
+Collecting headlines and grouping them into events works. Claude writes the summaries in a scheduled task, and a check compares them with the articles. The site runs on a Cloudflare Worker behind an entry code. Until the public launch, only invited readers have the code.
 
 ## Run it
 
@@ -27,7 +27,7 @@ npm run inbox          # prints readers' reports, and how many readers came on e
 npm test && npm run typecheck
 ```
 
-`preview` and `publish-site` need `CONTACT_EMAIL`, the address shown on the About page. Put it in `.env`, which is not committed.
+`preview` and `publish-site` need `CONTACT_EMAIL`, the address shown on the About page. Put it in `.env`, which is not committed. The commands that use Cloudflare also read `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` from there.
 
 The entry code is the Worker's secret `ENTRY_CODE` (`npx wrangler secret put ENTRY_CODE`). For `npm run dev`, put it in `.dev.vars`, which is not committed. Changing the code asks every reader to enter again.
 

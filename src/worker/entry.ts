@@ -1,8 +1,8 @@
 // The cookie that remembers a reader: when it ends, signed with the entry code.
 const encoder = new TextEncoder();
 
-/** Capital letters, spaces around the code, and two ways of writing the same letter make no difference. */
-const normal = (code: string) => code.normalize('NFKC').trim().toLowerCase();
+/** Capital letters, spaces, hyphens and the invisible direction marks that a copied Hebrew text can hold make no difference. */
+const normal = (code: string) => code.normalize('NFKC').replace(/[\s\p{Cf}\p{Pd}]+/gu, '').toLowerCase();
 
 function key(code: string): Promise<CryptoKey> {
   return crypto.subtle.importKey('raw', encoder.encode(normal(code)), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);

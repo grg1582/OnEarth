@@ -68,7 +68,7 @@ test('the entry page can load its styles, and search engines are kept out', asyn
 
 test('the right code opens the page that was asked for, and is remembered for a month', async () => {
   const { ask, enter } = setUp();
-  const res = await enter('  example code 1 ', '/e/budget');
+  const res = await enter('\u200f example  code-1 ', '/e/budget');
   assert.equal(res.status, 303);
   assert.equal(res.headers.get('Location'), '/e/budget');
   const cookie = res.headers.getSetCookie()[0]!;

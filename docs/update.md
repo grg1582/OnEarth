@@ -4,7 +4,7 @@ A scheduled task follows these steps five times a day. Whoever does the writing 
 
 ## Steps
 
-1. Copy `articles.json` and `edits.json` from the state folder into `data/`.
+1. Copy `articles.json` and `edits.json` from the state folder into `data/`, and `env` to `.env`. The Cloudflare token in it is a placeholder: the environment adds the real one to each request.
 2. `npm ci`, `npm run collect`, `npm run cluster`, `npm run brief`.
 3. Read `data/brief.md`. An event marked "No change" needs nothing.
 4. For each new event, search once for articles from the outlets in `LINK_HOSTS`, with `allowed_domains`. Take only results on the same event and from the same days. Do not open the articles.
