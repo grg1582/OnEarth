@@ -40,7 +40,6 @@ Drop an article that is about something else. The grouping sometimes joins two s
 - **Points:** up to five for each side, one sentence or two short ones. Only what that side's own articles say, and only from the articles named in `from`. Fewer articles give fewer points. Do not fill up.
 - **Own words:** no quotations and no sentence from an article. Report what a person said instead of quoting it.
 - **The side's terms:** use the words that side uses for people, places and groups, because the reader compares them. Do not add a judgement that is not in the articles.
-- **Plain words:** a professional term that most readers do not know is replaced by what it means, such as a tax for each kilometre driven.
 - **Outlets are not named** in a title or a point.
 - **A claim stays a claim:** write who says so when the articles do.
 - **Arabic:** every Arabic article needs its headline in Hebrew, translated as it is and not softened.
