@@ -8,7 +8,6 @@ export const ORDER: Group[] = ['right', 'center', 'left', 'haredi', 'arab'];
 export const SLOTS: Slot[] = ['right', 'center', 'center-left', 'left', 'haredi', 'arab'];
 
 const OUTLETS = new Map([...SOURCES, ...LINK_ONLY].map(s => [s.id, s]));
-const LINK_ONLY_IDS = new Set(LINK_ONLY.map(s => s.id));
 
 function slotOf(s: Source): Slot {
   return s.slot ?? s.group;
@@ -208,7 +207,7 @@ function card(c: Card, slot: Slot): string {
   const meta = [
     c.publishedAt ? time(c.publishedAt) : '',
     c.translated ? 'תורגם מערבית' : '',
-    LINK_ONLY_IDS.has(c.sourceId) ? 'כותרת וקישור בלבד' : '',
+    c.publishedAt ? '' : 'כותרת וקישור בלבד',
   ].filter(Boolean).join(', ');
   return `<li data-group="${slot}" data-source="${esc(c.sourceId)}"><a href="${safeUrl(c.url)}" target="_blank" rel="noopener">
 <p class="by">${icon(c.sourceId)}<strong>${esc(outletName(c.sourceId))}</strong><span class="side c-${slot}">${SLOT_NAMES[slot]}</span></p>
@@ -304,7 +303,7 @@ export function ratingsPage(): string {
 <div class="groups">${groups}</div>
 <p>בכל קבוצה האתרים והכתבות מסודרים מהאתר הנצפה ביותר בישראל לפחות נצפה, לפי הדירוג של <a href="https://www.similarweb.com/">Similarweb</a> מהחודשים ספטמבר עד נובמבר 2026. המיקום של i24NEWS הוא הערכה, כי אין לו שם דירוג לישראל.</p>
 <p>קבוצת מרכז-שמאל מופיעה בפילוח הסיקור וברשימת הכתבות. בסיכומים היא חלק מהמרכז.</p>
-<p>את ${LINK_ONLY.map(s => esc(s.name)).join(', ')} אי אפשר לקרוא באופן אוטומטי. מהם מופיעים רק כותרת וקישור, והם לא נכללים בסיכומים.</p>
+<p>את ${LINK_ONLY.map(s => esc(s.name)).join(', ')} אי אפשר לקרוא באופן אוטומטי. מהם מופיעים רק כותרת וקישור, והם לא נכללים בסיכומים. כך גם הכתבות הפוליטיות של N12.</p>
 <h2>איך שומרים על איזון</h2>
 <ul><li>לכל קבוצה אותו מקום בעמוד. סיכום קצר יותר אומר שמצאנו פחות מידע אצלה.</li>
 <li>הסיכום שנפתח ראשון מתחלף מאירוע לאירוע.</li>

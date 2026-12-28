@@ -41,23 +41,29 @@ export const SOURCES: Source[] = [
   { id: 'kipa', name: 'כיפה', group: 'right', lang: 'he', kind: 'rss', urls: ['https://www.kipa.co.il/feed'] },
   { id: 'i24', name: 'i24NEWS', group: 'right', lang: 'he', kind: 'rss', urls: ['https://www.i24news.tv/he/rss'] },
 
-  { id: 'ynet', name: 'ynet', group: 'center', lang: 'he', kind: 'rss', urls: ['https://www.ynet.co.il/Integration/StoryRss2.xml'] },
+  {
+    id: 'ynet', name: 'ynet', group: 'center', lang: 'he', kind: 'rss',
+    // News, politics and economy.
+    urls: [2, 185, 6].map((n) => `https://www.ynet.co.il/Integration/StoryRss${n}.xml`),
+  },
   {
     id: 'n12', name: 'N12', group: 'center', slot: 'center-left', lang: 'he', kind: 'rss',
-    urls: [
-      'https://rcs.mako.co.il/rss/news-israel.xml',
-      'https://rcs.mako.co.il/rss/news-military.xml',
-      'https://rcs.mako.co.il/rss/news-money.xml',
-    ],
+    // Its politics section has no feed, so those articles are missing here.
+    urls: ['israel', 'military', 'money', 'world', 'law'].map((s) => `https://rcs.mako.co.il/rss/news-${s}.xml`),
   },
-  { id: 'maariv', name: 'מעריב', group: 'center', lang: 'he', kind: 'rss', urls: ['https://www.maariv.co.il/Rss/RssChadashot'] },
+  {
+    id: 'maariv', name: 'מעריב', group: 'center', lang: 'he', kind: 'rss',
+    urls: ['RssChadashot', 'RssFeedsPolitiMedini', 'RssFeedsKalkalaBaArez', 'RssFeedsZavaVeBetachon'].map((s) => `https://www.maariv.co.il/Rss/${s}`),
+  },
   {
     id: 'walla', name: 'וואלה', group: 'center', lang: 'he', kind: 'rss',
-    urls: ['https://rss.walla.co.il/feed/1', 'https://rss.walla.co.il/feed/22'],
+    // Israel, world, economy, politics, breaking news and military.
+    urls: [1, 2, 3, 9, 22, 2689].map((n) => `https://rss.walla.co.il/feed/${n}`),
   },
   {
     id: 'globes', name: 'גלובס', group: 'center', lang: 'he', kind: 'rss',
-    urls: ['https://www.globes.co.il/webservice/rss/rssfeeder.asmx/FeederNode?iID=2'],
+    // The home page and law.
+    urls: [2, 829].map((n) => `https://www.globes.co.il/webservice/rss/rssfeeder.asmx/FeederNode?iID=${n}`),
   },
   { id: 'calcalist', name: 'כלכליסט', group: 'center', lang: 'he', kind: 'rss', urls: ['https://www.calcalist.co.il/Integration/StoryRss2.xml'] },
 
