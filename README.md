@@ -29,7 +29,7 @@ The first `cluster` run downloads a language model of about 280 MB into `.cache/
 - Only the headline, the short text from the feed, the link and the time are kept. The site shows only the headline, the outlet's name and the link, never the short text. Full articles are not read, except by hand on sites whose terms allow it.
 - Requests name this project in the User-Agent. A bot check is never worked around: those outlets are in `LINK_ONLY`. Their headlines and links come from a search engine, and they are left out of the summaries.
 - The coverage split has one more side than the summaries, center-left. A source's `slot` puts it there.
-- `BY_POPULARITY` in the same file is a fixed order, from the most to the least visited site. Each side's articles follow it. The full list takes the sides in turn.
+- `BY_POPULARITY` in the same file is a fixed order, from the most to the least visited site. Each side's articles follow it, and an outlet repeats only after the others had a turn. The full list takes the sides in turn, starting with the side whose summary is open.
 - `src/topic.ts` leaves out sport, celebrity news and lifestyle.
 - `src/cluster.ts` joins articles on one event by the similarity of their text, across Hebrew and Arabic.
 - `src/summary-check.ts` finds quotations and copied wording in a summary. Summaries are always in our own words.

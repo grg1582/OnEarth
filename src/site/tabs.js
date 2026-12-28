@@ -1,4 +1,5 @@
-// Switches between the sides' summaries. Without this script the first open summary stays visible.
+// Switches between the sides' summaries, and tells the article list which side is open. Without this script
+// the first open summary stays visible.
 for (const list of document.querySelectorAll('[role=tablist]')) {
   const tabs = [...list.querySelectorAll('[role=tab]:not(:disabled)')];
   const show = tab => {
@@ -8,6 +9,7 @@ for (const list of document.querySelectorAll('[role=tablist]')) {
       t.tabIndex = on ? 0 : -1;
       document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
     }
+    tab.dispatchEvent(new CustomEvent('sidechange', { bubbles: true, detail: tab.dataset.side }));
   };
   for (const tab of tabs) tab.addEventListener('click', () => show(tab));
   list.addEventListener('keydown', e => {

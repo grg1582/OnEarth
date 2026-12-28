@@ -91,7 +91,7 @@ test('an article from an outlet that cannot be read is marked as left out of the
   assert.equal(html.match(/לא נכללה בסיכום/g)?.length, 1);
 });
 
-test('each side starts with its most popular outlet, and the full list takes the sides in turn', () => {
+test('each side starts with its most popular outlet, an outlet repeats only after the others, and the full list takes the sides in turn', () => {
   const at = (hour: string) => `2026-12-28T${hour}:00:00.000Z`;
   const html = eventPage(event({ sides: {
     right: { points: [], cards: [
@@ -101,7 +101,7 @@ test('each side starts with its most popular outlet, and the full list takes the
     center: { points: ['נקודה'], cards: [card({ sourceId: 'maariv', publishedAt: at('13') }), card({ sourceId: 'ynet' })] },
   } }), href);
   const order = [...html.matchAll(/<li data-group="([^"]+)" data-source="([^"]+)"/g)];
-  assert.deepEqual(order.filter(m => m[1] === 'right').map(m => m[2]), ['now14', 'israelhayom', 'israelhayom', 'kipa']);
+  assert.deepEqual(order.filter(m => m[1] === 'right').map(m => m[2]), ['now14', 'israelhayom', 'kipa', 'israelhayom']);
   assert.deepEqual(order.slice(0, 4).map(m => m[2]), ['ynet', 'now14', 'maariv', 'israelhayom']);
   assert.ok(html.indexOf('<h3>חדשה</h3>') < html.lastIndexOf('data-source="israelhayom"'), 'newest first within an outlet');
 });

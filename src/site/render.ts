@@ -43,7 +43,10 @@ function byPopularity(a: string, b: string): number {
   return BY_POPULARITY.indexOf(a) - BY_POPULARITY.indexOf(b);
 }
 
-/** The articles by their place in the split: the most popular outlet first, and its newest article first. */
+/**
+ * The articles by their place in the split. Every outlet's newest article comes first, from the most popular
+ * outlet to the least, then every outlet's second article, and so on.
+ */
 function cardsBySlot(event: EventView): Record<Slot, Card[]> {
   const out = Object.fromEntries(SLOTS.map(s => [s, [] as Card[]])) as Record<Slot, Card[]>;
   for (const g of coveredGroups(event)) {
@@ -53,7 +56,12 @@ function cardsBySlot(event: EventView): Record<Slot, Card[]> {
     }
   }
   for (const s of SLOTS) {
-    out[s].sort((a, b) => byPopularity(a.sourceId, b.sourceId) || (b.publishedAt ?? '').localeCompare(a.publishedAt ?? ''));
+    const seen: Record<string, number> = {};
+    out[s] = out[s]
+      .sort((a, b) => (b.publishedAt ?? '').localeCompare(a.publishedAt ?? ''))
+      .map(c => ({ c, turn: seen[c.sourceId] = (seen[c.sourceId] ?? 0) + 1 }))
+      .sort((a, b) => a.turn - b.turn || byPopularity(a.c.sourceId, b.c.sourceId))
+      .map(({ c }) => c);
   }
   return out;
 }
@@ -221,8 +229,10 @@ function card(c: Card, slot: Slot): string {
 }
 
 /**
- * All the articles, with a tab for each side, a search field and a filter by outlet. The full list takes one article from each side in turn, so that no side fills the top of it. It starts
- * with the side whose summary is open. Showing one side leaves that side's own order.
+ * All the articles, with a tab for each side, a search field and a filter by outlet. The full list takes
+ * one article from each side in turn, so that no side fills the top of it. It starts with the side whose
+ * summary is open, and articles.js keeps to that when the reader opens another summary. Showing one side
+ * leaves that side's own order.
  */
 function articles(event: EventView, open: Group | undefined): string {
   const cards = cardsBySlot(event);
@@ -252,7 +262,7 @@ export function eventPage(event: EventView, href: Href): string {
   const id = (g: Group) => `${event.slug}-${g}`;
 
   const tabs = ORDER.map(g => event.sides[g]?.cards.length
-    ? `<button type="button" role="tab" id="${id(g)}-tab" aria-controls="${id(g)}" aria-selected="${g === open}" tabindex="${g === open ? 0 : -1}">${GROUP_NAMES[g]}</button>`
+    ? `<button type="button" role="tab" data-side="${g}" id="${id(g)}-tab" aria-controls="${id(g)}" aria-selected="${g === open}" tabindex="${g === open ? 0 : -1}">${GROUP_NAMES[g]}</button>`
     : `<button type="button" role="tab" aria-selected="false" aria-label="${GROUP_NAMES[g]}, אין סיקור" disabled>${GROUP_NAMES[g]}</button>`).join('');
 
   const panels = covered.map(g => {

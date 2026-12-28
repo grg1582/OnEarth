@@ -1,5 +1,5 @@
-// Filters an event's article list by side, by outlet and by words, and shows it in parts. Without this script
-// all the articles are shown.
+// Filters an event's article list by side, by outlet and by words, and shows it in parts. The full list starts
+// with the side whose summary is open. Without this script all the articles are shown.
 const FIRST = 6; // one from each side, when every side has an article
 const MORE = 12;
 for (const box of document.querySelectorAll('[data-articles]')) {
@@ -26,6 +26,16 @@ for (const box of document.querySelectorAll('[data-articles]')) {
     more.hidden = found.length <= limit;
     return found;
   };
+  const order = sides.map(b => b.dataset.show).filter(Boolean);
+  // The page takes one article from each side in turn: `turn` is the article's place within its own side.
+  const turn = new Map(items.map(item => [item, items.filter(i => i.dataset.group === item.dataset.group).indexOf(item)]));
+  const startWith = side => {
+    const place = item => (order.indexOf(item.dataset.group) - order.indexOf(side) + order.length) % order.length;
+    items.sort((a, b) => turn.get(a) - turn.get(b) || place(a) - place(b));
+    box.querySelector('.cards').append(...items);
+    update();
+  };
+  box.closest('.event').addEventListener('sidechange', e => startWith(e.detail));
   const restart = () => {
     limit = FIRST;
     update();
