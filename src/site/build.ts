@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { fontFaces, script, stylesheet } from './assets.ts';
 import type { EventView, Past } from './model.ts';
 import { cutPictures } from './pictures.ts';
-import { aboutPage, archivePage, esc, EVENT_DAYS, eventPage, footer, header, home, listed, loginPage, MARK_ICON, missingPage, ratingsPage, SLOGAN, statsLoginPage, statsPage, timeline, type Href } from './render.ts';
+import { aboutPage, archivePage, esc, eventPage, footer, header, home, listed, loginPage, MARK_ICON, missingPage, ratingsPage, SLOGAN, statsLoginPage, statsPage, timeline, type Href } from './render.ts';
 
 /** One stored file, as the Worker serves it. */
 export interface SiteFile {
@@ -16,6 +16,9 @@ export interface SiteFile {
   /** Days until it is deleted, counted from the last time it was published. */
   days?: number;
 }
+
+/** An event leaves the home page within a day or two, but its page is kept, and the archive leads to it. */
+const EVENT_DAYS = 30;
 
 export const siteHref: Href = page => {
   if (page === 'home') return '/';

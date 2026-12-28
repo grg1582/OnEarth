@@ -14,9 +14,6 @@ function slotOf(s: Source): Slot {
   return s.slot ?? s.group;
 }
 
-/** An event leaves the home page within a day or two, but its page is kept, and the archive leads to it. */
-export const EVENT_DAYS = 30;
-
 /** Maps a page name (home, timeline, archive, about, ratings, or an event's slug) to its address. */
 export type Href = (page: string) => string;
 
@@ -222,7 +219,6 @@ export function archivePage(events: Past[], href: Href): string {
     return `<section class="day"><h2>${dayName(items[0]!.updatedAt)}</h2><ol class="events">${items.map(e => listItem(e, 'h3', href)).join('\n')}</ol></section>`;
   }).join('\n');
   return `<main class="wrap home archive">${back(href, 'חזרה לעמוד הראשי', href('home'))}<h1>ארכיון</h1>
-<p>אירועים שירדו מהעמוד הראשי. כל אירוע נשמר ${EVENT_DAYS} יום.</p>
 <input type="search" aria-label="חיפוש בארכיון" placeholder="חיפוש בארכיון" data-search-events>
 ${topics(events)}${days}
 <p class="empty" hidden>לא נמצאו אירועים.</p>
