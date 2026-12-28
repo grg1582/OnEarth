@@ -49,7 +49,7 @@ export const SOURCES: Source[] = [
 
   { id: 'kikar', name: 'כיכר השבת', group: 'haredi', lang: 'he', kind: 'rss', urls: ['https://www.kikar.co.il/feed'] },
   { id: 'jdn', name: 'JDN', group: 'haredi', lang: 'he', kind: 'rss', urls: ['https://www.jdn.co.il/feed/'] },
-  { id: 'haredim10', name: 'חרדים 10', group: 'haredi', lang: 'he', kind: 'rss', urls: ['https://www.ch10.co.il/feed/'] },
+  { id: 'kolhai', name: 'קול חי', group: 'haredi', lang: 'he', kind: 'rss', urls: ['https://www.93fm.co.il/feed/'] },
 
   {
     id: 'arab48', name: 'ערב 48', group: 'arab', lang: 'ar', kind: 'rss',
@@ -60,7 +60,7 @@ export const SOURCES: Source[] = [
 ];
 
 /**
- * Outlets from the approved list that refused automated reading when last checked.
+ * Outlets that refused automated reading when last checked.
  * `npm run check-sources` tries them again.
  */
 export const WAITING: Source[] = [
@@ -69,4 +69,6 @@ export const WAITING: Source[] = [
   { id: 'davar', name: 'דבר', group: 'left', lang: 'he', kind: 'rss', urls: ['https://www.davar1.co.il/feed/'] },
   { id: 'zman', name: 'זמן ישראל', group: 'left', lang: 'he', kind: 'rss', urls: ['https://www.zman.co.il/feed/'] },
   { id: 'bhol', name: 'בחדרי חרדים', group: 'haredi', lang: 'he', kind: 'rss', urls: ['https://www.bhol.co.il/rss'] },
+  // Readable from some networks, but not from GitHub's.
+  { id: 'haredim10', name: 'חרדים 10', group: 'haredi', lang: 'he', kind: 'rss', urls: ['https://www.ch10.co.il/feed/'] },
 ];
