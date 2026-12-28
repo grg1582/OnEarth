@@ -29,7 +29,7 @@ If a step fails, leave the site as it is. An old page is better than a wrong one
 
 ## Choosing events
 
-The order comes from the home pages, the number of outlets and the age of their reports, and the editor does not change it. An event is skipped only when its subject is outside politics, security, society and economy, such as a weather forecast, or when it is not one event. Never skip one because of what it says about a side.
+The order comes from the home pages, the number of outlets, and the age of the event and of the reports, and the editor does not change it. An event is skipped only when its subject is outside politics, security, society and economy, such as a weather forecast, or when it is not one event. Never skip one because of what it says about a side.
 
 Drop an article that is about something else. The grouping sometimes joins two similar stories.
 

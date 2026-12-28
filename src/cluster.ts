@@ -99,7 +99,11 @@ const RANK_HOURS = 24;
 /** After this time an outlet's report counts half as much, and after twice the time a quarter. */
 const HALF_LIFE_HOURS = 4;
 /** This many outlets with a report from this minute weigh as much as the main story of one home page. */
-const OUTLETS_PER_MAIN_STORY = 8;
+const OUTLETS_PER_MAIN_STORY = 5;
+/** After this time an event stands half as high, however many reports still come in about it. */
+const EVENT_HALF_LIFE_HOURS = 12;
+/** An event is as old as the first report of this outlet, counted in the order in which they came. */
+const OUTLETS_TO_START = 3;
 
 /**
  * Finds the event of each home page story, as an index into `clusters`: by its address, or else by the headlines
@@ -131,16 +135,25 @@ export function placeStories(
 /**
  * How high an event stands on the site. The main story of a home page gives it 1, the second 1/2, the third 1/3, and so
  * on, and every outlet that reported on it gives a little more. Each of these fades with the age of that outlet's last
- * report, so the first event is a recent one that is also much talked about.
+ * report, and the whole with the age of the event, so that a story from the morning does not lead the site all day because
+ * of its follow-ups.
  */
 export function score(event: Pick<Event, 'articles' | 'front'>, now: Date): number {
+  const first = new Map<string, number>();
   const latest = new Map<string, number>();
-  for (const a of event.articles) latest.set(a.sourceId, Math.max(latest.get(a.sourceId) ?? 0, Date.parse(a.publishedAt)));
+  for (const a of event.articles) {
+    const at = Date.parse(a.publishedAt);
+    first.set(a.sourceId, Math.min(first.get(a.sourceId) ?? Infinity, at));
+    latest.set(a.sourceId, Math.max(latest.get(a.sourceId) ?? 0, at));
+  }
   const newest = Math.max(...latest.values());
   // An outlet can show a story at the top that its feed does not have. The event's last report then gives the time.
-  const fresh = (sourceId: string) => 0.5 ** (Math.max(0, now.getTime() - (latest.get(sourceId) ?? newest)) / 3_600_000 / HALF_LIFE_HOURS);
+  const left = (since: number, halfLife: number) => 0.5 ** (Math.max(0, now.getTime() - since) / 3_600_000 / halfLife);
+  const fresh = (sourceId: string) => left(latest.get(sourceId) ?? newest, HALF_LIFE_HOURS);
   const front = Object.entries(event.front).reduce((sum, [sourceId, place]) => sum + fresh(sourceId) / place, 0);
-  return front + [...latest.keys()].reduce((sum, sourceId) => sum + fresh(sourceId), 0) / OUTLETS_PER_MAIN_STORY;
+  const outlets = [...latest.keys()].reduce((sum, sourceId) => sum + fresh(sourceId), 0) / OUTLETS_PER_MAIN_STORY;
+  const start = [...first.values()].sort((a, b) => a - b).slice(0, OUTLETS_TO_START).at(-1)!;
+  return (front + outlets) * left(start, EVENT_HALF_LIFE_HOURS);
 }
 
 /** Some outlets publish one article at two addresses. */

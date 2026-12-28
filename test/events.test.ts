@@ -38,13 +38,19 @@ test('a recent event comes before an older one with more outlets, and a repeated
   assert.deepEqual(events.map((e) => [e.id, e.articles.length]), [['b1', 2], ['a0', 3]]);
 });
 
-test('a place on a home page counts less as the report gets older', () => {
+test('a place on a home page counts less as the report and the event get older', () => {
   const now = new Date('2026-12-28T12:00:00Z');
   const event = (publishedAt: string, front: Record<string, number>) => ({ articles: [article({ publishedAt })], front });
-  assert.equal(score(event(now.toISOString(), { ynet: 1 }), now), 1 + 1 / 8);
-  assert.equal(score(event('2026-12-28T08:00:00.000Z', { ynet: 1 }), now), (1 + 1 / 8) / 2);
+  const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
+  near(score(event(now.toISOString(), { ynet: 1 }), now), 1 + 1 / 5);
+  near(score(event('2026-12-28T08:00:00.000Z', { ynet: 1 }), now), (1 + 1 / 5) / 2 * 0.5 ** (4 / 12));
   // The feed of an outlet can lack the story that its home page shows.
-  assert.equal(score(event(now.toISOString(), { n12: 2 }), now), 1 / 2 + 1 / 8);
+  near(score(event(now.toISOString(), { n12: 2 }), now), 1 / 2 + 1 / 5);
+  // Three outlets have reported on it since the morning, and each has a new report from this minute.
+  const sources = ['ynet', 'haaretz', 'kipa'];
+  const morning = sources.map((sourceId, i) => article({ url: `m${i}`, sourceId, publishedAt: '2026-12-28T00:00:00.000Z' }));
+  const followUps = sources.map((sourceId, i) => article({ url: `f${i}`, sourceId, publishedAt: now.toISOString() }));
+  near(score({ articles: [...morning, ...followUps], front: {} }, now), 3 / 5 / 2);
 });
 
 test('an event that popular outlets show first comes before one with more coverage', () => {
