@@ -5,7 +5,7 @@ import type { Card, EventView, Picture } from './model.ts';
 export const ORDER: Group[] = ['right', 'center', 'left', 'haredi', 'arab'];
 
 /** The sides of the coverage split, in the same direction. */
-export const SLOTS: Slot[] = ['right', 'center', 'center-left', 'left', 'haredi', 'arab'];
+export const SLOTS: Slot[] = ['right', 'center-right', 'center', 'center-left', 'left', 'haredi', 'arab'];
 
 const OUTLETS = new Map([...SOURCES, ...LINK_ONLY].map(s => [s.id, s]));
 
@@ -44,26 +44,16 @@ function byPopularity(a: string, b: string): number {
 }
 
 /**
- * The articles by their place in the split. Every outlet's newest article comes first, from the most popular
+ * A side's articles in the order they are shown. Every outlet's newest article comes first, from the most popular
  * outlet to the least, then every outlet's second article, and so on.
  */
-function cardsBySlot(event: EventView): Record<Slot, Card[]> {
-  const out = Object.fromEntries(SLOTS.map(s => [s, [] as Card[]])) as Record<Slot, Card[]>;
-  for (const g of coveredGroups(event)) {
-    for (const c of event.sides[g]!.cards) {
-      const outlet = OUTLETS.get(c.sourceId);
-      out[outlet ? slotOf(outlet) : g].push(c);
-    }
-  }
-  for (const s of SLOTS) {
-    const seen: Record<string, number> = {};
-    out[s] = out[s]
-      .sort((a, b) => (b.publishedAt ?? '').localeCompare(a.publishedAt ?? ''))
-      .map(c => ({ c, turn: seen[c.sourceId] = (seen[c.sourceId] ?? 0) + 1 }))
-      .sort((a, b) => a.turn - b.turn || byPopularity(a.c.sourceId, b.c.sourceId))
-      .map(({ c }) => c);
-  }
-  return out;
+function cardsOf(event: EventView, group: Group): Card[] {
+  const seen: Record<string, number> = {};
+  return [...event.sides[group]?.cards ?? []]
+    .sort((a, b) => (b.publishedAt ?? '').localeCompare(a.publishedAt ?? ''))
+    .map(c => ({ c, turn: seen[c.sourceId] = (seen[c.sourceId] ?? 0) + 1 }))
+    .sort((a, b) => a.turn - b.turn || byPopularity(a.c.sourceId, b.c.sourceId))
+    .map(({ c }) => c);
 }
 
 /**
@@ -88,7 +78,7 @@ export function header(href: Href): string {
   return `<div class="today"><div class="wrap"><p><span data-hebrew-date></span> <span data-gregorian-date></span></p>
 <p><span data-city></span><b data-temperature></b></p></div></div>
 <header class="top"><div class="wrap">
-<a class="logo" href="${href('home')}">${MARK}תמונה מלאה</a>
+<a class="logo" href="${href('home')}">${MARK}<span>תמונה מלאה<small>${SLOGAN}</small></span></a>
 <a href="${href('ratings')}">איך אנחנו מסווגים</a>
 </div></header>`;
 }
@@ -125,7 +115,7 @@ ${e.picture ? `<details class="credit"><summary aria-label="פרטי התמונ�
 </div>${picture(e.picture)}</a></li>`;
   }).join('\n');
   const pictures = events.flatMap(e => e.picture ? [`<li>${esc(e.picture.alt)}. ${credit(e.picture)}</li>`] : []);
-  return `<main class="wrap home"><h1>${SLOGAN}</h1><ol class="events">${items}</ol>
+  return `<main class="wrap home"><h1 class="unseen">תמונה מלאה, האירועים המרכזיים</h1><ol class="events">${items}</ol>
 ${pictures.length ? `<details class="credits"><summary>קרדיט לתמונות</summary><ul>${pictures.join('')}</ul></details>` : ''}</main>`;
 }
 
@@ -145,14 +135,13 @@ export function percentages(counts: number[]): number[] {
 }
 
 /** Each side's share of the articles on an event. `leaders` are the sides with the most: more than one in a tie. */
-function shares(event: EventView): { share: Record<Slot, number>; leaders: Slot[] } {
-  const cards = cardsBySlot(event);
-  const counts = SLOTS.map(s => cards[s].length);
+function shares(event: EventView): { share: Record<Group, number>; leaders: Group[] } {
+  const counts = ORDER.map(g => event.sides[g]?.cards.length ?? 0);
   const whole = percentages(counts);
   const most = Math.max(...counts);
   return {
-    share: Object.fromEntries(SLOTS.map((s, i) => [s, whole[i]!])) as Record<Slot, number>,
-    leaders: most ? SLOTS.filter((_, i) => counts[i] === most) : [],
+    share: Object.fromEntries(ORDER.map((g, i) => [g, whole[i]!])) as Record<Group, number>,
+    leaders: most ? ORDER.filter((_, i) => counts[i] === most) : [],
   };
 }
 
@@ -162,26 +151,26 @@ function list(words: string[]): string {
 }
 
 /** For example "33% ימין", or in a tie "33% שמאל, 33% ערבי". */
-function leading(share: Record<Slot, number>, leaders: Slot[]): string {
-  return leaders.map(s => `<span>${share[s]}% ${SLOT_NAMES[s]}</span>`).join(', ');
+function leading(share: Record<Group, number>, leaders: Group[]): string {
+  return leaders.map(g => `<span>${share[g]}% ${GROUP_NAMES[g]}</span>`).join(', ');
 }
 
 function countSources(event: EventView): number {
   return new Set(coveredGroups(event).flatMap(g => event.sides[g]!.cards.map(c => c.sourceId))).size;
 }
 
-function bar(share: Record<Slot, number>): string {
-  return `<div class="bar">${SLOTS.filter(s => share[s]).map(s =>
-    `<span class="c-${s}" style="flex-grow:${share[s]}">${SLOT_NAMES[s]} <b>${share[s]}%</b></span>`).join('')}</div>`;
+function bar(share: Record<Group, number>): string {
+  return `<div class="bar">${ORDER.filter(g => share[g]).map(g =>
+    `<span class="c-${g}" style="flex-grow:${share[g]}">${GROUP_NAMES[g]} <b>${share[g]}%</b></span>`).join('')}</div>`;
 }
 
-function miniBar(share: Record<Slot, number>): string {
-  return `<span class="mini" aria-hidden="true">${SLOTS.filter(s => share[s]).map(s =>
-    `<i class="c-${s}" style="flex-grow:${share[s]}"></i>`).join('')}</span>`;
+function miniBar(share: Record<Group, number>): string {
+  return `<span class="mini" aria-hidden="true">${ORDER.filter(g => share[g]).map(g =>
+    `<i class="c-${g}" style="flex-grow:${share[g]}"></i>`).join('')}</span>`;
 }
 
-const FROM: Record<Slot, string> = {
-  right: 'מהימין', center: 'מהמרכז', 'center-left': 'מהמרכז-שמאל', left: 'מהשמאל', haredi: 'מהמגזר החרדי', arab: 'מהחברה הערבית',
+const FROM: Record<Group, string> = {
+  right: 'מהימין', center: 'מהמרכז', left: 'מהשמאל', haredi: 'מהמגזר החרדי', arab: 'מהחברה הערבית',
 };
 
 /** The most circles in a column. When there are more outlets, the last circle says how many are not shown. */
@@ -193,37 +182,42 @@ function column(ids: string[]): string {
   return `${shown.map(icon).join('')}<span class="src more">+${ids.length - shown.length}</span>`;
 }
 
-/** Beside the summary: how many outlets covered the event, and how the articles are split between the sides. */
+/**
+ * Beside the summary: how many outlets covered the event, and how the articles are split between the sides.
+ * Only the split itself shows center-right and center-left apart.
+ */
 function coverage(event: EventView): string {
   const { share, leaders } = shares(event);
-  const cards = cardsBySlot(event);
-  const outlets = Object.fromEntries(SLOTS.map(s => [s, [...new Set(cards[s].map(c => c.sourceId))]])) as Record<Slot, string[]>;
+  const cards = ORDER.flatMap(group => cardsOf(event, group).map(c => ({ id: c.sourceId, group, slot: slotOf(OUTLETS.get(c.sourceId)!) })));
+  const outlets = (at: typeof cards) => [...new Set(at.map(c => c.id))];
+  const inSlot = SLOTS.map(slot => cards.filter(c => c.slot === slot));
+  const slotShare = percentages(inSlot.map(at => at.length));
   const rows: [string, string | number][] = [
     ['סך כל מקורות החדשות', countSources(event)],
-    ...SLOTS.map((s): [string, number] => [SLOT_NAMES[s], outlets[s].length]),
+    ...ORDER.map((g): [string, number] => [GROUP_NAMES[g], outlets(cards.filter(c => c.group === g)).length]),
     ['עדכון אחרון', time(event.updatedAt)],
     ['פילוח הסיקור', leading(share, leaders)],
   ];
   const from = list(leaders.map(s => FROM[s]));
   const line = leaders.length === 1 ? `${share[leaders[0]!]}% מהכתבות הן ${from}` : `הכי הרבה כתבות הן ${from}, במידה שווה`;
-  const segments = SLOTS.filter(s => share[s]).map(s =>
-    `<span class="c-${s}" style="flex-grow:${share[s]}" title="${SLOT_NAMES[s]}">${share[s]}%</span>`).join('');
-  const columns = SLOTS.map(s =>
-    `<li class="${outlets[s].length ? `c-${s}` : 'none'}"><div><p>${column(outlets[s])}</p></div>${SLOT_NAMES[s]}</li>`).join('');
+  const segments = SLOTS.map((s, i) => slotShare[i]
+    ? `<span class="c-${s}" style="flex-grow:${slotShare[i]}" title="${SLOT_NAMES[s]}">${slotShare[i]}%</span>` : '').join('');
+  const columns = SLOTS.map((s, i) =>
+    `<li class="${slotShare[i] ? `c-${s}` : 'none'}"><div><p>${column(outlets(inSlot[i]!))}</p></div>${SLOT_NAMES[s]}</li>`).join('');
   return `<aside class="coverage-side"><section class="details"><h2>פרטי הסיקור</h2>
 <dl>${rows.map(([name, value]) => `<div><dt>${name}</dt><dd>${value}</dd></div>`).join('')}</dl></section>
 <section class="split"><h2>פילוח הסיקור</h2><p>${line}</p>
 <div class="bar">${segments}</div><ul class="columns">${columns}</ul></section></aside>`;
 }
 
-function card(c: Card, slot: Slot): string {
+function card(c: Card, group: Group): string {
   const meta = [
     c.publishedAt ? time(c.publishedAt) : '',
     c.translated ? 'תורגם מערבית' : '',
     c.publishedAt ? '' : 'לא נכללה בסיכום',
   ].filter(Boolean).join(', ');
-  return `<li data-group="${slot}" data-source="${esc(c.sourceId)}"><a href="${safeUrl(c.url)}" target="_blank" rel="noopener">
-<p class="by">${icon(c.sourceId)}<strong>${esc(outletName(c.sourceId))}</strong><span class="side c-${slot}">${SLOT_NAMES[slot]}</span></p>
+  return `<li data-group="${group}" data-source="${esc(c.sourceId)}"><a href="${safeUrl(c.url)}" target="_blank" rel="noopener">
+<p class="by">${icon(c.sourceId)}<strong>${esc(outletName(c.sourceId))}</strong><span class="side c-${group}">${GROUP_NAMES[group]}</span></p>
 <h3>${esc(c.title)}</h3>
 <p class="meta">${meta}</p></a></li>`;
 }
@@ -235,16 +229,16 @@ function card(c: Card, slot: Slot): string {
  * leaves that side's own order.
  */
 function articles(event: EventView, open: Group | undefined): string {
-  const cards = cardsBySlot(event);
-  const from = open ? SLOTS.indexOf(open) : 0;
-  const turns = [...SLOTS.slice(from), ...SLOTS.slice(0, from)];
-  const longest = Math.max(...SLOTS.map(s => cards[s].length));
-  const all = Array.from({ length: longest }, (_, i) => turns.flatMap(slot => cards[slot].slice(i, i + 1).map(c => ({ c, slot })))).flat();
-  const tabs = SLOTS.map(s => {
-    const n = cards[s].length;
-    return `<button type="button" data-show="${s}" aria-pressed="false"${n ? '' : ' disabled'}>${SLOT_NAMES[s]} <small>${n}</small></button>`;
+  const cards = Object.fromEntries(ORDER.map(g => [g, cardsOf(event, g)])) as Record<Group, Card[]>;
+  const from = open ? ORDER.indexOf(open) : 0;
+  const turns = [...ORDER.slice(from), ...ORDER.slice(0, from)];
+  const longest = Math.max(...ORDER.map(g => cards[g].length));
+  const all = Array.from({ length: longest }, (_, i) => turns.flatMap(group => cards[group].slice(i, i + 1).map(c => ({ c, group })))).flat();
+  const tabs = ORDER.map(g => {
+    const n = cards[g].length;
+    return `<button type="button" data-show="${g}" aria-pressed="false"${n ? '' : ' disabled'}>${GROUP_NAMES[g]} <small>${n}</small></button>`;
   }).join('');
-  const outlets = SLOTS.flatMap(s => [...new Set(cards[s].map(c => c.sourceId))]);
+  const outlets = ORDER.flatMap(g => [...new Set(cards[g].map(c => c.sourceId))]);
   const slug = esc(event.slug);
   return `<section class="articles" data-articles><div class="head"><h2>${countArticles(all.length)}</h2>
 <div class="tools"><button type="button" data-toggle="${slug}-search" aria-expanded="false" aria-controls="${slug}-search" aria-label="חיפוש בכתבות"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button>
@@ -252,7 +246,7 @@ function articles(event: EventView, open: Group | undefined): string {
 <div class="filter"><button type="button" data-show="" aria-pressed="true">הכל</button>${tabs}</div></div>
 <div id="${slug}-search" class="extra" hidden><input type="search" aria-label="חיפוש בכתבות" placeholder="חיפוש בכתבות" data-search></div>
 <div id="${slug}-outlets" class="extra outlets" hidden>${outlets.map(o => `<button type="button" data-outlet="${esc(o)}" aria-pressed="false">${esc(outletName(o))}</button>`).join('')}</div>
-<ul class="cards">${all.map(({ c, slot }) => card(c, slot)).join('\n')}</ul><p class="empty" hidden>אין כתבות שמתאימות לסינון.</p>
+<ul class="cards">${all.map(({ c, group }) => card(c, group)).join('\n')}</ul><p class="empty" hidden>אין כתבות שמתאימות לסינון.</p>
 <button type="button" class="more-articles" data-more hidden>עוד כתבות</button></section>`;
 }
 
@@ -335,7 +329,7 @@ export function ratingsPage(): string {
 <p>הסיווג הוא החלטה של העורכים ולא מדידה. מי שחושב שטעינו יכול לערער, ואם נשנה סיווג נכתוב כאן מה השתנה ולמה.</p>
 <div class="groups">${groups}</div>
 <p>בכל קבוצה האתרים והכתבות מסודרים מהאתר הנצפה ביותר בישראל לפחות נצפה, לפי הדירוג של <a href="https://www.similarweb.com/">Similarweb</a> מהחודשים ספטמבר עד נובמבר 2026. המיקום של i24NEWS הוא הערכה, כי אין לו שם דירוג לישראל.</p>
-<p>קבוצת מרכז-שמאל מופיעה בפילוח הסיקור וברשימת הכתבות. בסיכומים היא חלק מהמרכז.</p>
+<p>מרכז-ימין ומרכז-שמאל מופיעים בנפרד רק בפילוח הסיקור. בסיכומים, ברשימת הכתבות ובאחוזים של כל צד, מרכז-ימין נספר עם הימין ומרכז-שמאל נספר עם השמאל.</p>
 <p>את ${LINK_ONLY.map(s => esc(s.name)).join(', ')} אי אפשר לקרוא באופן אוטומטי. הכתבות שלהם מופיעות ברשימת הכתבות, אבל לא נכללות בסיכומים. כך גם הכתבות הפוליטיות של N12.</p>
 <h2>איך שומרים על איזון</h2>
 <ul><li>לכל קבוצה אותו מקום בעמוד. סיכום קצר יותר אומר שמצאנו פחות מידע אצלה.</li>

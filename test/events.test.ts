@@ -23,8 +23,20 @@ test('ranks events by the number of groups and drops those with one outlet', () 
     article({ url: 'b1', sourceId: 'haaretz', group: 'left' }), article({ url: 'b2', sourceId: 'kipa', group: 'right' }),
     article({ url: 'c1', sourceId: 'jdn', group: 'haredi' }), article({ url: 'c2', sourceId: 'jdn', group: 'haredi' }),
   ];
-  const events = toEvents(list, [[0, 1, 2], [3, 4], [5, 6]]);
+  const events = toEvents(list, [[0, 1, 2], [3, 4], [5, 6]], new Date('2026-12-28T12:00:00Z'));
   assert.deepEqual(events.map((e) => e.id), ['b1', 'a1']);
+});
+
+test('ranks events by the coverage of the last day, and counts a repeated article once', () => {
+  const old = '2026-12-27T08:00:00.000Z';
+  const list = [
+    article({ url: 'a1', sourceId: 'haaretz', group: 'left', publishedAt: old }), article({ url: 'a2', sourceId: 'kipa', group: 'right', publishedAt: old }),
+    article({ url: 'a3', sourceId: 'ynet' }), article({ url: 'a4', sourceId: 'n12' }),
+    article({ url: 'b1', sourceId: 'jdn', group: 'haredi' }), article({ url: 'b2', sourceId: 'jdn', group: 'haredi' }), article({ url: 'b3', sourceId: 'ynet' }),
+    article({ url: 'c1', sourceId: 'jdn', group: 'haredi', publishedAt: old }), article({ url: 'c2', sourceId: 'ynet', publishedAt: old }),
+  ];
+  const events = toEvents(list, [[0, 1, 2, 3], [4, 5, 6], [7, 8]], new Date('2026-12-28T12:00:00Z'));
+  assert.deepEqual(events.map((e) => [e.id, e.articles.length]), [['b1', 2], ['a1', 4]]);
 });
 
 test('keeps the first time seen, takes a changed headline, and drops old articles', () => {

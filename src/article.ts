@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { Group } from './sources.ts';
 
 export interface Article {
@@ -11,4 +12,9 @@ export interface Article {
   excerpt: string;
   categories: string[];
   publishedAt: string;
+}
+
+/** A short name for an article, for the editor to refer to it by. */
+export function articleId(url: string): string {
+  return createHash('sha256').update(url).digest('hex').slice(0, 7);
 }

@@ -63,23 +63,38 @@ export function cluster(vectors: Float32Array[], threshold = THRESHOLD): number[
   return members.filter((m) => m !== null);
 }
 
-/** Builds events, with the most widely covered first: by number of groups, then of outlets, then of articles. */
-export function toEvents(articles: Article[], clusters: number[][], minSources = 2): Event[] {
+/** An event is ranked by its coverage in this time, so that yesterday's story goes down by itself. */
+const RANK_HOURS = 24;
+
+/** Some outlets publish one article at two addresses. */
+function withoutRepeats(articles: Article[]): Article[] {
+  const seen = new Set<string>();
+  return articles.filter((a) => {
+    const key = `${a.sourceId} ${a.title}`;
+    return !seen.has(key) && seen.add(key);
+  });
+}
+
+/**
+ * Builds events, with the most widely covered in the last day first: by number of groups, then of outlets,
+ * then of articles. An event needs `minSources` outlets in that time.
+ */
+export function toEvents(articles: Article[], clusters: number[][], now: Date, minSources = 2): Event[] {
+  const recent = now.getTime() - RANK_HOURS * 3_600_000;
   return clusters
     .map((indexes) => {
-      const list = indexes.map((i) => articles[i]!).sort((a, b) => a.publishedAt.localeCompare(b.publishedAt));
-      return {
+      const list = withoutRepeats(indexes.map((i) => articles[i]!).sort((a, b) => a.publishedAt.localeCompare(b.publishedAt)));
+      const latest = list.filter((a) => Date.parse(a.publishedAt) >= recent);
+      const event: Event = {
         id: list[0]!.url,
         articles: list,
         sourceIds: [...new Set(list.map((a) => a.sourceId))],
         groups: [...new Set(list.map((a) => a.group))],
       };
+      const rank = [new Set(latest.map((a) => a.group)).size, new Set(latest.map((a) => a.sourceId)).size, latest.length] as const;
+      return { event, rank };
     })
-    .filter((e) => e.sourceIds.length >= minSources)
-    .sort(
-      (a, b) =>
-        b.groups.length - a.groups.length ||
-        b.sourceIds.length - a.sourceIds.length ||
-        b.articles.length - a.articles.length,
-    );
+    .filter(({ rank }) => rank[1] >= minSources)
+    .sort((a, b) => b.rank[0] - a.rank[0] || b.rank[1] - a.rank[1] || b.rank[2] - a.rank[2])
+    .map(({ event }) => event);
 }

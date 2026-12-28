@@ -1,7 +1,7 @@
 // Filters an event's article list by side, by outlet and by words, and shows it in parts. The full list starts
 // with the side whose summary is open. Without this script all the articles are shown.
-const FIRST = 6; // one from each side, when every side has an article
-const MORE = 12;
+const FIRST = 5; // one from each side, when every side has an article
+const MORE = 10;
 for (const box of document.querySelectorAll('[data-articles]')) {
   const items = [...box.querySelectorAll('.cards > li')];
   const sides = [...box.querySelectorAll('[data-show]')];

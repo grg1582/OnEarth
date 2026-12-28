@@ -1,5 +1,6 @@
 :root { color-scheme: light; --ink: #111; --soft: #595959; --line: #d9d9d9; --fill: #ececec; }
 .c-right { --side: #5aa9e6; }
+.c-center-right { --side: #b5d6f4; }
 .c-center { --side: #cbcbcb; }
 .c-center-left { --side: #f5b5ae; }
 .c-left { --side: #ee6055; }
@@ -25,12 +26,14 @@ h1, h2 { line-height: 1.2; font-weight: 700; text-wrap: balance; }
 .top { border-bottom: 1px solid var(--line); }
 .top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 60px; font-size: 15px; }
 .top a { padding-block: 10px; }
-.logo { display: flex; align-items: center; gap: 10px; font-size: 21px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.logo { display: flex; align-items: center; gap: 10px; font-size: 21px; font-weight: 700; line-height: 1.2; text-decoration: none; white-space: nowrap; }
+.logo small { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; color: var(--soft); }
 .mark { width: 24px; height: 24px; flex: none; fill: var(--ink); }
 .mark path { fill: none; stroke: var(--ink); stroke-width: 2.6; }
 
 .home { max-width: 760px; }
-.home h1 { font-size: 17px; font-weight: 400; color: var(--soft); padding-block: 18px 12px; }
+.home { padding-top: 18px; }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .events { list-style: none; margin: 0; padding: 0; }
 .events li > a { display: flex; align-items: flex-start; gap: 18px; padding-block: 20px; text-decoration: none; }
 .events li > a > div { flex: 1; }
@@ -84,11 +87,11 @@ h1, h2 { line-height: 1.2; font-weight: 700; text-wrap: balance; }
 .details dd span, .coverage span span { white-space: nowrap; }
 .split { container-type: inline-size; }
 .split > p { margin-block: 4px 12px; font-size: 14px; font-weight: 600; }
-.split .bar { font-size: 13px; font-weight: 700; }
-.split .bar span { min-width: 32px; padding-block: 5px; }
+.split .bar { font-size: clamp(10.5px, 4.7cqi, 13px); font-weight: 700; }
+.split .bar span { min-width: min(32px, 12%); padding-block: 5px; }
 .bar { display: flex; gap: 2px; font-size: 14px; }
 .bar span { flex: 1 1 0; min-width: 38px; display: flex; flex-wrap: wrap; place-content: center; column-gap: 4px; padding-block: 6px; background: var(--side); line-height: 1.25; }
-.columns { list-style: none; margin: 20px 0 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; text-align: center; font-size: 13px; }
+.columns { list-style: none; margin: 20px 0 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: clamp(3px, 1.6cqi, 5px); text-align: center; font-size: clamp(10.5px, 4.4cqi, 13px); }
 .columns li { display: grid; grid-template-rows: 1fr 3em; line-height: 1.5; }
 .columns div { min-height: 188px; margin-bottom: 6px; border-radius: 28px; background: #e8e8e8; }
 .columns div p { display: flex; flex-direction: column; align-items: center; gap: 8px; padding-block: 6px; border-radius: 28px; background: var(--side); }
@@ -135,7 +138,7 @@ h1, h2 { line-height: 1.2; font-weight: 700; text-wrap: balance; }
 }
 /* Where the row of tabs has no room for all of them. */
 @media (max-width: 560px), (min-width: 720px) and (max-width: 1040px) {
-  .filter { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .filter { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .filter button { padding: 6px 0; font-size: 15px; line-height: 1.2; white-space: normal; }
   .filter small { display: block; width: fit-content; margin-inline: auto; }
 }

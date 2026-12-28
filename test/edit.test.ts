@@ -1,0 +1,59 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { articleId, type Article } from '../src/article.ts';
+import type { Event } from '../src/cluster.ts';
+import { findFor, problems, toView, untranslated, type Edit } from '../src/edit.ts';
+
+const article = (over: Partial<Article>): Article => ({
+  url: 'https://x.example/right', sourceId: 'kipa', group: 'right', lang: 'he', title: 'השר הודיע על רפורמה במחירי הדיור',
+  excerpt: 'לפי השר, 40 אלף דירות ייבנו עד 2028', categories: [], publishedAt: '2026-12-28T10:00:00.000Z', ...over,
+});
+const right = article({});
+const arab = article({ url: 'https://x.example/arab', sourceId: 'arab48', group: 'arab', lang: 'ar', title: 'الوزير يعلن عن إصلاح', excerpt: '' });
+const left = article({ url: 'https://x.example/left', sourceId: 'haaretz', group: 'left', title: 'הרפורמה בדיור', excerpt: '' });
+const event: Event = { id: right.url, articles: [right, left, arab], sourceIds: ['kipa', 'haaretz', 'arab48'], groups: ['right', 'left', 'arab'] };
+const id = (a: Article) => articleId(a.url);
+const edit = (over: Partial<Edit> = {}): Edit => ({
+  slug: 'housing', title: 'שר השיכון הציג תוכנית לדיור', topic: 'כלכלה', read: [], hebrew: { [id(arab)]: 'השר מודיע על רפורמה' },
+  points: { right: [{ text: 'השר מבטיח 40 אלף דירות.', from: [id(right)] }] }, ...over,
+});
+const inRight = (text: string, from = [id(right)]) => problems(event, edit({ points: { right: [{ text, from }] } }));
+
+test('a summary that agrees with its articles has no problems', () => {
+  assert.deepEqual(problems(event, edit()), []);
+});
+
+test('finds a number, a quotation, a copied sentence, an outlet name and a source from another side', () => {
+  assert.match(inRight('השר מבטיח 50 אלף דירות.')[0]!.text, /^50 not in/);
+  assert.match(inRight('השר אמר: "נבנה".')[0]!.text, /^quotation/);
+  assert.match(inRight('השר הודיע על רפורמה במחירי הדיור.')[0]!.text, /^copied/);
+  assert.match(inRight('לפי סרוגים, השר מבטיח דירות.')[0]!.text, /^names סרוגים/);
+  assert.match(inRight('השר מבטיח דירות.', [id(left)])[0]!.text, /^not from this side/);
+  assert.match(inRight('השר מבטיח דירות.', [])[0]!.text, /^not from this side/);
+});
+
+test('a side with a problem keeps its headlines and loses its summary', () => {
+  const view = toView(event, edit({ points: { right: [{ text: 'השר מבטיח 50 אלף דירות.', from: [id(right)] }] } }));
+  assert.deepEqual(view.sides.right!.points, []);
+  assert.equal(view.sides.right!.cards.length, 1);
+});
+
+test('an Arabic article is shown only with a Hebrew headline, and a dropped one is not shown', () => {
+  assert.deepEqual(untranslated(event, edit()), []);
+  const view = toView(event, edit({ hebrew: {}, dropped: [id(left)] }));
+  assert.deepEqual(Object.keys(view.sides), ['right']);
+  assert.equal(toView(event, edit()).sides.arab!.cards[0]!.title, 'השר מודיע על רפורמה');
+});
+
+test('a link must lead to the site of its outlet', () => {
+  const link = (url: string) => problems(event, edit({ links: [{ sourceId: 'now14', url, title: 'כותרת' }] }));
+  assert.deepEqual(link('https://www.c14.co.il/article/1'), []);
+  assert.equal(link('https://c14.co.il.example.com/article/1').length, 1);
+  assert.equal(link('not a link').length, 1);
+});
+
+test('an event is matched with what was written about it by the articles they share', () => {
+  const [a, b] = [{ read: [id(right)] }, { read: [id(right), id(left)] }];
+  assert.equal(findFor(event, [a, b]), b);
+  assert.equal(findFor(event, [{ read: ['0000000'] }]), undefined);
+});

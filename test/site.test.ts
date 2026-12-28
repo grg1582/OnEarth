@@ -58,7 +58,7 @@ test('the split counts articles, and equal counts get equal percentages', () => 
   } });
   const html = eventPage(e, href);
   assert.ok(html.includes('75% מהכתבות הן מהמרכז'));
-  assert.equal(html.match(/<li class="none">/g)?.length, 4);
+  assert.equal(html.match(/<li class="none">/g)?.length, 5);
   // In the list below the lead: the leading side's share, and the number of outlets.
   assert.ok(home([event(), e], href).includes('<span>75% מרכז</span>, 3 מקורות'));
   // A tie names every leading side.
@@ -66,12 +66,15 @@ test('the split counts articles, and equal counts get equal percentages', () => 
   assert.ok(eventPage(event(), href).includes('הכי הרבה כתבות הן מהמרכז ומהשמאל, במידה שווה'));
 });
 
-test('N12 is counted as center-left in the split, while its summary stays with the center', () => {
-  const e = event({ sides: { center: { points: ['נקודה'], cards: [card(), card({ sourceId: 'n12' }), card({ sourceId: 'n12' })] } } });
-  const html = eventPage(e, href);
-  assert.ok(html.includes('67% מהכתבות הן מהמרכז-שמאל'));
-  assert.match(html, /data-show="center-left" aria-pressed="false">מרכז-שמאל <small>2</);
-  assert.equal(html.match(/data-group="center-left" data-source="n12"/g)?.length, 2);
+test('center-right and center-left are apart only in the split', () => {
+  const cards = [card({ sourceId: 'walla' }), card({ sourceId: 'walla' }), card({ sourceId: 'kipa' })];
+  const html = eventPage(event({ sides: { right: { points: ['נקודה'], cards }, left: { points: [], cards: [card({ sourceId: 'themarker' })] } } }), href);
+  assert.ok(html.includes('75% מהכתבות הן מהימין'));
+  assert.ok(html.includes('title="מרכז-ימין">50%</span>') && html.includes('title="ימין">25%</span>') && html.includes('title="מרכז-שמאל">25%</span>'));
+  assert.match(html, /data-show="right" aria-pressed="false">ימין <small>3</);
+  assert.equal(html.match(/data-group="right" data-source="walla"/g)?.length, 2);
+  assert.ok(!/data-(show|group)="center-/.test(html));
+  assert.ok(!home([event(), event({ sides: { right: { points: [], cards } } })], href).includes('c-center-right'));
   assert.equal(html.match(/role="tab" /g)?.length, 5);
 });
 
@@ -79,9 +82,9 @@ test('the coverage details count each outlet once', () => {
   const e = event({ sides: { center: { points: [], cards: [card(), card(), card({ sourceId: 'maariv' }), card({ sourceId: 'n12' })] } } });
   const html = eventPage(e, href);
   assert.ok(html.includes('<dt>סך כל מקורות החדשות</dt><dd>3</dd>'));
-  assert.ok(html.includes('<dt>מרכז</dt><dd>2</dd>'));
+  assert.ok(html.includes('<dt>מרכז</dt><dd>3</dd>'));
   assert.ok(html.includes('<dt>ימין</dt><dd>0</dd>'));
-  assert.ok(html.includes('<dt>פילוח הסיקור</dt><dd><span>75% מרכז</span></dd>'));
+  assert.ok(html.includes('<dt>פילוח הסיקור</dt><dd><span>100% מרכז</span></dd>'));
 });
 
 test('an article from an outlet that cannot be read is marked as left out of the summary', () => {

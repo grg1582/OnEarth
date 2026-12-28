@@ -1,14 +1,12 @@
 // Writes the whole site as one page, for looking at the design before the site is online.
-// Reads data/preview.json (EventView[]), which holds outlets' texts and so is not committed.
+// Reads data/site.json, which holds outlets' headlines and so is not committed.
 import { readFile, writeFile } from 'node:fs/promises';
-import { readJson } from '../store.ts';
+import { readJson, SITE_FILE } from '../store.ts';
 import { iconStyles } from './icons.ts';
-import type { Article } from '../article.ts';
 import type { EventView } from './model.ts';
 import { CITIES } from './cities.ts';
 import { aboutPage, eventPage, footer, header, home, loginPage, ratingsPage } from './render.ts';
 import { temperatures } from './weather.ts';
-import { copiedWords, hasQuotation } from '../summary-check.ts';
 
 const here = (name: string) => new URL(name, import.meta.url);
 const FONT_DIR = '../../node_modules/@fontsource/ibm-plex-sans-hebrew/files/ibm-plex-sans-hebrew';
@@ -28,17 +26,8 @@ async function fonts(): Promise<string> {
 const email = process.env.CONTACT_EMAIL;
 if (!email) throw new Error('Set CONTACT_EMAIL, the address on the About page, in .env');
 
-const events = await readJson<EventView[]>('data/preview.json', []);
-const collected = new Map((await readJson<Article[]>('data/articles.json', [])).map(a => [a.url, a]));
-for (const e of events) {
-  const texts = Object.values(e.sides).flatMap(s => s.cards.flatMap(c => {
-    const a = collected.get(c.url);
-    return a ? [c.title, a.title, a.excerpt] : [c.title];
-  }));
-  for (const p of Object.values(e.sides).flatMap(s => s.points)) {
-    if (hasQuotation(p) || copiedWords(p, texts)) throw new Error(`${e.slug}: a summary quotes or copies an outlet: ${p}`);
-  }
-}
+const events = await readJson<EventView[]>(SITE_FILE, []);
+if (!events.length) throw new Error(`No events in ${SITE_FILE}. Run "npm run build-view" first.`);
 const href = (page: string) => `#${page}`;
 const view = (name: string, body: string, chrome = true) =>
   `<div data-view="${name}" hidden>${chrome ? header(href) : ''}${body}${chrome ? footer(href) : ''}</div>`;

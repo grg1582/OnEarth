@@ -1,0 +1,52 @@
+// Writes data/brief.md: what the editor has to read before writing. An event that has not changed since the
+// last run takes one line.
+import { writeFile } from 'node:fs/promises';
+import { articleId, type Article } from './article.ts';
+import type { Event } from './cluster.ts';
+import { findFor, problems, untranslated, type Edits } from './edit.ts';
+import { GROUP_NAMES, SOURCES, type Group } from './sources.ts';
+import { EDITS_FILE, EVENTS_FILE, NO_EDITS, readJson } from './store.ts';
+
+/** More than the site shows, because some events are skipped. */
+const EVENTS = 14;
+const names = new Map(SOURCES.map(s => [s.id, s.name]));
+
+const events = (await readJson<Event[]>(EVENTS_FILE, [])).slice(0, EVENTS);
+const edits = await readJson<Edits>(EDITS_FILE, NO_EDITS);
+
+/** The short text is given for the first two articles of each outlet, which is enough to write from. */
+const EXCERPTS = 2;
+const EXCERPT_LENGTH = 300;
+
+function lines(articles: Article[]): string {
+  const seen: Record<string, number> = {};
+  return articles.map(a => {
+    const n = seen[a.sourceId] = (seen[a.sourceId] ?? 0) + 1;
+    const excerpt = n <= EXCERPTS && a.excerpt ? ` | ${a.excerpt.replace(/\s+/g, ' ').slice(0, EXCERPT_LENGTH)}` : '';
+    return `- [${articleId(a.url)}] ${names.get(a.sourceId)}: ${a.title}${excerpt}`;
+  }).join('\n');
+}
+const byGroup = (articles: Article[]) => (Object.keys(GROUP_NAMES) as Group[])
+  .map(g => [g, articles.filter(a => a.group === g)] as const)
+  .filter(([, list]) => list.length)
+  .map(([g, list]) => `${g}\n${lines(list)}`)
+  .join('\n');
+
+const out = events.map((event, i) => {
+  const head = `## ${i + 1}. ${event.groups.length} groups, ${event.sourceIds.length} outlets, ${event.articles.length} articles`;
+  const skipped = findFor(event, edits.skipped);
+  const edit = findFor(event, edits.events);
+  if (skipped && !edit) return `${head}\nSkipped: ${skipped.why}`;
+  if (!edit) return `${head}\nNew\n${byGroup(event.articles)}`;
+  const read = new Set(edit.read);
+  const added = event.articles.filter(a => !read.has(articleId(a.url)));
+  const todo = [
+    ...problems(event, edit).map(p => `- ${p.group ?? 'event'}: ${p.text}`),
+    ...untranslated(event, edit).filter(a => read.has(articleId(a.url))).map(a => `- no Hebrew headline: ${articleId(a.url)}`),
+  ];
+  const title = `Written as ${edit.slug}: ${edit.title}`;
+  if (!added.length && !todo.length) return `${head}\n${title}\nNo change`;
+  return [head, title, ...todo.length ? ['Problems:', ...todo] : [], ...added.length ? ['New articles:', byGroup(added)] : []].join('\n');
+});
+await writeFile('data/brief.md', `${out.join('\n\n')}\n`);
+console.log(`data/brief.md: ${events.length} events, ${out.filter(t => /\nNew\n/.test(t)).length} new, ${out.filter(t => t.endsWith('\nNo change')).length} unchanged`);

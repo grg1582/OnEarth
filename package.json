@@ -10,6 +10,10 @@
   "scripts": {
     "collect": "node src/collect.ts",
     "cluster": "node src/cluster-run.ts",
+    "brief": "node src/brief.ts",
+    "save-edits": "node src/save-edits.ts",
+    "picture": "node src/picture.ts",
+    "build-view": "node src/build-view.ts",
     "preview": "node --env-file-if-exists=.env src/site/preview.ts",
     "check-sources": "node src/check-sources.ts",
     "test": "node --test test/*.test.ts",

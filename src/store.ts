@@ -1,9 +1,15 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import type { Article } from './article.ts';
+import type { Edits } from './edit.ts';
 
 export const ARTICLES_FILE = 'data/articles.json';
 export const EVENTS_FILE = 'data/events.json';
+/** What the editor wrote. */
+export const EDITS_FILE = 'data/edits.json';
+export const NO_EDITS: Edits = { events: [], skipped: [] };
+/** What the pages show. */
+export const SITE_FILE = 'data/site.json';
 export const WINDOW_HOURS = 48;
 
 export async function readJson<T>(file: string, fallback: T): Promise<T> {

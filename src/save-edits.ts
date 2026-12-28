@@ -1,0 +1,48 @@
+// Adds data/draft.json, which the editor has just written, to data/edits.json, and prints its problems.
+// In the draft an event is named by its number in data/brief.md. Fields that the draft leaves out are kept
+// from the last run.
+import { articleId } from './article.ts';
+import type { Event } from './cluster.ts';
+import { findFor, problems, untranslated, type Edit, type Edits } from './edit.ts';
+import { EDITS_FILE, EVENTS_FILE, NO_EDITS, readJson, writeJson } from './store.ts';
+
+interface Draft {
+  events: (Partial<Edit> & { number: number })[];
+  skipped?: { number: number; why: string }[];
+}
+
+const events = await readJson<Event[]>(EVENTS_FILE, []);
+const saved = await readJson<Edits>(EDITS_FILE, NO_EDITS);
+const draft = await readJson<Draft>('data/draft.json', { events: [] });
+const eventAt = (n: number): Event => {
+  const event = events[n - 1];
+  if (!event) throw new Error(`There is no event ${n}`);
+  return event;
+};
+const ids = (event: Event) => event.articles.map(a => articleId(a.url));
+const current = new Set(events.flatMap(ids));
+
+const out: Edits = {
+  events: saved.events.filter(e => e.read.some(id => current.has(id))),
+  skipped: saved.skipped.filter(s => s.read.some(id => current.has(id))),
+};
+for (const { number, why } of draft.skipped ?? []) out.skipped.push({ read: ids(eventAt(number)), why });
+let failed = 0;
+for (const { number, ...fields } of draft.events) {
+  const event = eventAt(number);
+  const before = findFor(event, out.events);
+  const edit = { points: {}, ...before, ...fields, read: ids(event) } as Edit;
+  edit.hebrew = { ...before?.hebrew, ...fields.hebrew };
+  out.events = [...out.events.filter(e => e !== before), edit];
+  for (const p of problems(event, edit)) {
+    failed++;
+    console.log(`${edit.slug}, ${p.group ?? 'event'}: ${p.text}`);
+  }
+  for (const a of untranslated(event, edit)) {
+    failed++;
+    console.log(`${edit.slug}: no Hebrew headline: ${articleId(a.url)} ${a.title}`);
+  }
+}
+await writeJson(EDITS_FILE, out);
+console.log(`${EDITS_FILE}: ${out.events.length} events, ${failed} problems`);
+if (failed) process.exitCode = 1;
