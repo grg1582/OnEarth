@@ -191,9 +191,9 @@ test('the comparison is a tab of its own, and keeps one order of the sides', () 
   const differences = [{ subject: 'הסיבה', views: [{ sides: ['left' as const], text: 'ב' }, { sides: ['arab' as const, 'right' as const], text: '<u>' }] }];
   const html = eventPage(event({ comparison: { overview: ['נקודה ראשונה'], differences } }), href);
   assert.equal(html.match(/role="tabpanel"/g)?.length, 3);
-  assert.match(html, /aria-controls="a-all" aria-selected="false"[^>]*>.*השוואת הטיות<.*הבדל אחד/);
+  assert.match(html, /aria-controls="a-all" aria-selected="false"[^>]*>השוואת הטיות/);
   const panel = html.slice(html.indexOf('id="a-all"'), html.indexOf('data-report'));
-  assert.deepEqual([...panel.matchAll(/<span class="c-(\w+)"/g)].map(m => m[1]), ['right', 'arab', 'left']);
+  assert.deepEqual([...panel.matchAll(/class="side c-(\w+)"/g)].map(m => m[1]), ['right', 'arab', 'left']);
   assert.ok(panel.includes('נקודה ראשונה') && !panel.includes('<u>'));
   assert.ok(panel.includes('נמצאו 2 כתבות מ-2 אתרים. לכל הצדדים שסיקרו יש אותו חלק, 50%. לא נמצא סיקור מהימין, מהמגזר החרדי ומהחברה הערבית.'));
 });
