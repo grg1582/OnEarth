@@ -71,11 +71,16 @@ export function openingGroup(event: EventView): Group | undefined {
   return from[sum % from.length];
 }
 
+const SLOGAN = 'לקרוא, להשוות, להחליט לבד';
+
+/** A camera aperture with five equal blades, one for each side. It is black, so that it favours no side's colour. */
+const MARK = `<svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12"/><path d="M12 6.9L16.85 10.42L15 16.13L9 16.13L7.15 10.42ZM12 6.9L28.19 18.65M16.85 10.42L10.69 29.45M15 16.13L-5 16.13M9 16.13L2.84 -2.9M7.15 10.42L23.34 -1.33"/></svg>`;
+
 export function header(href: Href): string {
   return `<div class="today"><div class="wrap"><p><span data-hebrew-date></span> <span data-gregorian-date></span></p>
 <p><span data-city></span><b data-temperature></b></p></div></div>
 <header class="top"><div class="wrap">
-<a class="logo" href="${href('home')}"><i aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></i>תמונה מלאה</a>
+<a class="logo" href="${href('home')}">${MARK}תמונה מלאה</a>
 <a href="${href('ratings')}">איך אנחנו מסווגים</a>
 </div></header>`;
 }
@@ -112,7 +117,7 @@ ${e.picture ? `<details class="credit"><summary aria-label="פרטי התמונ�
 </div>${picture(e.picture)}</a></li>`;
   }).join('\n');
   const pictures = events.flatMap(e => e.picture ? [`<li>${esc(e.picture.alt)}. ${credit(e.picture)}</li>`] : []);
-  return `<main class="wrap home"><h1>אותו אירוע, חמש נקודות מבט</h1><ol class="events">${items}</ol>
+  return `<main class="wrap home"><h1>${SLOGAN}</h1><ol class="events">${items}</ol>
 ${pictures.length ? `<details class="credits"><summary>קרדיט לתמונות</summary><ul>${pictures.join('')}</ul></details>` : ''}</main>`;
 }
 
@@ -333,8 +338,9 @@ export function ratingsPage(): string {
 }
 
 export function loginPage(): string {
-  return `<main class="login"><form data-login><i class="mark" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></i>
-<h1>תמונה מלאה</h1><p>איך כל צד בישראל מסקר את אותו אירוע. האתר פתוח כרגע למוזמנים בלבד.</p>
+  return `<main class="login"><form data-login>${MARK}
+<h1>תמונה מלאה</h1><p class="slogan">${SLOGAN}</p>
+<p>איך כל צד בישראל מסקר את אותו אירוע. האתר פתוח כרגע למוזמנים בלבד.</p>
 <label for="code">קוד הכניסה שקיבלת</label><input id="code" name="code" autocomplete="off" required>
 <button type="submit">כניסה</button></form></main>`;
 }
