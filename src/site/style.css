@@ -152,9 +152,12 @@ form button { min-height: 48px; margin-top: 12px; padding: 0 28px; border: 0; ba
 .page > p { margin-bottom: 14px; max-width: 65ch; }
 .page > h2 { font-size: 24px; margin-top: 32px; }
 .page > *, .page li { max-width: 760px; }
-.page ul { padding-inline-start: 20px; }
-.page h2 + ul, .page h2 + p { margin-top: 10px; }
-.email { font-size: 20px; font-weight: 600; overflow-wrap: anywhere; }
+.page ul, .page ol { padding-inline-start: 22px; }
+.page h2 + ul, .page h2 + ol, .page h2 + p { margin-top: 10px; }
+.about .lead { font-size: 21px; line-height: 1.55; }
+.about li { max-width: 62ch; }
+.about li + li { margin-top: 10px; }
+.email { margin-top: 20px; font-size: 20px; font-weight: 600; overflow-wrap: anywhere; }
 .groups section { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 12px; padding-block: 14px; border-top: 1px solid var(--line); }
 .groups h3 { font-size: 17px; }
 
