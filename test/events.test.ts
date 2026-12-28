@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Article } from '../src/article.ts';
-import { cluster, toEvents } from '../src/cluster.ts';
+import { cluster, toEvents, rejoin } from '../src/cluster.ts';
 import { mergeArticles } from '../src/store.ts';
 import { isInScope } from '../src/topic.ts';
 
@@ -55,4 +55,9 @@ test('leaves out sport and lifestyle, and keeps politics and health policy', () 
   assert.equal(isInScope(article({ categories: ['בריאות'] })), true);
   // A tag deep in the list is not a section.
   assert.equal(isInScope(article({ categories: ['חדשות', 'צבא', 'ספורט'] })), true);
+});
+
+test('an event that was written about stays whole when its articles are split', () => {
+  assert.deepEqual(rejoin([[0, 1, 5], [2, 3], [4]], [[0, 1, 2]]), [[0, 1, 5, 2], [3], [4]]);
+  assert.deepEqual(rejoin([[0, 1], [2]], [[2], []]), [[0, 1], [2]]);
 });

@@ -1,8 +1,9 @@
-import type { Article } from './article.ts';
-import { center, cluster, toEvents } from './cluster.ts';
+import { articleId, type Article } from './article.ts';
+import { center, cluster, rejoin, toEvents } from './cluster.ts';
+import type { Edits } from './edit.ts';
 import { embed } from './embed.ts';
 import { GROUP_NAMES, SOURCES } from './sources.ts';
-import { ARTICLES_FILE, EVENTS_FILE, readJson, writeJson } from './store.ts';
+import { ARTICLES_FILE, EDITS_FILE, EVENTS_FILE, NO_EDITS, readJson, writeJson } from './store.ts';
 import { isInScope } from './topic.ts';
 
 const all = await readJson<Article[]>(ARTICLES_FILE, []);
@@ -15,7 +16,10 @@ const articles = all.filter(isInScope).flatMap((a) => {
 if (articles.length === 0) throw new Error(`No articles in ${ARTICLES_FILE}. Run "npm run collect" first.`);
 
 const vectors = center(await embed(articles.map((a) => `${a.title}. ${a.excerpt.slice(0, 200)}`)));
-const events = toEvents(articles, cluster(vectors), new Date());
+const at = new Map(articles.map((a, i) => [articleId(a.url), i]));
+const written = (await readJson<Edits>(EDITS_FILE, NO_EDITS)).events
+  .map((e) => e.read.filter((id) => !e.dropped?.includes(id)).flatMap((id) => at.get(id) ?? []));
+const events = toEvents(articles, rejoin(cluster(vectors), written), new Date());
 await writeJson(EVENTS_FILE, events);
 
 const names = new Map(SOURCES.map((s) => [s.id, s.name]));

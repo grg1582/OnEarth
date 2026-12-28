@@ -32,7 +32,7 @@ export async function buildSite(events: EventView[], options: { email: string; i
 
   const css = [await fontFaces((name, body) => add('f', name, 'font/woff2', body)), await stylesheet(), options.iconCss].join('\n');
   const style = add('f', 'style.css', 'text/css; charset=utf-8', css);
-  const code = add('f', 'site.js', 'text/javascript; charset=utf-8', await script(['tabs.js', 'articles.js', 'line.js', 'report.js']));
+  const code = add('f', 'site.js', 'text/javascript; charset=utf-8', await script(['tabs.js', 'articles.js', 'coverage.js', 'line.js', 'report.js']));
   const icon = add('f', 'icon.svg', 'image/svg+xml', MARK_ICON);
 
   const shown = events.map((e): EventView => {

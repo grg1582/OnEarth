@@ -46,7 +46,7 @@ The first `cluster` run downloads a language model of about 280 MB into `.cache/
 - `docs/update.md` is what the scheduled task does on each run.
 - `src/edit.ts` holds what the editor writes about an event and the checks on it. Every point of a summary names the articles it comes from. A point with a number that they do not have, a quotation, copied wording or an outlet's name removes that side's summary.
 - `src/summary-check.ts` finds quotations and copied wording in a summary. Summaries are always in our own words.
-- `src/site/render.ts` makes the pages. Every side gets the same space, and the summary that opens first changes between events.
+- `src/site/render.ts` makes the pages. Every side gets the same space, and every event opens with the center's summary.
 
 - `src/site/build.ts` turns the events into files. `src/site/publish.ts` stores them in Workers KV, and `src/worker/` serves them. An event's page stays for 30 days after the event leaves the home page.
 - The Worker finds the reader's city from the connection and picks the temperature from a stored forecast. Neither is saved.

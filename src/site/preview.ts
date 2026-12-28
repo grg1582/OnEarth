@@ -40,7 +40,7 @@ ${events.map(e => view(e.slug, eventPage(e, href))).join('\n')}
 ${view('about', aboutPage(href, email))}
 ${view('ratings', ratingsPage())}
 <script type="module">
-${await script(['tabs.js', 'articles.js', 'line.js'])}
+${await script(['tabs.js', 'articles.js', 'coverage.js', 'line.js'])}
 const views = [...document.querySelectorAll('[data-view]')];
 const route = () => {
   const name = location.hash.slice(1);

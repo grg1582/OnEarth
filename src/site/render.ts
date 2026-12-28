@@ -57,13 +57,14 @@ function cardsOf(event: EventView, group: Group): Card[] {
 }
 
 /**
- * The side whose summary is open when the page loads. It changes from event to event,
- * so that no side is always read first.
+ * The side whose summary is open when the page loads: always the center. When the center has none, it is another
+ * side, which changes from event to event so that none of them is always read first.
  */
 export function openingGroup(event: EventView): Group | undefined {
   const covered = coveredGroups(event);
   const summarised = covered.filter(g => event.sides[g]!.points.length);
   const from = summarised.length ? summarised : covered;
+  if (from.includes('center')) return 'center';
   let sum = 0;
   for (const c of event.slug) sum += c.charCodeAt(0);
   return from[sum % from.length];
@@ -188,9 +189,10 @@ function column(ids: string[]): string {
 
 /**
  * Beside the summary: how many outlets covered the event, and how the articles are split between the sides.
- * Only the split itself shows center-right and center-left apart.
+ * Only the split itself shows center-right and center-left apart. On a phone it starts as one bar with the five
+ * sides, and coverage.js opens the rest.
  */
-function coverage(event: EventView): string {
+function coverage(event: EventView, href: Href): string {
   const { share, leaders } = shares(event);
   const cards = ORDER.flatMap(group => cardsOf(event, group).map(c => ({ id: c.sourceId, group, slot: slotOf(OUTLETS.get(c.sourceId)!) })));
   const outlets = (at: typeof cards) => [...new Set(at.map(c => c.id))];
@@ -208,10 +210,12 @@ function coverage(event: EventView): string {
     ? `<span class="c-${s}" style="flex-grow:${slotShare[i]}" title="${SLOT_NAMES[s]}">${slotShare[i]}%</span>` : '').join('');
   const columns = SLOTS.map((s, i) =>
     `<li class="${slotShare[i] ? `c-${s}` : 'none'}"><div><p>${column(outlets(inSlot[i]!))}</p></div>${SLOT_NAMES[s]}</li>`).join('');
-  return `<aside class="coverage-side"><section class="details"><h2>פרטי הסיקור</h2>
+  return `<aside class="coverage-side" data-coverage><section class="details"><h2>פרטי הסיקור</h2>
 <dl>${rows.map(([name, value]) => `<div><dt>${name}</dt><dd>${value}</dd></div>`).join('')}</dl></section>
-<section class="split"><h2>פילוח הסיקור</h2><p>${line}</p>
-<div class="bar">${segments}</div><ul class="columns">${columns}</ul></section></aside>`;
+<section class="split"><div class="title"><h2>פילוח הסיקור</h2>
+<a href="${href('ratings')}" aria-label="איך אנחנו מסווגים אתרים"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 19 5 5M5 14V5H14"/></svg></a>
+<button type="button" data-open aria-expanded="false" aria-label="כל פרטי הסיקור"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16l-8 9z"/></svg></button></div><p>${line}</p>
+<div class="only-sides">${bar(share)}</div><div class="bar slots">${segments}</div><ul class="columns">${columns}</ul></section></aside>`;
 }
 
 function card(c: Card, group: Group): string {
@@ -282,7 +286,7 @@ ${panels}
 <textarea id="${event.slug}-text" name="text" rows="3" maxlength="1000" required></textarea>
 <button type="submit">שליחה</button><p role="status"></p></form></details>
 </div>
-${coverage(event)}
+${coverage(event, href)}
 ${articles(event, open)}
 </article></main>`;
 }
@@ -305,7 +309,7 @@ export function aboutPage(href: Href, email: string): string {
 
 <h2>העקרונות שלנו</h2>
 <ul><li><strong>עצמאות.</strong> האתר אינו שייך למפלגה, לגוף פוליטי או לכלי תקשורת. אין בו פרסומות, והוא אינו מקבל תרומות.</li>
-<li><strong>הוגנות.</strong> לכל קבוצה מוקצה אותו מקום בעמוד, והסיכום שנפתח ראשון מתחלף מאירוע לאירוע.</li>
+<li><strong>הוגנות.</strong> לכל קבוצה מוקצה אותו מקום בעמוד, וכל אירוע נפתח בסיכום של המרכז.</li>
 <li><strong>ענייניות.</strong> הכותרות שלנו נועדו להסביר מה קרה, ולא לגרום ללחוץ.</li>
 <li><strong>שקיפות.</strong> הסיווג של כל אתר גלוי לכולם, ומוסבר בעמוד <a href="${href('ratings')}">איך אנחנו מסווגים אתרים</a>.</li>
 <li><strong>תיקון טעויות.</strong> כל דיווח על טעות נבדק. אם טעינו, נתקן את העמוד.</li></ul>
@@ -341,7 +345,7 @@ export function ratingsPage(): string {
 <p>את ${LINK_ONLY.map(s => esc(s.name)).join(', ')} אי אפשר לקרוא באופן אוטומטי. הכתבות שלהם מופיעות ברשימת הכתבות, אבל לא נכללות בסיכומים. כך גם הכתבות הפוליטיות של N12.</p>
 <h2>איך שומרים על איזון</h2>
 <ul><li>לכל קבוצה אותו מקום בעמוד. סיכום קצר יותר אומר שמצאנו פחות מידע אצלה.</li>
-<li>הסיכום שנפתח ראשון מתחלף מאירוע לאירוע.</li>
+<li>כל אירוע נפתח בסיכום של המרכז. כשאין שם סיכום נפתחת קבוצה אחרת, שמתחלפת מאירוע לאירוע.</li>
 <li>ברשימה של כל הכתבות מופיעה כתבה אחת מכל קבוצה בכל פעם, כדי שאף צד לא ימלא את ראש הרשימה.</li>
 <li>הצבעים נועדו רק להבדיל בין הקבוצות, ואינם מייצגים מפלגות.</li>
 <li>האחוזים בפילוח הם לפי מספר הכתבות. אתר שפרסם כמה כתבות על אותו אירוע נספר כמה פעמים.</li>

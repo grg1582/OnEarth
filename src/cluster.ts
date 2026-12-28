@@ -63,6 +63,23 @@ export function cluster(vectors: Float32Array[], threshold = THRESHOLD): number[
   return members.filter((m) => m !== null);
 }
 
+/**
+ * Keeps an event whole between updates. New articles can split it in two, and then a summary would lose articles
+ * that it was written from. `written` holds the articles of each event that the editor wrote about. They all
+ * move to the cluster that has the most of them.
+ */
+export function rejoin(clusters: number[][], written: number[][]): number[][] {
+  let out = clusters;
+  for (const event of written) {
+    const own = new Set(event);
+    const shared = (c: number[]) => c.filter((i) => own.has(i)).length;
+    const home = out.reduce<number[]>((best, c) => (shared(c) > shared(best) ? c : best), []);
+    if (!home.length) continue;
+    out = out.map((c) => (c === home ? [...new Set([...home, ...event])] : c.filter((i) => !own.has(i)))).filter((c) => c.length);
+  }
+  return out;
+}
+
 /** An event is ranked by its coverage in this time, so that yesterday's story goes down by itself. */
 const RANK_HOURS = 24;
 

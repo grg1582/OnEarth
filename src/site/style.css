@@ -91,6 +91,21 @@ h1, h2 { line-height: 1.2; font-weight: 700; text-wrap: balance; }
 .split .bar span { min-width: min(32px, 12%); padding-block: 5px; }
 .bar { display: flex; gap: 2px; font-size: 14px; }
 .bar span { flex: 1 1 0; min-width: 38px; display: flex; flex-wrap: wrap; place-content: center; column-gap: 4px; padding-block: 6px; background: var(--side); line-height: 1.25; }
+.split .title a, .split .title button, .only-sides { display: none; }
+@media (max-width: 719.98px) and (scripting: enabled) {
+  .coverage-side { display: flex; flex-direction: column; gap: 14px; }
+  .coverage-side section + section { margin-top: 0; }
+  .split { order: -1; }
+  .split .title { display: flex; align-items: center; margin-block: -8px -4px; }
+  .split .title a, .split .title button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
+  .split .title button { margin-inline: auto -12px; }
+  .split .title svg { width: 20px; fill: none; stroke: var(--ink); stroke-width: 2.2; }
+  .split .title button svg { width: 24px; fill: var(--ink); stroke: none; }
+  .open .title button svg { transform: scaleY(-1); }
+  .split > p::before { content: "•"; margin-inline: 4px 10px; }
+  .coverage-side:not(.open) :is(.details, .slots, .columns) { display: none; }
+  .coverage-side:not(.open) .only-sides { display: block; }
+}
 .columns { list-style: none; margin: 20px 0 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: clamp(3px, 1.6cqi, 5px); text-align: center; font-size: clamp(10.5px, 4.4cqi, 13px); }
 .columns li { display: grid; grid-template-rows: 1fr 3em; line-height: 1.5; }
 .columns div { min-height: 188px; margin-bottom: 6px; border-radius: 28px; background: #e8e8e8; }
