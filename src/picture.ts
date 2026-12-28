@@ -1,5 +1,6 @@
 // Finds a freely licensed picture on Wikimedia Commons.
 // `npm run picture -- search <words>` lists files with their sizes.
+// `npm run picture -- category <name in English>` lists the files of a category. It works when the search is too busy.
 // `npm run picture -- add <slug> <File:name> <alt text in Hebrew>` puts one in data/edits.json, with its author and
 // licence, and writes data/picture-<slug>.webp to look at. It refuses a picture that another event has.
 // `npm run picture -- focus <slug> <x> <y>` says where the middle of its subject is, in percent from the left and the top.
@@ -64,8 +65,10 @@ async function change(slug: string | undefined, how: (edit: Edit) => void | Prom
 }
 
 const [command, ...args] = process.argv.slice(2);
-if (command === 'search') {
-  const pages = await query({ generator: 'search', gsrnamespace: '6', gsrlimit: '12', gsrsearch: `filetype:bitmap ${args.join(' ')}` });
+if (command === 'search' || command === 'category') {
+  const pages = await query(command === 'search'
+    ? { generator: 'search', gsrnamespace: '6', gsrlimit: '12', gsrsearch: `filetype:bitmap ${args.join(' ')}` }
+    : { generator: 'categorymembers', gcmtype: 'file', gcmlimit: '50', gcmtitle: `Category:${args.join(' ')}` });
   for (const p of pages.sort((a, b) => (a.index ?? 0) - (b.index ?? 0))) {
     const info = p.imageinfo?.[0];
     const meta = info?.extmetadata ?? {};
