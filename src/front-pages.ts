@@ -15,9 +15,9 @@ interface FrontPage {
 }
 
 /**
- * The most popular outlets, by BY_POPULARITY, whose home page can be read. Their sites refuse it in Channel 14,
- * Kan, Israel Hayom, Channel 13 and Channel 7. The financial papers are left out, because their home page puts
- * the stock market first.
+ * The most popular outlets of each side, by BY_POPULARITY, whose home page can be read and is ordered by importance. Their
+ * sites refuse it in Channel 14, Kan, Israel Hayom, Channel 13, Channel 7, Davar and Zman Israel. JDN and A-Shams order
+ * their stories by time, HaMechadesh puts its magazine first, and the financial papers put the stock market first.
  */
 export const FRONT_PAGES: FrontPage[] = [
   { sourceId: 'ynet', url: 'https://www.ynet.co.il/', story: /^ynet\.co\.il\/(news|economy|environment-science)\/article\// },
@@ -30,6 +30,11 @@ export const FRONT_PAGES: FrontPage[] = [
     strip: /<astro-island[^>]*component-export="ScoopNews"[\s\S]*?<\/astro-island>/g, noPictures: true,
   },
   { sourceId: 'srugim', url: 'https://www.srugim.co.il/', story: /^srugim\.co\.il\/\d{6}/ },
+  { sourceId: 'kore', url: 'https://www.kore.co.il/', story: /^kore\.co\.il\/viewArticle\/\d+$/ },
+  { sourceId: 'panet', url: 'https://panet.com/', story: /^panet\.com\/story\/\d+$/ },
+  { sourceId: 'kularab', url: 'https://kul-alarab.com/', story: /^kul-alarab\.com\/اخبار\// },
+  // Not the opinions, films, podcasts, sports and culture.
+  { sourceId: 'arab48', url: 'https://www.arab48.com/', story: /^arab48\.com\/(محليات|إسرائيليات|فلسطينيات|أخبار-عربية-ودولية)\/.*\/\d{4}\/\d\d\/\d\d\// },
 ];
 /** Lower places are hardly seen when the page opens. */
 export const PLACES = 10;

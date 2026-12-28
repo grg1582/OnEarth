@@ -50,7 +50,7 @@ test('a place on a home page counts less as the report and the event get older',
   // A side with more outlets does not weigh more: all three home pages of the center give as much as the only one of the left.
   near(score(event(now.toISOString(), { ynet: 1, maariv: 1, n12: 1 }), now), 2 + 1 / 5);
   near(score(event(now.toISOString(), { haaretz: 1 }), now), 2 + 1 / 5);
-  near(score(event(now.toISOString(), { kikar: 1 }), now), 1 + 1 / 5);
+  near(score(event(now.toISOString(), { kikar: 1, kore: 1 }), now), 1 + 1 / 5);
   // Three outlets have reported on it since the morning, and each has a new report from this minute.
   const sources = ['ynet', 'haaretz', 'kipa'];
   const morning = sources.map((sourceId, i) => article({ url: `m${i}`, sourceId, publishedAt: '2026-12-28T00:00:00.000Z' }));
