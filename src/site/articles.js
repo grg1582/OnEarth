@@ -41,7 +41,13 @@ for (const box of document.querySelectorAll('[data-articles]')) {
     update();
   };
   for (const b of sides) b.addEventListener('click', () => {
+    if (pressed(b)) return;
     for (const other of sides) other.setAttribute('aria-pressed', String(other === b));
+    // The filter offers only the outlets of this side, and starts again without a choice.
+    for (const o of outlets) {
+      o.hidden = !items.some(i => i.dataset.source === o.dataset.outlet && (!b.dataset.show || i.dataset.group === b.dataset.show));
+      o.setAttribute('aria-pressed', 'false');
+    }
     restart();
   });
   for (const b of outlets) b.addEventListener('click', () => {
