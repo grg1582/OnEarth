@@ -69,7 +69,7 @@ export function header(href: Href): string {
   return `<div class="today"><div class="wrap"><p><span data-hebrew-date></span> <span data-gregorian-date></span></p>
 <p><span data-city></span><b data-temperature></b></p></div></div>
 <header class="top"><div class="wrap">
-<a class="logo" href="${href('home')}"><i aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></i>תמונה מלאה</a>
+<a class="logo" href="${href('home')}"><i aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></i>התמונה המלאה</a>
 <a href="${href('ratings')}">איך אנחנו מסווגים</a>
 </div></header>`;
 }
@@ -281,7 +281,7 @@ export function ratingsPage(): string {
 
 export function loginPage(): string {
   return `<main class="login"><form data-login><i class="mark" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></i>
-<h1>תמונה מלאה</h1><p>איך כל צד בישראל מסקר את אותו אירוע. האתר פתוח כרגע למוזמנים בלבד.</p>
+<h1>התמונה המלאה</h1><p>איך כל צד בישראל מסקר את אותו אירוע. האתר פתוח כרגע למוזמנים בלבד.</p>
 <label for="code">קוד הכניסה שקיבלת</label><input id="code" name="code" autocomplete="off" required>
 <button type="submit">כניסה</button></form></main>`;
 }
