@@ -26,7 +26,8 @@
   "dependencies": {
     "@fontsource/ibm-plex-sans-hebrew": "^6.0.0",
     "@huggingface/transformers": "^4.3.2",
-    "fast-xml-parser": "^5.12.2"
+    "fast-xml-parser": "^5.12.2",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",

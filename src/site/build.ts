@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { fontFaces, script, stylesheet } from './assets.ts';
 import type { EventView } from './model.ts';
+import { cutPictures } from './pictures.ts';
 import { aboutPage, esc, eventPage, footer, header, home, loginPage, MARK_ICON, missingPage, ratingsPage, SLOGAN, statsLoginPage, statsPage, timeline, type Href } from './render.ts';
 
 /** One stored file, as the Worker serves it. */
@@ -39,12 +40,7 @@ export async function buildSite(events: EventView[], options: { email: string; i
   const theme = add('f', 'theme.js', 'text/javascript; charset=utf-8', await readFile(new URL('theme.js', import.meta.url)));
   const icon = add('f', 'icon.svg', 'image/svg+xml', MARK_ICON);
 
-  const shown = events.map((e): EventView => {
-    if (!e.picture) return e;
-    const [, type, data] = /^data:(image\/[a-z]+);base64,(.+)$/.exec(e.picture.src) ?? [];
-    if (!type || !data) throw new Error(`${e.slug}: the picture is not a data URL`);
-    return { ...e, picture: { ...e.picture, src: add('p', `${e.slug}.${type.slice(6)}`, type, Buffer.from(data, 'base64')) } };
-  });
+  const shown = await cutPictures(events, (name, webp) => add('p', name, 'image/webp', webp));
 
   const page = (path: string, title: string, body: string, days?: number): SiteFile => ({
     path, days, type: 'text/html; charset=utf-8', body: `<!DOCTYPE html>

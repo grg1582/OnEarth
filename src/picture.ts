@@ -1,7 +1,12 @@
 // Finds a freely licensed picture on Wikimedia Commons.
-// `npm run picture -- search <words>` lists files. `npm run picture -- add <slug> <File:name> <alt text in Hebrew>`
-// puts one in data/edits.json, with its author and licence.
-import type { Edits } from './edit.ts';
+// `npm run picture -- search <words>` lists files with their sizes.
+// `npm run picture -- add <slug> <File:name> <alt text in Hebrew>` puts one in data/edits.json, with its author and
+// licence, and writes data/picture-<slug>.webp to look at.
+// `npm run picture -- focus <slug> <x> <y>` says where the middle of its subject is, in percent from the left and the top.
+// `npm run picture -- refresh` fetches again the pictures that were stored at a lower quality.
+import { writeFile } from 'node:fs/promises';
+import sharp from 'sharp';
+import type { Edit, Edits } from './edit.ts';
 import { EDITS_FILE, NO_EDITS, readJson, writeJson } from './store.ts';
 
 const API = 'https://commons.wikimedia.org/w/api.php';
@@ -9,7 +14,12 @@ const HEADERS = { 'User-Agent': 'TmunaMleaBot/0.1 (news comparison site)' };
 /** Licences that allow showing the picture beside its credit. */
 const FREE = /^(CC0|CC BY(-SA)? \d|Public domain)/i;
 
+/** The large picture of the home page is 1,448 pixels wide on a sharp screen, and shows a part of the file. */
+const WIDTH = 1920;
+
 interface Info {
+  width: number;
+  height: number;
   thumburl: string;
   descriptionurl: string;
   extmetadata: Record<string, { value: string } | undefined>;
@@ -17,7 +27,7 @@ interface Info {
 
 async function query(params: Record<string, string>): Promise<{ title: string; index?: number; imageinfo?: Info[] }[]> {
   const search = new URLSearchParams({
-    action: 'query', format: 'json', formatversion: '2', prop: 'imageinfo', iiprop: 'url|extmetadata', iiurlwidth: '960', ...params,
+    action: 'query', format: 'json', formatversion: '2', prop: 'imageinfo', iiprop: 'url|size|extmetadata', iiurlwidth: String(WIDTH), ...params,
   });
   let res = await fetch(`${API}?${search}`, { headers: HEADERS });
   if (res.status === 429) {
@@ -31,33 +41,70 @@ async function query(params: Record<string, string>): Promise<{ title: string; i
 
 const plain = (html = '') => html.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 
+/** The picture as a data URL, no wider than WIDTH. Commons sends a file that is smaller than that as it is. */
+async function download(info: Info): Promise<string> {
+  const res = await fetch(info.thumburl, { headers: HEADERS });
+  if (!res.ok) throw new Error(`The picture answered ${res.status}`);
+  const webp = await sharp(Buffer.from(await res.arrayBuffer())).rotate()
+    .resize({ width: WIDTH, withoutEnlargement: true }).webp({ quality: 88 }).toBuffer();
+  return `data:image/webp;base64,${webp.toString('base64')}`;
+}
+
+const bytes = (src: string) => Buffer.from(src.slice(src.indexOf(',') + 1), 'base64');
+const size = (src: string) => `${Math.round(src.length / 1024)} KB`;
+
+async function change(slug: string | undefined, how: (edit: Edit) => void | Promise<void>): Promise<void> {
+  const edits = await readJson<Edits>(EDITS_FILE, NO_EDITS);
+  const edit = edits.events.find(e => e.slug === slug);
+  if (!edit) throw new Error(`No event ${slug}`);
+  await how(edit);
+  await writeJson(EDITS_FILE, edits);
+}
+
 const [command, ...args] = process.argv.slice(2);
 if (command === 'search') {
   const pages = await query({ generator: 'search', gsrnamespace: '6', gsrlimit: '12', gsrsearch: `filetype:bitmap ${args.join(' ')}` });
   for (const p of pages.sort((a, b) => (a.index ?? 0) - (b.index ?? 0))) {
-    const meta = p.imageinfo?.[0]?.extmetadata ?? {};
+    const info = p.imageinfo?.[0];
+    const meta = info?.extmetadata ?? {};
     const license = plain(meta.LicenseShortName?.value);
-    if (FREE.test(license)) console.log(`${p.title} | ${license} | ${plain(meta.DateTimeOriginal?.value)} | ${plain(meta.ImageDescription?.value).slice(0, 120)}`);
+    if (FREE.test(license)) console.log(`${p.title} | ${info?.width}x${info?.height} | ${license} | ${plain(meta.DateTimeOriginal?.value)} | ${plain(meta.ImageDescription?.value).slice(0, 120)}`);
   }
 } else if (command === 'add') {
   const [slug, title, ...alt] = args;
-  const edits = await readJson<Edits>(EDITS_FILE, NO_EDITS);
-  const edit = edits.events.find(e => e.slug === slug);
   const info = (await query({ titles: title ?? '' }))[0]?.imageinfo?.[0];
-  if (!edit || !info || !alt.length) throw new Error('Usage: add <slug> <File:name> <alt text>');
+  if (!info || !alt.length) throw new Error('Usage: add <slug> <File:name> <alt text>');
   const meta = info.extmetadata;
   const license = plain(meta.LicenseShortName?.value);
   if (!FREE.test(license)) throw new Error(`Not a free licence: ${license}`);
-  const image = await fetch(info.thumburl, { headers: HEADERS });
-  if (!image.ok) throw new Error(`The picture answered ${image.status}`);
-  const type = image.headers.get('content-type') ?? 'image/jpeg';
-  edit.picture = {
-    src: `data:${type};base64,${Buffer.from(await image.arrayBuffer()).toString('base64')}`,
-    alt: alt.join(' '), author: plain(meta.Artist?.value) || 'לא ידוע', license,
-    licenseUrl: meta.LicenseUrl?.value ?? info.descriptionurl, page: info.descriptionurl,
-  };
+  const src = await download(info);
+  const author = plain(meta.Artist?.value) || 'לא ידוע';
+  await change(slug, edit => {
+    edit.picture = { src, alt: alt.join(' '), author, license, licenseUrl: meta.LicenseUrl?.value ?? info.descriptionurl, page: info.descriptionurl };
+  });
+  const file = `data/picture-${slug}.webp`;
+  await writeFile(file, bytes(src));
+  console.log(`${slug}: ${title}, ${author}, ${license}, ${info.width}x${info.height}, ${size(src)}. Look at ${file}, then run "focus".`);
+} else if (command === 'focus') {
+  const [slug, ...place] = args;
+  const [x, y] = place.map(Number);
+  if (place.length !== 2 || ![x, y].every(n => n! >= 0 && n! <= 100)) throw new Error('Usage: focus <slug> <x> <y>, from 0 to 100');
+  await change(slug, edit => {
+    if (!edit.picture) throw new Error(`${slug} has no picture`);
+    edit.picture.focus = { x: x!, y: y! };
+  });
+} else if (command === 'refresh') {
+  const edits = await readJson<Edits>(EDITS_FILE, NO_EDITS);
+  for (const { slug, picture } of edits.events) {
+    if (!picture) continue;
+    const { width } = await sharp(bytes(picture.src)).metadata();
+    const title = decodeURIComponent(picture.page.split('/wiki/')[1] ?? '');
+    const info = (await query({ titles: title }))[0]?.imageinfo?.[0];
+    if (!info || width >= Math.min(WIDTH, info.width)) continue;
+    picture.src = await download(info);
+    console.log(`${slug}: ${width} pixels wide before, ${size(picture.src)} now`);
+  }
   await writeJson(EDITS_FILE, edits);
-  console.log(`${slug}: ${title}, ${edit.picture.author}, ${license}, ${Math.round(edit.picture.src.length / 1024)} KB`);
 } else {
-  throw new Error('Usage: search <words>, or add <slug> <File:name> <alt text>');
+  throw new Error('Usage: search <words>, add <slug> <File:name> <alt text>, focus <slug> <x> <y>, or refresh');
 }

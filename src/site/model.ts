@@ -34,6 +34,9 @@ export interface Comparison {
   differences: { subject: string; views: View[] }[];
 }
 
+/** The middle of a picture's subject, in percent from the left and from the top. */
+export interface Focus { x: number; y: number }
+
 /** A freely licensed picture of the subject, not of the event itself. */
 export interface Picture {
   src: string;
@@ -43,6 +46,10 @@ export interface Picture {
   licenseUrl: string;
   /** The page the picture comes from. */
   page: string;
+  /** Where the subject is. Without it, the middle of the picture. */
+  focus?: Focus;
+  /** The large cuts of the home page's first picture, made when the site is built. */
+  lead?: { wide: string; tall: string };
 }
 
 export interface EventView {

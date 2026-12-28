@@ -1,15 +1,17 @@
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
+import sharp from 'sharp';
 import { buildSite } from '../src/site/build.ts';
 import type { EventView } from '../src/site/model.ts';
 import { Counter } from '../src/worker/counter.ts';
 import worker, { type Env } from '../src/worker/index.ts';
 import { statsBody } from '../src/worker/stats.ts';
 
+const picture = await sharp({ create: { width: 60, height: 40, channels: 3, background: '#888' } }).jpeg().toBuffer();
 const events: EventView[] = [{
   slug: 'budget', title: 'אושר התקציב', topic: 'כלכלה', updatedAt: '2026-12-28T10:00:00.000Z',
-  picture: { src: `data:image/jpeg;base64,${Buffer.from('picture').toString('base64')}`, alt: 'הכנסת', author: 'a', license: 'CC0', licenseUrl: 'https://example.com/l', page: 'https://example.com/p' },
+  picture: { src: `data:image/jpeg;base64,${picture.toString('base64')}`, alt: 'הכנסת', author: 'a', license: 'CC0', licenseUrl: 'https://example.com/l', page: 'https://example.com/p' },
   sides: { center: { points: ['נקודה'], cards: [{ sourceId: 'ynet', url: 'https://example.com/a', title: 'כותרת', translated: false, publishedAt: '2026-12-28T10:00:00.000Z' }] } },
 }];
 const site = await buildSite(events, { email: 'editor@example.com', iconCss: '' });

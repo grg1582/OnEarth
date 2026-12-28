@@ -102,15 +102,22 @@ function credit(p: Picture): string {
   return `תמונת ארכיון: <a href="${safeUrl(p.page)}">${esc(p.author)}, Wikimedia Commons</a>, ברישיון <a href="${safeUrl(p.licenseUrl)}">${esc(p.license)}</a>`;
 }
 
-function picture(p: Picture | undefined, first = false): string {
-  return p ? `<img src="${esc(p.src)}" alt="${esc(p.alt)}"${first ? '' : ' loading="lazy"'}>` : '';
+function picture(p: Picture | undefined): string {
+  return p ? `<img src="${esc(p.src)}" alt="${esc(p.alt)}" loading="lazy">` : '';
+}
+
+/** The first event's picture. A phone gets a tall one. */
+function leadPicture(p: Picture | undefined): string {
+  if (!p) return '';
+  const { wide, tall } = p.lead ?? { wide: p.src, tall: p.src };
+  return `<picture><source media="(min-width: 560px)" srcset="${esc(wide)}"><img src="${esc(tall)}" alt="${esc(p.alt)}" fetchpriority="high"></picture>`;
 }
 
 export function home(events: EventView[], href: Href): string {
   const items = events.map((e, i) => {
     const { share, leaders } = shares(e);
     if (i === 0) {
-      return `<li class="lead"><a href="${href(e.slug)}">${picture(e.picture, true)}
+      return `<li class="lead"><a href="${href(e.slug)}">${leadPicture(e.picture)}
 <div><h2>${esc(e.title)}</h2>${bar(share)}</div></a>
 ${e.picture ? `<details class="credit"><summary aria-label="פרטי התמונה">${INFO}</summary><p>${credit(e.picture)}</p></details>` : ''}</li>`;
     }

@@ -5,13 +5,15 @@ import { readJson, SITE_FILE } from '../store.ts';
 import { fontFaces, script, stylesheet } from './assets.ts';
 import { iconStyles } from './icons.ts';
 import type { EventView } from './model.ts';
+import { cutPictures } from './pictures.ts';
 import { aboutPage, eventPage, footer, header, home, loginPage, ratingsPage, timeline } from './render.ts';
 
 const email = process.env.CONTACT_EMAIL;
 if (!email) throw new Error('Set CONTACT_EMAIL, the address on the About page, in .env');
 
-const events = await readJson<EventView[]>(SITE_FILE, []);
-if (!events.length) throw new Error(`No events in ${SITE_FILE}. Run "npm run build-view" first.`);
+const stored = await readJson<EventView[]>(SITE_FILE, []);
+if (!stored.length) throw new Error(`No events in ${SITE_FILE}. Run "npm run build-view" first.`);
+const events = await cutPictures(stored, (_, webp) => `data:image/webp;base64,${webp.toString('base64')}`);
 const href = (page: string) => `#${page}`;
 const view = (name: string, body: string, chrome = true) =>
   `<div data-view="${name}" hidden>${chrome ? header(href) : ''}${body}${chrome ? footer(href) : ''}</div>`;
