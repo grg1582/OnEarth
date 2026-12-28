@@ -10,6 +10,13 @@ h1, h2 { line-height: 1.2; font-weight: 700; text-wrap: balance; }
 .wrap { max-width: 760px; margin-inline: auto; padding-inline: 18px; }
 .meta { font-size: 14px; color: var(--soft); }
 
+.today { background: #f3f3f3; font-size: 15px; }
+.today .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; line-height: 1.35; }
+.today p { display: flex; flex-wrap: wrap; align-items: center; column-gap: 14px; }
+.today [data-hebrew-date] { font-weight: 600; }
+.today p:last-child { flex: none; flex-wrap: nowrap; column-gap: 8px; }
+.today select { field-sizing: content; min-height: 44px; border: 0; background: none; color: inherit; font: inherit; font-size: 16px; cursor: pointer; }
+
 .top { border-bottom: 1px solid var(--line); }
 .top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 60px; font-size: 15px; }
 .top a { padding-block: 10px; }
@@ -17,21 +24,14 @@ h1, h2 { line-height: 1.2; font-weight: 700; text-wrap: balance; }
 .logo i, .mark { display: flex; gap: 2px; width: 30px; height: 24px; flex: none; }
 .logo b, .mark b { flex: 1; background: var(--ink); }
 
-.strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; margin-block: 12px 8px; font-size: 14px; text-align: center; }
-.strip span { padding: 4px 0; }
-.strip .on { background: var(--ink); color: #fff; font-weight: 600; }
-.strip .off { background: var(--fill); color: #6b6b6b; }
-
 .home h1 { font-size: 17px; font-weight: 400; color: var(--soft); padding-block: 20px 0; }
 .events { list-style: none; margin: 0; padding: 0; }
 .events li { border-bottom: 1px solid var(--line); }
 .events a { display: block; padding-block: 22px; text-decoration: none; }
 .events h2 { font-size: 22px; margin-top: 4px; }
-.events a:hover h2, .cards a:hover h4 { text-decoration: underline; text-decoration-thickness: 2px; }
+.events a:hover h2, .cards a:hover h5 { text-decoration: underline; text-decoration-thickness: 2px; }
 .lead h2 { font-size: clamp(30px, 8vw, 46px); line-height: 1.1; }
-.lead .facts { margin-top: 10px; }
-.lead .strip { font-size: 16px; }
-.lead .strip span { padding-block: 16px; }
+.events .facts { margin-block: 8px; }
 
 .event { padding-top: 24px; }
 .event h1 { font-size: clamp(28px, 7.4vw, 42px); line-height: 1.12; margin-block: 6px 12px; }
@@ -42,9 +42,8 @@ h1, h2 { line-height: 1.2; font-weight: 700; text-wrap: balance; }
 .tabs small { display: block; font-size: 13px; font-weight: 400; }
 .tabs button[aria-selected=true] { background: var(--ink); color: #fff; }
 .tabs button:disabled { background: var(--fill); color: #6b6b6b; font-weight: 400; cursor: default; }
-.sides [role=tabpanel] { padding: 20px 18px 8px; min-height: 210px; }
-.sides h3 { font-size: 20px; line-height: 1.3; }
-.sides ul { margin: 10px 0 0; padding-inline-start: 20px; }
+.sides [role=tabpanel] { padding: 20px 18px 8px; min-height: 150px; }
+.sides ul { margin: 0; padding-inline-start: 20px; }
 .sides li { margin-bottom: 10px; }
 .note { padding: 0 18px 16px; font-size: 14px; color: var(--soft); }
 .report summary { display: inline-block; padding-block: 10px; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
@@ -54,10 +53,11 @@ h1, h2 { line-height: 1.2; font-weight: 700; text-wrap: balance; }
 .event section > h3 { font-size: 20px; border-bottom: 3px solid var(--ink); padding-bottom: 6px; }
 .cards { list-style: none; margin: 0; padding: 0; }
 .cards li { border-bottom: 1px solid var(--line); }
-.cards a { display: block; padding-block: 16px; text-decoration: none; }
-.cards h4 { font-size: 18px; line-height: 1.35; font-weight: 600; margin-block: 2px 4px; }
-.cards strong { color: var(--ink); }
-.cards .go { display: inline-block; margin-top: 6px; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; }
+.cards a { display: block; padding-block: 12px 14px; text-decoration: none; }
+h5 { margin: 0; }
+.event h4 { margin-top: 18px; font-size: 16px; color: var(--soft); }
+.cards h5 { font-size: 18px; line-height: 1.35; font-weight: 600; margin-bottom: 4px; }
+.cards .go { margin-inline-start: 8px; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 
 label { display: block; font-weight: 600; margin-bottom: 6px; }
 input, textarea { width: 100%; padding: 12px; border: 1px solid var(--ink); border-radius: 0; background: #fff; color: var(--ink); font: inherit; }
@@ -80,4 +80,4 @@ form button { min-height: 48px; margin-top: 12px; padding: 0 28px; border: 0; ba
 
 footer { margin-top: 48px; border-top: 1px solid var(--line); padding-block: 22px 40px; font-size: 15px; color: var(--soft); }
 footer p + p { margin-top: 8px; }
-@media (max-width: 380px) { .strip { font-size: 13px; } .tabs button { font-size: 15px; } }
+@media (max-width: 380px) { .tabs button { font-size: 15px; } }

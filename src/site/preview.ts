@@ -3,7 +3,9 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { readJson } from '../store.ts';
 import type { EventView } from './model.ts';
+import { CITIES } from './cities.ts';
 import { eventPage, footer, header, home, loginPage, ratingsPage } from './render.ts';
+import { temperatures } from './weather.ts';
 
 const here = (name: string) => new URL(name, import.meta.url);
 const FONT_DIR = '../../node_modules/@fontsource/ibm-plex-sans-hebrew/files/ibm-plex-sans-hebrew';
@@ -26,6 +28,8 @@ const view = (name: string, body: string, chrome = true) =>
   `<div data-view="${name}" hidden>${chrome ? header(href) : ''}${body}${chrome ? footer(href) : ''}</div>`;
 
 const css = await readFile(here('style.css'), 'utf8');
+const today = (await readFile(here('today.js'), 'utf8')).replaceAll('export function', 'function');
+const weather = JSON.stringify({ cities: CITIES, temperatures: await temperatures() });
 const tabs = await readFile(here('tabs.js'), 'utf8');
 
 const html = `<!DOCTYPE html>
@@ -38,7 +42,7 @@ ${await fonts()}
 ${css}
 .try{padding:10px 18px;background:#ececec;font-size:14px;text-align:center}
 </style></head><body>
-<p class="try">תצוגה לתכנון, עם חדשות מ-28 בדצמבר. כל קוד כניסה יעבוד, ודיווחים לא נשלחים.</p>
+<p class="try">תצוגה לתכנון, עם חדשות מ-28 בדצמבר. כל קוד כניסה יעבוד. המעלות נמדדו בזמן הכנת התצוגה.</p>
 ${view('login', loginPage(), false)}
 ${view('home', home(events, href))}
 ${events.map(e => view(e.slug, eventPage(e, href))).join('\n')}
@@ -46,6 +50,26 @@ ${view('ratings', ratingsPage())}
 <script>
 {
 ${tabs}
+${today}
+const { cities, temperatures } = ${weather};
+const showToday = id => {
+  const city = cities.find(c => c.id === id) ?? cities[0];
+  const now = new Date();
+  const put = (name, text) => { for (const el of document.querySelectorAll(name)) el.textContent = text; };
+  put('[data-hebrew-date]', hebrewDate(now, city.lat, city.lon));
+  put('[data-gregorian-date]', gregorianDate(now));
+  put('[data-temperature]', city.id in temperatures ? temperatures[city.id] + '°' : '');
+  for (const el of document.querySelectorAll('[data-city]')) el.value = city.id;
+};
+let saved;
+try { saved = localStorage.getItem('city'); } catch {}
+showToday(saved ?? 'tel-aviv');
+for (const el of document.querySelectorAll('[data-city]')) {
+  el.addEventListener('change', () => {
+    try { localStorage.setItem('city', el.value); } catch {}
+    showToday(el.value);
+  });
+}
 const views = [...document.querySelectorAll('[data-view]')];
 const route = () => {
   const name = location.hash.slice(1);

@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Card, EventView } from '../src/site/model.ts';
+import { nearestCity } from '../src/site/cities.ts';
 import { coveredGroups, eventPage, home, openingGroup } from '../src/site/render.ts';
+import { hebrewDate, hebrewNumber, sunset } from '../src/site/today.js';
 
 const card = (over: Partial<Card> = {}): Card => ({
   sourceId: 'ynet', url: 'https://example.com/a', title: 'כותרת', intro: '', translated: false,
@@ -42,4 +44,25 @@ test('text from outlets cannot add markup or script links', () => {
   });
   const html = eventPage(bad, href) + home([bad], href);
   assert.ok(!/<script|<img|<b>|javascript:/.test(html));
+});
+
+test('the home page does not show the sides, and the event page groups articles by outlet', () => {
+  assert.ok(!home([event()], href).includes('שמאל'));
+  const two = event({ sides: { center: { points: ['נקודה'], cards: [card(), card({ sourceId: 'n12' }), card()] } } });
+  assert.deepEqual([...eventPage(two, href).matchAll(/<h4>(.*?)<\/h4>/g)].map(m => m[1]), ['ynet', 'N12']);
+});
+
+test('Hebrew dates use letters and change at sunset', () => {
+  assert.deepEqual([1, 15, 16, 20, 30, 787].map(hebrewNumber), ["א'", 'ט"ו', 'ט"ז', "כ'", "ל'", 'תשפ"ז']);
+  // Jerusalem: sunset on 28 December 2026 is at about 16:43 local time.
+  const minutes = (sunset(new Date('2026-12-28T10:00:00Z'), 31.77, 35.21).getTime() - Date.parse('2026-12-28T14:43:00Z')) / 6e4;
+  assert.ok(Math.abs(minutes) < 5, `off by ${minutes} minutes`);
+  assert.equal(hebrewDate(new Date('2026-12-28T10:00:00Z'), 31.77, 35.21), 'י"ח בטבת תשפ"ז');
+  assert.equal(hebrewDate(new Date('2026-12-28T16:00:00Z'), 31.77, 35.21), 'י"ט בטבת תשפ"ז');
+  assert.equal(hebrewDate(new Date('2026-12-28T23:00:00Z'), 31.77, 35.21), 'י"ט בטבת תשפ"ז');
+});
+
+test('a reader is matched to the nearest city', () => {
+  assert.equal(nearestCity(32.7, 35.29).name, 'נצרת');
+  assert.equal(nearestCity(31.78, 35.2).name, 'ירושלים');
 });
