@@ -14,7 +14,7 @@ function slotOf(s: Source): Slot {
   return s.slot ?? s.group;
 }
 
-/** Maps a page name (home, ratings, or an event's slug) to its address. */
+/** Maps a page name (home, about, ratings, or an event's slug) to its address. */
 export type Href = (page: string) => string;
 
 export function esc(s: string): string {
@@ -78,7 +78,7 @@ export function footer(href: Href): string {
   return `<footer><div class="wrap">
 <p>הסיכומים נכתבים בבינה מלאכותית מתוך הפרסומים של כל קבוצה, ונבדקים מולם לפני הפרסום.</p>
 <p>נתוני מזג האוויר: <a href="https://www.met.no/en">MET Norway</a>, ברישיון <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
-<p><a href="${href('ratings')}">איך אנחנו מסווגים אתרים</a></p>
+<p class="links"><a href="${href('about')}">אודות ויצירת קשר</a> <a href="${href('ratings')}">איך אנחנו מסווגים אתרים</a></p>
 </div></footer>`;
 }
 
@@ -263,9 +263,29 @@ ${articles(event)}
 </article></main>`;
 }
 
+/** The address comes from a setting, because this code is public. */
+export function aboutPage(href: Href, email: string): string {
+  return `<main class="wrap page"><h1>אודות התמונה המלאה</h1>
+<p>אותו אירוע נראה אחרת באתרי חדשות שונים, ומי שקורא רק אתר אחד רואה חלק מהסיפור. כאן אפשר לראות במקום אחד איך כל צד בישראל סיקר את האירוע: מה הוא מספר, מה הוא מדגיש ועל מה הוא לא כתב.</p>
+<h2>למה האתר קיים</h2>
+<p>הרבה אתרי חדשות מתפרנסים מפרסומות, ולכן משתלם להם לכתוב כותרות שגורמות לנו ללחוץ. אנחנו חושבים שכותרות כאלה מקצינות את השיח. לכן הכותרות של האירועים כאן ענייניות, ואין באתר פרסומות.</p>
+<h2>מה יש בכל אירוע</h2>
+<ul><li>סיכום קצר לכל קבוצה: ימין, מרכז, שמאל, חרדי וערבי. כל סיכום משתמש במילים של אותה קבוצה.</li>
+<li>פילוח הסיקור, שמראה מי כתב על האירוע וכמה.</li>
+<li>קישורים לכתבות המקוריות, כדי שאפשר יהיה לקרוא אותן ולבדוק אותנו.</li></ul>
+<h2>מה חשוב לדעת</h2>
+<ul><li>האתר לא שייך למפלגה, לגוף פוליטי או לכלי תקשורת, ולא מקבל תרומות.</li>
+<li>אנחנו מראים מה כל צד כתב, ולא קובעים מי צודק.</li>
+<li>הסיכומים נכתבים בבינה מלאכותית, ויכולות להיות בהם טעויות. בכל אירוע יש כפתור "דיווח על טעות".</li>
+<li>החלוקה לקבוצות היא החלטה שלנו, והיא מוסברת בעמוד <a href="${href('ratings')}">איך אנחנו מסווגים אתרים</a>.</li></ul>
+<h2>יצירת קשר</h2>
+<p>אפשר לכתוב לנו על טעות, על סיווג של אתר, על שאלה או על רעיון. גם כלי תקשורת שרוצים לפנות אלינו בנוגע לתוכן שלהם מוזמנים לכתוב לכאן:</p>
+<p class="email"><a href="mailto:${esc(email)}" dir="ltr">${esc(email)}</a></p></main>`;
+}
+
 export function ratingsPage(): string {
   const groups = SLOTS.map(slot => `<section><h3>${SLOT_NAMES[slot]}</h3><p>${[...SOURCES, ...LINK_ONLY].filter(s => slotOf(s) === slot).map(s => esc(s.name)).join(', ')}</p></section>`).join('\n');
-  return `<main class="wrap ratings"><h1>איך אנחנו מסווגים אתרים</h1>
+  return `<main class="wrap page"><h1>איך אנחנו מסווגים אתרים</h1>
 <p>כל אתר חדשות שייך לקבוצה אחת קבועה. הסיווג מתאר את קו המערכת של האתר או את הקהל שהוא פונה אליו. הוא לא ציון על איכות או על אמינות, והוא לא נקבע לפי כתבה בודדת.</p>
 <p>הסיווג הוא החלטה של העורכים ולא מדידה. מי שחושב שטעינו יכול לערער, ואם נשנה סיווג נכתוב כאן מה השתנה ולמה.</p>
 <div class="groups">${groups}</div>

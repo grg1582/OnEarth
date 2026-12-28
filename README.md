@@ -19,6 +19,8 @@ npm run preview        # writes data/preview.html from data/preview.json (EventV
 npm test && npm run typecheck
 ```
 
+`preview` needs `CONTACT_EMAIL`, the address shown on the About page. Put it in `.env`, which is not committed.
+
 The first `cluster` run downloads a language model of about 280 MB into `.cache/`.
 
 ## How it works

@@ -5,7 +5,7 @@ import { readJson } from '../store.ts';
 import { iconStyles } from './icons.ts';
 import type { EventView } from './model.ts';
 import { CITIES } from './cities.ts';
-import { eventPage, footer, header, home, loginPage, ratingsPage } from './render.ts';
+import { aboutPage, eventPage, footer, header, home, loginPage, ratingsPage } from './render.ts';
 import { temperatures } from './weather.ts';
 
 const here = (name: string) => new URL(name, import.meta.url);
@@ -22,6 +22,9 @@ async function fonts(): Promise<string> {
   }
   return faces.join('\n');
 }
+
+const email = process.env.CONTACT_EMAIL;
+if (!email) throw new Error('Set CONTACT_EMAIL, the address on the About page, in .env');
 
 const events = await readJson<EventView[]>('data/preview.json', []);
 const href = (page: string) => `#${page}`;
@@ -52,6 +55,7 @@ ${await iconStyles()}
 ${view('login', loginPage(), false)}
 ${view('home', home(events, href))}
 ${events.map(e => view(e.slug, eventPage(e, href))).join('\n')}
+${view('about', aboutPage(href, email))}
 ${view('ratings', ratingsPage())}
 <script>
 {

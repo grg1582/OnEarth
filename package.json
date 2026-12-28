@@ -10,7 +10,7 @@
   "scripts": {
     "collect": "node src/collect.ts",
     "cluster": "node src/cluster-run.ts",
-    "preview": "node src/site/preview.ts",
+    "preview": "node --env-file-if-exists=.env src/site/preview.ts",
     "check-sources": "node src/check-sources.ts",
     "test": "node --test test/*.test.ts",
     "typecheck": "tsc --noEmit"

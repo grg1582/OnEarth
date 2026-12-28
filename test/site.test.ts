@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Card, EventView } from '../src/site/model.ts';
 import { nearestCity } from '../src/site/cities.ts';
-import { eventPage, home, openingGroup, percentages } from '../src/site/render.ts';
+import { aboutPage, eventPage, footer, home, openingGroup, percentages } from '../src/site/render.ts';
 import { hebrewDate, hebrewNumber, sunset } from '../src/site/today.js';
 
 const card = (over: Partial<Card> = {}): Card => ({
@@ -103,6 +103,13 @@ test('the article tabs show how many articles each side has', () => {
   const html = eventPage(event(), href);
   assert.match(html, /data-show="center" aria-pressed="false">מרכז <small>1</);
   assert.match(html, /data-show="right" aria-pressed="false" disabled>ימין <small>0</);
+});
+
+test('every page links to the About page, which shows the contact address', () => {
+  assert.ok(footer(href).includes('href="/about"'));
+  const html = aboutPage(href, 'desk@example.com');
+  assert.ok(html.includes('<a href="mailto:desk@example.com" dir="ltr">desk@example.com</a>'));
+  assert.ok(html.includes('href="/ratings"'));
 });
 
 test('Hebrew dates use letters and change at sunset', () => {
