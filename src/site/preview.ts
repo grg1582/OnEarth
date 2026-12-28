@@ -42,7 +42,7 @@ const filter = await readFile(here('articles.js'), 'utf8');
 
 const html = `<!DOCTYPE html>
 <html lang="he" dir="rtl"><head><meta charset="utf-8">
-<title>התמונה המלאה, תצוגה ראשונה</title>
+<title>תמונה מלאה, תצוגה ראשונה</title>
 <meta name="claude:search" content="Clickable preview of a Hebrew news comparison site, similar to Ground News. The reader enters a code, picks an event, and switches between short summaries of how five groups of Israeli outlets covered it, with the articles listed below. The home page has a large lead picture and a list with small pictures and coverage bars.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>

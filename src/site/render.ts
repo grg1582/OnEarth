@@ -1,4 +1,4 @@
-import { GROUP_NAMES, LINK_ONLY, SLOT_NAMES, SOURCES, type Group, type Slot, type Source } from '../sources.ts';
+import { BY_POPULARITY, GROUP_NAMES, LINK_ONLY, SLOT_NAMES, SOURCES, type Group, type Slot, type Source } from '../sources.ts';
 import type { Card, EventView, Picture } from './model.ts';
 
 /** Right to left on the screen, so that "right" is on the right. The order says nothing about importance. */
@@ -40,7 +40,11 @@ export function coveredGroups(event: EventView): Group[] {
   return ORDER.filter(g => (event.sides[g]?.cards.length ?? 0) > 0);
 }
 
-/** The articles by their place in the split. */
+function byPopularity(a: string, b: string): number {
+  return BY_POPULARITY.indexOf(a) - BY_POPULARITY.indexOf(b);
+}
+
+/** The articles by their place in the split: the most popular outlet first, and its newest article first. */
 function cardsBySlot(event: EventView): Record<Slot, Card[]> {
   const out = Object.fromEntries(SLOTS.map(s => [s, [] as Card[]])) as Record<Slot, Card[]>;
   for (const g of coveredGroups(event)) {
@@ -48,6 +52,9 @@ function cardsBySlot(event: EventView): Record<Slot, Card[]> {
       const outlet = OUTLETS.get(c.sourceId);
       out[outlet ? slotOf(outlet) : g].push(c);
     }
+  }
+  for (const s of SLOTS) {
+    out[s].sort((a, b) => byPopularity(a.sourceId, b.sourceId) || (b.publishedAt ?? '').localeCompare(a.publishedAt ?? ''));
   }
   return out;
 }
@@ -69,7 +76,7 @@ export function header(href: Href): string {
   return `<div class="today"><div class="wrap"><p><span data-hebrew-date></span> <span data-gregorian-date></span></p>
 <p><span data-city></span><b data-temperature></b></p></div></div>
 <header class="top"><div class="wrap">
-<a class="logo" href="${href('home')}"><i aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></i>התמונה המלאה</a>
+<a class="logo" href="${href('home')}"><i aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></i>תמונה מלאה</a>
 <a href="${href('ratings')}">איך אנחנו מסווגים</a>
 </div></header>`;
 }
@@ -211,10 +218,16 @@ ${c.intro ? `<p>${esc(c.intro)}</p>` : ''}
 }
 
 /** All the articles, newest first, with a tab for each side, a search field and a filter by outlet. */
-function articles(event: EventView): string {
+/**
+ * The full list takes one article from each side in turn, so that no side fills the top of it. It starts
+ * with the side whose summary is open. Showing one side leaves that side's own order.
+ */
+function articles(event: EventView, open: Group | undefined): string {
   const cards = cardsBySlot(event);
-  const all = SLOTS.flatMap(slot => cards[slot].map(c => ({ c, slot })))
-    .sort((a, b) => (b.c.publishedAt ?? '').localeCompare(a.c.publishedAt ?? ''));
+  const from = open ? SLOTS.indexOf(open) : 0;
+  const turns = [...SLOTS.slice(from), ...SLOTS.slice(0, from)];
+  const longest = Math.max(...SLOTS.map(s => cards[s].length));
+  const all = Array.from({ length: longest }, (_, i) => turns.flatMap(slot => cards[slot].slice(i, i + 1).map(c => ({ c, slot })))).flat();
   const tabs = SLOTS.map(s => {
     const n = cards[s].length;
     return `<button type="button" data-show="${s}" aria-pressed="false"${n ? '' : ' disabled'}>${SLOT_NAMES[s]} <small>${n}</small></button>`;
@@ -259,13 +272,13 @@ ${panels}
 <button type="submit">שליחה</button><p role="status"></p></form></details>
 </div>
 ${coverage(event)}
-${articles(event)}
+${articles(event, open)}
 </article></main>`;
 }
 
 /** The address comes from a setting, because this code is public. */
 export function aboutPage(href: Href, email: string): string {
-  return `<main class="wrap page"><h1>אודות התמונה המלאה</h1>
+  return `<main class="wrap page"><h1>אודות תמונה מלאה</h1>
 <p>אותו אירוע נראה אחרת באתרי חדשות שונים, ומי שקורא רק אתר אחד רואה חלק מהסיפור. כאן אפשר לראות במקום אחד איך כל צד בישראל סיקר את האירוע: מה הוא מספר, מה הוא מדגיש ועל מה הוא לא כתב.</p>
 <h2>למה האתר קיים</h2>
 <p>הרבה אתרי חדשות מתפרנסים מפרסומות, ולכן משתלם להם לכתוב כותרות שגורמות לנו ללחוץ. אנחנו חושבים שכותרות כאלה מקצינות את השיח. לכן הכותרות של האירועים כאן ענייניות, ואין באתר פרסומות.</p>
@@ -284,16 +297,18 @@ export function aboutPage(href: Href, email: string): string {
 }
 
 export function ratingsPage(): string {
-  const groups = SLOTS.map(slot => `<section><h3>${SLOT_NAMES[slot]}</h3><p>${[...SOURCES, ...LINK_ONLY].filter(s => slotOf(s) === slot).map(s => esc(s.name)).join(', ')}</p></section>`).join('\n');
+  const groups = SLOTS.map(slot => `<section><h3>${SLOT_NAMES[slot]}</h3><p>${[...SOURCES, ...LINK_ONLY].filter(s => slotOf(s) === slot).sort((a, b) => byPopularity(a.id, b.id)).map(s => esc(s.name)).join(', ')}</p></section>`).join('\n');
   return `<main class="wrap page"><h1>איך אנחנו מסווגים אתרים</h1>
 <p>כל אתר חדשות שייך לקבוצה אחת קבועה. הסיווג מתאר את קו המערכת של האתר או את הקהל שהוא פונה אליו. הוא לא ציון על איכות או על אמינות, והוא לא נקבע לפי כתבה בודדת.</p>
 <p>הסיווג הוא החלטה של העורכים ולא מדידה. מי שחושב שטעינו יכול לערער, ואם נשנה סיווג נכתוב כאן מה השתנה ולמה.</p>
 <div class="groups">${groups}</div>
+<p>בכל קבוצה האתרים והכתבות מסודרים מהאתר הנצפה ביותר בישראל לפחות נצפה, לפי הדירוג של <a href="https://www.similarweb.com/">Similarweb</a> מהחודשים ספטמבר עד נובמבר 2026. המיקום של i24NEWS הוא הערכה, כי אין לו שם דירוג לישראל.</p>
 <p>קבוצת מרכז-שמאל מופיעה בפילוח הסיקור וברשימת הכתבות. בסיכומים היא חלק מהמרכז.</p>
 <p>את ${LINK_ONLY.map(s => esc(s.name)).join(', ')} אי אפשר לקרוא באופן אוטומטי. מהם מופיעים רק כותרת וקישור, והם לא נכללים בסיכומים.</p>
 <h2>איך שומרים על איזון</h2>
-<ul><li>לכל קבוצה אותו מקום ואותו אורך סיכום.</li>
+<ul><li>לכל קבוצה אותו מקום בעמוד. סיכום קצר יותר אומר שמצאנו פחות מידע אצלה.</li>
 <li>הסיכום שנפתח ראשון מתחלף מאירוע לאירוע.</li>
+<li>ברשימה של כל הכתבות מופיעה כתבה אחת מכל קבוצה בכל פעם, כדי שאף צד לא ימלא את ראש הרשימה.</li>
 <li>הצבעים נועדו רק להבדיל בין הקבוצות, ואינם מייצגים מפלגות.</li>
 <li>האחוזים בפילוח הם לפי מספר הכתבות. אתר שפרסם כמה כתבות על אותו אירוע נספר כמה פעמים.</li>
 <li>כשקבוצה לא סיקרה אירוע, הכפתור שלה אפור. הכוונה היא רק לאתרים שברשימה הזאת.</li></ul></main>`;
@@ -301,7 +316,7 @@ export function ratingsPage(): string {
 
 export function loginPage(): string {
   return `<main class="login"><form data-login><i class="mark" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></i>
-<h1>התמונה המלאה</h1><p>איך כל צד בישראל מסקר את אותו אירוע. האתר פתוח כרגע למוזמנים בלבד.</p>
+<h1>תמונה מלאה</h1><p>איך כל צד בישראל מסקר את אותו אירוע. האתר פתוח כרגע למוזמנים בלבד.</p>
 <label for="code">קוד הכניסה שקיבלת</label><input id="code" name="code" autocomplete="off" required>
 <button type="submit">כניסה</button></form></main>`;
 }

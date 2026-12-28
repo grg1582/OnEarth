@@ -2,7 +2,7 @@
   "name": "tmuna-mlea",
   "version": "0.1.0",
   "private": true,
-  "description": "התמונה המלאה: איך כל צד בישראל מסקר את אותו אירוע",
+  "description": "תמונה מלאה: איך כל צד בישראל מסקר את אותו אירוע",
   "type": "module",
   "engines": {
     "node": ">=22.18"

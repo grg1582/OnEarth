@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import type { Card, EventView } from '../src/site/model.ts';
 import { nearestCity } from '../src/site/cities.ts';
 import { aboutPage, eventPage, footer, home, openingGroup, percentages } from '../src/site/render.ts';
+import { BY_POPULARITY, LINK_ONLY, SOURCES } from '../src/sources.ts';
 import { hebrewDate, hebrewNumber, sunset } from '../src/site/today.js';
 
 const card = (over: Partial<Card> = {}): Card => ({
@@ -88,7 +89,25 @@ test('an outlet that cannot be read is marked as a headline and a link', () => {
   const html = eventPage(event({ sides: { right: { points: [], cards: [linked] }, center: { points: [], cards: [card()] } } }), href);
   assert.ok(html.includes('<strong>ערוץ 14</strong>'));
   assert.equal(html.match(/כותרת וקישור בלבד/g)?.length, 1);
-  assert.ok(html.indexOf('כותרת מהחיפוש') > html.lastIndexOf('<h3>כותרת</h3>'), 'an article with no known time comes last');
+});
+
+test('each side starts with its most popular outlet, and the full list takes the sides in turn', () => {
+  const at = (hour: string) => `2026-12-28T${hour}:00:00.000Z`;
+  const html = eventPage(event({ sides: {
+    right: { points: [], cards: [
+      card({ sourceId: 'kipa', publishedAt: at('12') }), card({ sourceId: 'israelhayom', publishedAt: at('08') }),
+      card({ sourceId: 'israelhayom', title: 'חדשה', publishedAt: at('09') }), card({ sourceId: 'now14', publishedAt: undefined }),
+    ] },
+    center: { points: ['נקודה'], cards: [card({ sourceId: 'maariv', publishedAt: at('13') }), card({ sourceId: 'ynet' })] },
+  } }), href);
+  const order = [...html.matchAll(/<li data-group="([^"]+)" data-source="([^"]+)"/g)];
+  assert.deepEqual(order.filter(m => m[1] === 'right').map(m => m[2]), ['now14', 'israelhayom', 'israelhayom', 'kipa']);
+  assert.deepEqual(order.slice(0, 4).map(m => m[2]), ['ynet', 'now14', 'maariv', 'israelhayom']);
+  assert.ok(html.indexOf('<h3>חדשה</h3>') < html.lastIndexOf('data-source="israelhayom"'), 'newest first within an outlet');
+});
+
+test('every outlet has one place in the popularity order', () => {
+  assert.deepEqual([...BY_POPULARITY].sort(), [...SOURCES, ...LINK_ONLY].map(s => s.id).sort());
 });
 
 test('a picture is always shown with its author and licence', () => {

@@ -97,6 +97,17 @@ export const LINK_ONLY: Source[] = [
   { id: 'zman', name: 'זמן ישראל', group: 'left', lang: 'he', kind: 'rss', urls: ['https://www.zman.co.il/feed/'] },
 ];
 
+/**
+ * Outlets from the most to the least visited in Israel, by the country ranks that Similarweb shows for
+ * their sites (September to November 2026). i24NEWS has no rank for Israel, so its place is an estimate
+ * from its visits. Radio stations are low because only the site counts.
+ */
+export const BY_POPULARITY: string[] = [
+  'ynet', 'walla', 'maariv', 'now14', 'n12', 'kan', 'haaretz', 'israelhayom', 'globes', 'reshet13',
+  'calcalist', 'inn', 'kikar', 'srugim', 'themarker', 'kipa', 'i24', 'kore', 'jdn', 'zman', 'panet',
+  'kularab', 'hamechadesh', 'davar', 'arab48', 'hamakom', 'sonara', 'kolhai', 'ashams',
+];
+
 /** Outlets that are not shown yet. Haredim 10 is readable from some networks, but not from GitHub's. */
 export const WAITING: Source[] = [
   { id: 'haredim10', name: 'חרדים 10', group: 'haredi', lang: 'he', kind: 'rss', urls: ['https://www.ch10.co.il/feed/'] },
