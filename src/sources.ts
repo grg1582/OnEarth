@@ -102,6 +102,7 @@ export const LINK_ONLY: Source[] = [
   { id: 'reshet13', name: 'חדשות 13', group: 'left', slot: 'center-left', lang: 'he', kind: 'rss', urls: [] },
   { id: 'davar', name: 'דבר', group: 'left', lang: 'he', kind: 'rss', urls: ['https://www.davar1.co.il/feed/'] },
   { id: 'zman', name: 'זמן ישראל', group: 'left', slot: 'center-left', lang: 'he', kind: 'rss', urls: ['https://www.zman.co.il/feed/'] },
+  { id: 'the7eye', name: 'העין השביעית', group: 'left', lang: 'he', kind: 'rss', urls: [] },
 ];
 
 /**
@@ -112,7 +113,7 @@ export const LINK_ONLY: Source[] = [
 export const BY_POPULARITY: string[] = [
   'ynet', 'walla', 'maariv', 'now14', 'n12', 'kan', 'haaretz', 'israelhayom', 'globes', 'reshet13',
   'calcalist', 'inn', 'kikar', 'srugim', 'themarker', 'kipa', 'i24', 'kore', 'jdn', 'zman', 'panet',
-  'kularab', 'hamechadesh', 'davar', 'arab48', 'hamakom', 'sonara', 'kolhai', 'ashams',
+  'kularab', 'hamechadesh', 'davar', 'arab48', 'hamakom', 'the7eye', 'sonara', 'kolhai', 'ashams',
 ];
 
 /** Outlets that are not shown yet. Haredim 10 is readable from some networks, but not from GitHub's. */
@@ -128,5 +129,6 @@ export const LINK_HOSTS: Record<string, string[]> = {
   reshet13: ['13tv.co.il'],
   davar: ['davar1.co.il'],
   zman: ['zman.co.il'],
+  the7eye: ['the7eye.org.il'],
   n12: ['mako.co.il', 'n12.co.il'],
 };
