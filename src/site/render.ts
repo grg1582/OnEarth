@@ -381,15 +381,26 @@ function amounts(event: EventView): string {
     : `הכי הרבה ${names(leaders)} (${most}%), והכי מעט ${names(covered.filter(g => share[g] === least))} (${least}%).`}${missing.length ? ` לא נמצא סיקור ${names(missing)}.` : ''}`;
 }
 
+const COMPARE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14M12 5v14M19 5v14M3 9h4M10 15h4M17 8h4"/></svg>';
+
+/** What the reader finds in the comparison. */
+function teaser({ differences }: Comparison): string {
+  const n = differences.length;
+  return n ? `<small>${n === 1 ? 'הבדל אחד' : `${n} הבדלים`} בין הצדדים</small>` : '';
+}
+
 function comparison(event: EventView, { overview, shared, differences }: Comparison): string {
   const row = ({ sides, text }: View) =>
-    `<div><dt>${ORDER.filter(g => sides.includes(g)).map(g => `<span class="side c-${g}">${GROUP_NAMES[g]}</span>`).join(' ')}</dt><dd>${esc(text)}</dd></div>`;
+    `<div><dt>${ORDER.filter(g => sides.includes(g)).map(g => `<span class="c-${g}">${GROUP_NAMES[g]}</span>`).join(' ')}</dt><dd>${esc(text)}</dd></div>`;
   // The sides keep one order in every subject.
   const first = (v: View) => Math.min(...v.sides.map(g => ORDER.indexOf(g)));
   const inOrder = (views: View[]) => [...views].sort((a, b) => first(a) - first(b));
-  return `<ul>${overview.map(p => `<li>${esc(p)}</li>`).join('')}<li><strong>היקף הסיקור:</strong> ${amounts(event)}</li></ul>
-<div class="comparison">${shared ? `<dl class="shared">${row(shared)}</dl>` : ''}
-${differences.map(({ subject, views }, i) => `<details${i ? '' : ' open'}><summary><h3>${esc(subject)}</h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><dl>${inOrder(views).map(row).join('')}</dl></details>`).join('\n')}</div>`;
+  // The differences come first, because they are what the reader opened the comparison for.
+  return `<div class="comparison">${differences.length ? `<h2>במה הצדדים נבדלים</h2>
+${differences.map(({ subject, views }) => `<section><h3>${esc(subject)}</h3><dl>${inOrder(views).map(row).join('')}</dl></section>`).join('\n')}` : ''}
+${shared ? `<h2>מה משותף</h2><dl class="shared">${row(shared)}</dl>` : ''}
+<h2>מה בולט בסיקור</h2>
+<ul>${overview.map(p => `<li>${esc(p)}</li>`).join('')}<li><strong>היקף הסיקור:</strong> ${amounts(event)}</li></ul></div>`;
 }
 
 export function eventPage(event: EventView, href: Href): string {
@@ -400,7 +411,7 @@ export function eventPage(event: EventView, href: Href): string {
   const tabs = ORDER.map(g => event.sides[g]?.cards.length
     ? `<button type="button" role="tab" class="c-${g}" data-side="${g}" id="${id(g)}-tab" aria-controls="${id(g)}" aria-selected="${g === open}" tabindex="${g === open ? 0 : -1}">${GROUP_NAMES[g]}</button>`
     : `<button type="button" role="tab" aria-selected="false" aria-label="${GROUP_NAMES[g]}, אין סיקור" disabled>${GROUP_NAMES[g]}</button>`).join('')
-    + (event.comparison ? `<button type="button" role="tab" class="all" id="${event.slug}-all-tab" aria-controls="${event.slug}-all" aria-selected="false" tabindex="-1">השוואת הטיות</button>` : '');
+    + (event.comparison ? `<button type="button" role="tab" class="all" id="${event.slug}-all-tab" aria-controls="${event.slug}-all" aria-selected="false" tabindex="-1">${COMPARE}<span>השוואת הטיות</span>${teaser(event.comparison)}</button>` : '');
 
   const panels = covered.map(g => {
     const { points, cards } = event.sides[g]!;
