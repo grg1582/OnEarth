@@ -4,7 +4,7 @@
 
 ## Status
 
-Collecting headlines and grouping them into events works. Claude writes the summaries in a scheduled task, and a check compares them with the articles. The pages are designed (`src/site/`) and can be seen in a local preview. The entry code and hosting are not built yet.
+Collecting headlines and grouping them into events works. Claude writes the summaries in a scheduled task, and a check compares them with the articles. The site runs on a Cloudflare Worker behind an entry code. It is not online yet.
 
 ## Run it
 
@@ -19,11 +19,17 @@ npm run brief          # writes data/brief.md, what the editor reads before writ
 npm run save-edits     # adds data/draft.json, what the editor wrote, to data/edits.json and checks it
 npm run picture        # finds a free picture on Wikimedia Commons and adds it with its credit
 npm run build-view     # joins the events and the summaries into data/site.json
-npm run preview        # writes data/preview.html from data/site.json
+npm run preview        # writes data/preview.html, the whole site as one page
+npm run publish-site   # builds the pages and stores them in Cloudflare (`-- --local` for the local copy)
+npm run dev            # runs the site on this computer, after `publish-site -- --local`
+npm run deploy         # sends the Worker to Cloudflare, needed only when `src/worker/` changes
+npm run inbox          # prints readers' reports, and how many readers came on each day
 npm test && npm run typecheck
 ```
 
-`preview` needs `CONTACT_EMAIL`, the address shown on the About page. Put it in `.env`, which is not committed.
+`preview` and `publish-site` need `CONTACT_EMAIL`, the address shown on the About page. Put it in `.env`, which is not committed.
+
+The entry code is the Worker's secret `ENTRY_CODE` (`npx wrangler secret put ENTRY_CODE`). For `npm run dev`, put it in `.dev.vars`, which is not committed. Changing the code asks every reader to enter again.
 
 The first `cluster` run downloads a language model of about 280 MB into `.cache/`.
 
@@ -41,5 +47,10 @@ The first `cluster` run downloads a language model of about 280 MB into `.cache/
 - `src/edit.ts` holds what the editor writes about an event and the checks on it. Every point of a summary names the articles it comes from. A point with a number that they do not have, a quotation, copied wording or an outlet's name removes that side's summary.
 - `src/summary-check.ts` finds quotations and copied wording in a summary. Summaries are always in our own words.
 - `src/site/render.ts` makes the pages. Every side gets the same space, and the summary that opens first changes between events.
+
+- `src/site/build.ts` turns the events into files. `src/site/publish.ts` stores them in Workers KV, and `src/worker/` serves them. An event's page stays for 30 days after the event leaves the home page.
+- The Worker finds the reader's city from the connection and picks the temperature from a stored forecast. Neither is saved.
+- Returning readers are counted without an identifier. The browser keeps the days on which it opened the site, and once a day only their number is saved.
+- Workers KV allows 1,000 writes a day on the free plan. An update takes about 35, each reader one a day, and reports stop at 100. More than about 700 readers a day need the paid plan or another way to count.
 
 `data/` is not committed, because the headlines belong to the outlets.

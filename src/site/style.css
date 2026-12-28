@@ -173,6 +173,7 @@ form button { min-height: 48px; margin-top: 12px; padding: 0 28px; border: 0; ba
 .login h1 { font-size: 46px; margin-block: 24px 8px; }
 .login p { margin-bottom: 28px; }
 .login button { width: 100%; }
+.login .wrong { margin-block: 10px 0; font-weight: 600; }
 
 footer { margin-top: 48px; border-top: 1px solid var(--line); padding-block: 22px 40px; font-size: 15px; color: var(--soft); }
 footer p + p { margin-top: 8px; }

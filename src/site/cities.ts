@@ -20,7 +20,18 @@ export const CITIES: City[] = [
   { id: 'eilat', name: 'אילת', lat: 29.56, lon: 34.95 },
 ];
 
-export function nearestCity(lat: number, lon: number): City {
+/** In degrees, about 65 km. Farther away the reader is probably abroad. */
+const NEAR = 0.6;
+
+export function nearestCity(lat: number, lon: number): City | undefined {
   const far = (c: City) => (c.lat - lat) ** 2 + ((c.lon - lon) * Math.cos(lat * Math.PI / 180)) ** 2;
-  return CITIES.reduce((best, c) => (far(c) < far(best) ? c : best));
+  const best = CITIES.reduce((a, b) => (far(b) < far(a) ? b : a));
+  return far(best) < NEAR ** 2 ? best : undefined;
+}
+
+/** Degrees by UTC hour, such as "2026-12-28T15", for one city. */
+export type Forecast = Record<string, number>;
+
+export function temperatureAt(forecast: Forecast | undefined, now: Date): number | undefined {
+  return forecast?.[now.toISOString().slice(0, 13)];
 }

@@ -69,10 +69,14 @@ export function openingGroup(event: EventView): Group | undefined {
   return from[sum % from.length];
 }
 
-const SLOGAN = 'לקרוא, להשוות, להחליט לבד';
+export const SLOGAN = 'לקרוא, להשוות, להחליט לבד';
 
 /** A picture frame around one subject. It is black, so that it favours no side's colour. */
 const MARK = '<svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M1.3 7.5V1.3H7.5M16.5 1.3H22.7V7.5M22.7 16.5V22.7H16.5M7.5 22.7H1.3V16.5"/><circle cx="12" cy="12" r="5.2"/></svg>';
+
+/** The same mark as a browser tab's icon, where the page's styles do not apply. */
+export const MARK_ICON = MARK.replace('class="mark"', 'xmlns="http://www.w3.org/2000/svg"')
+  .replace('<path ', '<path fill="none" stroke="#111" stroke-width="2.6" ').replace('<circle ', '<circle fill="#111" ');
 
 export function header(href: Href): string {
   return `<div class="today"><div class="wrap"><p><span data-hebrew-date></span> <span data-gregorian-date></span></p>
@@ -95,15 +99,15 @@ function credit(p: Picture): string {
   return `תמונת ארכיון: <a href="${safeUrl(p.page)}">${esc(p.author)}, Wikimedia Commons</a>, ברישיון <a href="${safeUrl(p.licenseUrl)}">${esc(p.license)}</a>`;
 }
 
-function picture(p: Picture | undefined): string {
-  return p ? `<img src="${esc(p.src)}" alt="${esc(p.alt)}">` : '';
+function picture(p: Picture | undefined, first = false): string {
+  return p ? `<img src="${esc(p.src)}" alt="${esc(p.alt)}"${first ? '' : ' loading="lazy"'}>` : '';
 }
 
 export function home(events: EventView[], href: Href): string {
   const items = events.map((e, i) => {
     const { share, leaders } = shares(e);
     if (i === 0) {
-      return `<li class="lead"><a href="${href(e.slug)}">${picture(e.picture)}
+      return `<li class="lead"><a href="${href(e.slug)}">${picture(e.picture, true)}
 <div><h2>${esc(e.title)}</h2>${bar(share)}</div></a>
 ${e.picture ? `<details class="credit"><summary aria-label="פרטי התמונה">i</summary><p>${credit(e.picture)}</p></details>` : ''}</li>`;
     }
@@ -313,6 +317,10 @@ export function aboutPage(href: Href, email: string): string {
 <h2>השימוש בבינה מלאכותית</h2>
 <p>את כותרות האירועים ואת הסיכומים כותבת בינה מלאכותית, על סמך הכותרות והתקצירים שהאתרים מפרסמים. לפני הפרסום כל סיכום עובר בדיקה אוטומטית מול המקורות שלו, וסיכום שלא תואם להם, או שמעתיק מהם משפטים, אינו מתפרסם. הבדיקה מקטינה את הסיכון לטעות אבל לא מבטלת אותו, ולכן בכל עמוד אירוע אפשר לדווח על טעות.</p>
 
+<h2>פרטיות</h2>
+<p>אנחנו לא מבקשים שם או כתובת מייל, ולא שומרים מי קרא מה. הדפדפן זוכר שהוקלד קוד כניסה, ובאילו ימים בחודש האחרון האתר נפתח בו. כך אפשר לספור כמה אנשים חוזרים לאתר בלי לדעת מי הם.</p>
+<p>העיר שבראש העמוד היא הערכה לפי החיבור לאינטרנט. היא משמשת רק להצגת התאריך העברי ומזג האוויר, ולא נשמרת. מדיווח על טעות נשמרים הטקסט, העמוד והשעה בלבד.</p>
+
 <h2>יצירת קשר</h2>
 <p>אנחנו קוראים כל פנייה. כדי שנוכל לטפל בה מהר, כדאי לכתוב:</p>
 <ul><li><strong>טעות באתר:</strong> קישור לעמוד האירוע, מה לא נכון בו, ואם אפשר גם מקור שמראה זאת.</li>
@@ -340,10 +348,18 @@ export function ratingsPage(): string {
 <li>כשקבוצה לא סיקרה אירוע, הכפתור שלה אפור. הכוונה היא רק לאתרים שברשימה הזאת.</li></ul></main>`;
 }
 
+export function missingPage(href: Href): string {
+  return `<main class="wrap page"><h1>העמוד לא נמצא</h1>
+<p>ייתכן שהקישור שגוי, או שהאירוע ישן וכבר הוסר. עמודי האירועים נשמרים כחודש.</p>
+<p><a href="${href('home')}">לאירועים של היום</a></p></main>`;
+}
+
+/** The Worker shows this page at every address until the code is entered, and shows the error after a wrong one. */
 export function loginPage(): string {
-  return `<main class="login"><form data-login>${MARK}
+  return `<main class="login"><form method="post" data-login>${MARK}
 <h1>תמונה מלאה</h1><p class="slogan">${SLOGAN}</p>
 <p>איך כל צד בישראל מסקר את אותו אירוע. האתר פתוח כרגע למוזמנים בלבד.</p>
-<label for="code">קוד הכניסה שקיבלת</label><input id="code" name="code" autocomplete="off" required>
+<label for="code">קוד הכניסה שקיבלת</label><input id="code" name="code" autocomplete="off" autocapitalize="off" required>
+<p class="wrong" role="alert" hidden>הקוד לא נכון. כדאי לבדוק אותו ולנסות שוב.</p>
 <button type="submit">כניסה</button></form></main>`;
 }

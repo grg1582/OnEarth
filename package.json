@@ -15,6 +15,10 @@
     "picture": "node src/picture.ts",
     "build-view": "node src/build-view.ts",
     "preview": "node --env-file-if-exists=.env src/site/preview.ts",
+    "publish-site": "node --env-file-if-exists=.env src/site/publish.ts",
+    "inbox": "node src/inbox.ts",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
     "check-sources": "node src/check-sources.ts",
     "test": "node --test test/*.test.ts",
     "typecheck": "tsc --noEmit"
@@ -26,6 +30,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
-    "typescript": "^7.1.2"
+    "typescript": "^7.1.2",
+    "wrangler": "^4.177.0"
   }
 }

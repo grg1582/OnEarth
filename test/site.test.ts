@@ -145,6 +145,7 @@ test('Hebrew dates use letters and change at sunset', () => {
 });
 
 test('a reader is matched to the nearest city', () => {
-  assert.equal(nearestCity(32.7, 35.29).name, 'נצרת');
-  assert.equal(nearestCity(31.78, 35.2).name, 'ירושלים');
+  assert.equal(nearestCity(32.7, 35.29)?.name, 'נצרת');
+  assert.equal(nearestCity(31.78, 35.2)?.name, 'ירושלים');
+  assert.equal(nearestCity(51.5, -0.1), undefined);
 });

@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tmuna-mlea",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // Every address is saved by default. This site does not keep who read what.
+  "observability": { "enabled": false },
+  "kv_namespaces": [{ "binding": "SITE" }],
+  // Tries of the entry code, and reports, from one connection.
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } }]
+}
