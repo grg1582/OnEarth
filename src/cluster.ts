@@ -102,9 +102,11 @@ const HALF_LIFE_HOURS = 4;
 const FRONT_POINTS = 2;
 /** What an event gets from one side when all the outlets of that side have a report from this minute. */
 const COVERAGE_POINTS = 1;
+/** The part of these points that each side gives. The Haredi side speaks to a smaller public. */
+const SIDE_WEIGHT: Record<Group, number> = { right: 1, center: 1, left: 1, haredi: 0.5, arab: 1 };
 /** The outlets of each side, and those whose home pages are read. */
-const SIDES = [...new Set(SOURCES.map((s) => s.group))].map((group) => SOURCES.filter((s) => s.group === group).map((s) => s.id));
-const FRONT_SIDES = SIDES.map((ids) => ids.filter((id) => FRONT_PAGES.some((p) => p.sourceId === id))).filter((ids) => ids.length);
+const SIDES = (Object.keys(SIDE_WEIGHT) as Group[]).map((group) => ({ weight: SIDE_WEIGHT[group], ids: SOURCES.filter((s) => s.group === group).map((s) => s.id) }));
+const FRONT_SIDES = SIDES.map(({ weight, ids }) => ({ weight, ids: ids.filter((id) => FRONT_PAGES.some((p) => p.sourceId === id)) })).filter((s) => s.ids.length);
 /** After this time an event stands half as high, however many reports still come in about it. */
 const EVENT_HALF_LIFE_HOURS = 8;
 /** An event is as old as the first report of this outlet, counted in the order in which they came. */
@@ -140,7 +142,7 @@ export function placeStories(
 /**
  * How high an event stands on the site. The main story of a home page counts as 1, the second as 1/2, the third as 1/3, and
  * so on. The part of a side's outlets that reported on the event gives a little more. Both are averages within a side, so
- * that every side weighs the same, however many outlets it has. An outlet's part fades with the age of its last report, and
+ * that a side does not weigh more because it has more outlets. An outlet's part fades with the age of its last report, and
  * the whole with the age of the event, so that a story from the morning does not lead the site all day because of its
  * follow-ups.
  */
@@ -158,8 +160,8 @@ export function score(event: Pick<Event, 'articles' | 'front'>, now: Date): numb
   const fresh = (sourceId: string) => left(latest.get(sourceId) ?? newest, HALF_LIFE_HOURS);
   const place = (sourceId: string) => (event.front[sourceId] ? fresh(sourceId) / event.front[sourceId] : 0);
   const reported = (sourceId: string) => (latest.has(sourceId) ? fresh(sourceId) : 0);
-  const perSide = (sides: string[][], value: (sourceId: string) => number) =>
-    sides.reduce((sum, ids) => sum + ids.reduce((n, id) => n + value(id), 0) / ids.length, 0);
+  const perSide = (sides: typeof SIDES, value: (sourceId: string) => number) =>
+    sides.reduce((sum, { weight, ids }) => sum + (weight * ids.reduce((n, id) => n + value(id), 0)) / ids.length, 0);
   const points = perSide(FRONT_SIDES, place) * FRONT_POINTS + perSide(SIDES, reported) * COVERAGE_POINTS;
   const start = [...first.values()].sort((a, b) => a - b).slice(0, OUTLETS_TO_START).at(-1)!;
   return points * left(start, EVENT_HALF_LIFE_HOURS);
