@@ -21,8 +21,6 @@ interface Saved { value: string | Buffer; metadata?: unknown }
 function setUp() {
   const saved = new Map<string, Saved>();
   for (const f of [...site.files, ...site.pages]) saved.set(`file:${f.path}`, { value: f.body, metadata: { type: f.type, title: f.title } });
-  const hour = new Date().toISOString().slice(0, 13);
-  saved.set('weather', { value: JSON.stringify({ haifa: { [hour]: 17 } }) });
   let tries = 0;
   const db = new DatabaseSync(':memory:');
   const counter = new Counter({ storage: { sql: { exec: (query, ...values) => {
@@ -39,15 +37,13 @@ function setUp() {
         const found = saved.get(key);
         return { value: found ? new Response(new Uint8Array(Buffer.from(found.value))).body : null, metadata: found?.metadata ?? null };
       },
-      get: async key => JSON.parse(String(saved.get(key)?.value ?? 'null')),
       put: async (key, value) => { saved.set(key, { value }); },
       list: async ({ prefix, limit }) => ({ keys: [...saved.keys()].filter(k => k.startsWith(prefix)).slice(0, limit) }),
     },
   };
   const waiting: Promise<unknown>[] = [];
-  const ask = async (path: string, init: RequestInit = {}, cf?: object) => {
-    const request = Object.assign(new Request(`https://site.example${path}`, init), { cf });
-    const response = await worker.fetch(request, env, { waitUntil: p => { waiting.push(p); } });
+  const ask = async (path: string, init: RequestInit = {}) => {
+    const response = await worker.fetch(new Request(`https://site.example${path}`, init), env, { waitUntil: p => { waiting.push(p); } });
     await Promise.all(waiting);
     return response;
   };
@@ -129,15 +125,6 @@ test('every link and file on the pages is stored', async () => {
   const missing = await ask('/e/nothing', { headers });
   assert.equal(missing.status, 404);
   assert.ok((await missing.text()).includes('העמוד לא נמצא'));
-});
-
-test('the page gets the nearest city and its temperature, and nothing for a reader abroad', async () => {
-  const { ask, entered } = setUp();
-  const headers = await entered();
-  const here = async (cf?: object) => /data-here="([^"]*)"/.exec(await (await ask('/', { headers }, cf)).text())![1];
-  assert.match((await here({ latitude: '32.8', longitude: '35.0' }))!, /חיפה.*&quot;temperature&quot;:17/);
-  assert.equal(await here({ latitude: '51.5', longitude: '-0.1' }), '');
-  assert.equal(await here(), '');
 });
 
 test('a browser is counted once a day, and events each time they are opened', async () => {

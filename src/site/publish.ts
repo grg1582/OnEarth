@@ -5,7 +5,6 @@ import { readJson, SITE_FILE, writeJson } from '../store.ts';
 import { buildSite, type SiteFile } from './build.ts';
 import { iconStyles } from './icons.ts';
 import type { EventView } from './model.ts';
-import { forecasts } from './weather.ts';
 
 const where = process.argv.includes('--local') ? '--local' : '--remote';
 const email = process.env.CONTACT_EMAIL;
@@ -28,5 +27,5 @@ async function store(name: string, entries: unknown[]): Promise<void> {
 const { files, pages } = await buildSite(events, { email, iconCss: await iconStyles() });
 // The files go first, so that no page asks for one that is not there yet.
 await store('files', files.map(entry));
-await store('pages', [{ key: 'weather', value: JSON.stringify(await forecasts()) }, ...pages.map(entry)]);
+await store('pages', pages.map(entry));
 console.log(`Stored ${pages.length} pages and ${files.length} files`);

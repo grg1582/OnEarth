@@ -83,8 +83,7 @@ export const MARK_ICON = MARK.replace('class="mark"', 'xmlns="http://www.w3.org/
 const THEME_BUTTON = `<button class="theme" type="button" aria-label="מצב כהה" title="מצב כהה או בהיר"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="moon" d="M20 14.2A8.2 8.2 0 0 1 9.8 4 8.2 8.2 0 1 0 20 14.2Z"/><g class="sun"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2M12 19.4v2M2.6 12h2M19.4 12h2M5.4 5.4l1.4 1.4M17.2 17.2l1.4 1.4M5.4 18.6l1.4-1.4M17.2 6.8l1.4-1.4"/></g></svg></button>`;
 
 export function header(href: Href): string {
-  return `<div class="today"><div class="wrap"><p><span data-hebrew-date></span> <span data-gregorian-date></span></p>
-<p><span data-city></span><b data-temperature></b></p>${THEME_BUTTON}</div></div>
+  return `<div class="today"><div class="wrap"><p><span data-hebrew-date></span> <span data-gregorian-date></span></p>${THEME_BUTTON}</div></div>
 <header class="top"><div class="wrap">
 <a class="logo" href="${href('home')}">${MARK}<span>תמונה מלאה<small>${SLOGAN}</small></span></a>
 <a href="${href('ratings')}">איך האתרים מסווגים</a>
@@ -93,7 +92,7 @@ export function header(href: Href): string {
 
 export function footer(href: Href): string {
   return `<footer><p class="wrap"><a href="${href('about')}">אודות ויצירת קשר</a> <a href="${href('ratings')}">איך האתרים מסווגים</a>
-<span>סיכומים: בינה מלאכותית</span> <span>מזג אוויר: <a href="https://www.met.no/en">MET Norway</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></span></p></footer>`;
+<span>סיכומים: בינה מלאכותית</span></p></footer>`;
 }
 
 // Drawn and not written, because a letter sits at a different height in each phone's font.
@@ -405,7 +404,7 @@ export function aboutPage(href: Href, email: string): string {
 
 <h2>פרטיות</h2>
 <p>האתר לא מבקש שם או כתובת מייל, ולא שומר מי קרא מה. הדפדפן זוכר שהוקלד קוד כניסה, אם נבחר מצב כהה או בהיר, ובאילו ימים בחודש האחרון האתר נפתח בו. כך אפשר לספור כמה אנשים חוזרים לאתר בלי לדעת מי הם. האתר סופר גם כמה פעמים נפתח כל אירוע, בלי לשמור מי פתח אותו.</p>
-<p>העיר שבראש העמוד היא הערכה לפי החיבור לאינטרנט. היא משמשת רק להצגת התאריך העברי ומזג האוויר, ולא נשמרת. מדיווח על טעות נשמרים הטקסט, העמוד והשעה בלבד.</p>
+<p>מדיווח על טעות נשמרים הטקסט, העמוד והשעה בלבד.</p>
 
 <h2>יצירת קשר</h2>
 <p>כל פנייה נקראת. כדי שאפשר יהיה לטפל בה מהר, כדאי לכתוב:</p>

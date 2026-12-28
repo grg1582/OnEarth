@@ -51,7 +51,6 @@ The first `cluster` run downloads a language model of about 280 MB into `.cache/
 - `src/site/render.ts` makes the pages. Every side gets the same space, and every event opens with the center's summary.
 
 - `src/site/build.ts` turns the events into files. `src/site/publish.ts` stores them in Workers KV, and `src/worker/` serves them. An event's page stays for 30 days after the event leaves the home page.
-- The Worker finds the reader's city from the connection and picks the temperature from a stored forecast. Neither is saved.
 - `/stats` shows the counts, behind its own code (the secret `STATS_CODE`). `src/worker/counter.ts` keeps them in a Durable Object: readers in each day and month, and how often each event was opened. The browser keeps the days on which it opened the site, and only their number is used, so nothing identifies a reader. A reader is regular after 8 days in one month. A browser with the code of `/stats` is not counted.
 - Workers KV allows 1,000 writes a day on the free plan. An update takes about 40, and reports stop at 100 a day. The counts do not use it.
 

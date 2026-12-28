@@ -1,5 +1,4 @@
 // The site itself: asks for the entry code, serves the stored pages, keeps reports, and counts readers.
-import { nearestCity, temperatureAt, type Forecast } from '../site/cities.ts';
 import type { Count, Summary } from './counter.ts';
 import { sign, verify } from './entry.ts';
 import { statsBody } from './stats.ts';
@@ -9,7 +8,6 @@ export { Counter } from './counter.ts';
 /** The parts of Workers KV that are used here. */
 export interface Store {
   getWithMetadata(key: string, type: 'stream'): Promise<{ value: ReadableStream | null; metadata: unknown }>;
-  get(key: string, type: 'json'): Promise<unknown>;
   put(key: string, value: string): Promise<void>;
   list(options: { prefix: string; limit: number }): Promise<{ keys: unknown[] }>;
 }
@@ -61,20 +59,6 @@ async function stored(env: Env, path: string, status: number, edit?: (html: stri
   const headers = { 'Content-Type': meta.type };
   if (!edit) return new Response(value, { status, headers: { ...headers, 'Cache-Control': 'private, max-age=31536000, immutable' } });
   return new Response(edit(await new Response(value).text(), meta), { status, headers: { ...headers, 'Cache-Control': 'private, no-cache' } });
-}
-
-let weather: { at: number; forecasts: Record<string, Forecast> } | undefined;
-
-/** The reader's city and temperature, as the value of the page's `data-here`. It is not saved. */
-async function whereabouts(request: Request, env: Env, now: Date): Promise<string> {
-  const cf = (request as { cf?: { latitude?: string; longitude?: string } }).cf;
-  const city = cf?.latitude && cf.longitude ? nearestCity(Number(cf.latitude), Number(cf.longitude)) : undefined;
-  if (!city) return '';
-  if (!weather || now.getTime() - weather.at > 600_000) {
-    weather = { at: now.getTime(), forecasts: (await env.SITE.get('weather', 'json') ?? {}) as Record<string, Forecast> };
-  }
-  const here = { city: city.name, lat: city.lat, lon: city.lon, temperature: temperatureAt(weather.forecasts[city.id], now) };
-  return JSON.stringify(here).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 }
 
 const counter = (env: Env) => env.COUNTER.get(env.COUNTER.idFromName('site'));
@@ -162,14 +146,13 @@ async function respond(request: Request, env: Env, context: Context): Promise<Re
   }
   if (pathname.startsWith('/p/')) return await stored(env, pathname, 200) ?? text('Not found', 404);
   if (pathname === '/login' || pathname === '/stats-login') return redirect(request, '/');
-  const here = await whereabouts(request, env, now);
   let event: Count['event'];
-  const fill = (html: string, { title }: Meta) => {
+  const noteEvent = (html: string, { title }: Meta) => {
     if (title) event = { slug: pathname.slice('/e/'.length), title };
-    return html.replace('data-here=""', () => `data-here="${here}"`);
+    return html;
   };
-  const page = await stored(env, pathname, 200, fill);
-  if (!page) return await stored(env, '/404', 404, fill) ?? text('Not found', 404);
+  const page = await stored(env, pathname, 200, noteEvent);
+  if (!page) return await stored(env, '/404', 404, noteEvent) ?? text('Not found', 404);
   // The owner's own visits would hide the readers'.
   const days = isOwner ? undefined : visit(request, env, context, now, event);
   if (days) page.headers.append('Set-Cookie', days);

@@ -1,4 +1,4 @@
-// The line above the header: Hebrew date, then Gregorian date, then the reader's city and temperature.
+// The line above the header: the Hebrew date, then the Gregorian date.
 // Runs in the browser, because the pages themselves are stored files.
 
 const ONES = ['', 'א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז', 'ח', 'ט'];

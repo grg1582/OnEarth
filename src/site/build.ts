@@ -46,7 +46,6 @@ export async function buildSite(events: EventView[], options: { email: string; i
     return { ...e, picture: { ...e.picture, src: add('p', `${e.slug}.${type.slice(6)}`, type, Buffer.from(data, 'base64')) } };
   });
 
-  // The Worker fills `data-here` with the reader's city and temperature.
   const page = (path: string, title: string, body: string, days?: number): SiteFile => ({
     path, days, type: 'text/html; charset=utf-8', body: `<!DOCTYPE html>
 <html lang="he" dir="rtl"><head><meta charset="utf-8">
@@ -60,7 +59,7 @@ export async function buildSite(events: EventView[], options: { email: string; i
 <link rel="stylesheet" href="${style}">
 <script src="${theme}"></script>
 <script type="module" src="${code}"></script>
-</head><body data-here="">
+</head><body>
 ${body}
 </body></html>
 ` });

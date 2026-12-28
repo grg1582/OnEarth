@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Card, EventView } from '../src/site/model.ts';
-import { nearestCity } from '../src/site/cities.ts';
 import { stylesheet } from '../src/site/assets.ts';
 import { aboutPage, eventPage, footer, home, openingGroup, percentages, placeInTime, ratingsPage, timeline } from '../src/site/render.ts';
 import { BY_POPULARITY, LINK_ONLY, SOURCES } from '../src/sources.ts';
@@ -143,12 +142,6 @@ test('Hebrew dates use letters and change at sunset', () => {
   assert.equal(hebrewDate(new Date('2026-12-28T10:00:00Z'), 31.77, 35.21), 'י"ח בטבת תשפ"ז');
   assert.equal(hebrewDate(new Date('2026-12-28T16:00:00Z'), 31.77, 35.21), 'י"ט בטבת תשפ"ז');
   assert.equal(hebrewDate(new Date('2026-12-28T23:00:00Z'), 31.77, 35.21), 'י"ט בטבת תשפ"ז');
-});
-
-test('a reader is matched to the nearest city', () => {
-  assert.equal(nearestCity(32.7, 35.29)?.name, 'נצרת');
-  assert.equal(nearestCity(31.78, 35.2)?.name, 'ירושלים');
-  assert.equal(nearestCity(51.5, -0.1), undefined);
 });
 
 test('the dark colours are the same by choice and by device', async () => {
