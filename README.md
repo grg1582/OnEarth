@@ -23,13 +23,13 @@ npm run preview        # writes data/preview.html, the whole site as one page
 npm run publish-site   # builds the pages and stores them in Cloudflare (`-- --local` for the local copy)
 npm run dev            # runs the site on this computer, after `publish-site -- --local`
 npm run deploy         # sends the Worker to Cloudflare, needed only when `src/worker/` changes
-npm run inbox          # prints readers' reports, and how many readers came on each day
+npm run inbox          # prints readers' reports of mistakes
 npm test && npm run typecheck
 ```
 
 `preview` and `publish-site` need `CONTACT_EMAIL`, the address shown on the About page. Put it in `.env`, which is not committed. The commands that use Cloudflare also read `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` from there.
 
-The entry code is the Worker's secret `ENTRY_CODE` (`npx wrangler secret put ENTRY_CODE`). For `npm run dev`, put it in `.dev.vars`, which is not committed. Changing the code asks every reader to enter again.
+The entry code is the Worker's secret `ENTRY_CODE` (`npx wrangler secret put ENTRY_CODE`). For `npm run dev`, put it in `.dev.vars`, which is not committed. Changing the code asks every reader to enter again. `STATS_CODE` works the same way.
 
 The first `cluster` run downloads a language model of about 280 MB into `.cache/`.
 
@@ -50,7 +50,7 @@ The first `cluster` run downloads a language model of about 280 MB into `.cache/
 
 - `src/site/build.ts` turns the events into files. `src/site/publish.ts` stores them in Workers KV, and `src/worker/` serves them. An event's page stays for 30 days after the event leaves the home page.
 - The Worker finds the reader's city from the connection and picks the temperature from a stored forecast. Neither is saved.
-- Returning readers are counted without an identifier. The browser keeps the days on which it opened the site, and once a day only their number is saved.
-- Workers KV allows 1,000 writes a day on the free plan. An update takes about 35, each reader one a day, and reports stop at 100. More than about 700 readers a day need the paid plan or another way to count.
+- `/stats` shows the counts, behind its own code (the secret `STATS_CODE`). `src/worker/counter.ts` keeps them in a Durable Object: readers in each day and month, and how often each event was opened. The browser keeps the days on which it opened the site, and only their number is used, so nothing identifies a reader. A reader is regular after 8 days in one month. A browser with the code of `/stats` is not counted.
+- Workers KV allows 1,000 writes a day on the free plan. An update takes about 40, and reports stop at 100 a day. The counts do not use it.
 
 `data/` is not committed, because the headlines belong to the outlets.

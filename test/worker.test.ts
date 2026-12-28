@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { buildSite } from '../src/site/build.ts';
 import type { EventView } from '../src/site/model.ts';
+import { Counter } from '../src/worker/counter.ts';
 import worker, { type Env } from '../src/worker/index.ts';
+import { statsBody } from '../src/worker/stats.ts';
 
 const events: EventView[] = [{
   slug: 'budget', title: 'אושר התקציב', topic: 'כלכלה', updatedAt: '2026-12-28T10:00:00.000Z',
@@ -11,16 +14,25 @@ const events: EventView[] = [{
 }];
 const site = await buildSite(events, { email: 'editor@example.com', iconCss: '' });
 
+const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date());
+
 interface Saved { value: string | Buffer; metadata?: unknown }
 
 function setUp() {
   const saved = new Map<string, Saved>();
-  for (const f of [...site.files, ...site.pages]) saved.set(`file:${f.path}`, { value: f.body, metadata: { type: f.type } });
+  for (const f of [...site.files, ...site.pages]) saved.set(`file:${f.path}`, { value: f.body, metadata: { type: f.type, title: f.title } });
   const hour = new Date().toISOString().slice(0, 13);
   saved.set('weather', { value: JSON.stringify({ haifa: { [hour]: 17 } }) });
   let tries = 0;
+  const db = new DatabaseSync(':memory:');
+  const counter = new Counter({ storage: { sql: { exec: (query, ...values) => {
+    const rows = db.prepare(query).all(...values);
+    return { toArray: () => rows as Record<string, string | number | null>[] };
+  } } } });
   const env: Env = {
     ENTRY_CODE: 'Example Code 1',
+    STATS_CODE: 'counts 2',
+    COUNTER: { idFromName: name => name, get: () => ({ fetch: (url, init) => counter.fetch(new Request(url, init)) }) },
     LIMIT: { limit: async () => ({ success: ++tries <= 20 }) },
     SITE: {
       getWithMetadata: async key => {
@@ -28,7 +40,7 @@ function setUp() {
         return { value: found ? new Response(new Uint8Array(Buffer.from(found.value))).body : null, metadata: found?.metadata ?? null };
       },
       get: async key => JSON.parse(String(saved.get(key)?.value ?? 'null')),
-      put: async (key, value, options) => { saved.set(key, { value, metadata: options?.metadata }); },
+      put: async (key, value) => { saved.set(key, { value }); },
       list: async ({ prefix, limit }) => ({ keys: [...saved.keys()].filter(k => k.startsWith(prefix)).slice(0, limit) }),
     },
   };
@@ -41,7 +53,8 @@ function setUp() {
   };
   const enter = (code: string, path = '/') => ask(path, { method: 'POST', body: new URLSearchParams({ code }) });
   const entered = async () => ({ Cookie: (await enter('Example Code 1')).headers.getSetCookie()[0]!.split(';')[0]! });
-  return { env, saved, ask, enter, entered };
+  const summary = async (day = today()) => (await counter.fetch(new Request(`https://counter/?day=${day}`))).json();
+  return { env, saved, ask, enter, entered, summary };
 }
 
 test('without the code every address shows only the entry page', async () => {
@@ -127,18 +140,64 @@ test('the page gets the nearest city and its temperature, and nothing for a read
   assert.equal(await here(), '');
 });
 
-test('a browser is counted once a day, by its number of days, with nothing that identifies it', async () => {
-  const { ask, entered, saved } = setUp();
+test('a browser is counted once a day, and events each time they are opened', async () => {
+  const { ask, entered, summary } = setUp();
   const { Cookie } = await entered();
-  const visits = () => [...saved].filter(([k]) => k.startsWith('visit:'));
-  const today = Date.parse(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date())) / 864e5;
-  const res = await ask('/', { headers: { Cookie: `${Cookie}; days=${today - 40}.${today - 3}.${today - 1}.x` } });
+  const now = Date.parse(today()) / 864e5;
+  const res = await ask('/e/budget', { headers: { Cookie: `${Cookie}; days=${now - 90}.x` } });
   const days = res.headers.getSetCookie()[0]!.split(';')[0]!;
-  assert.equal(days, `days=${today - 3}.${today - 1}.${today}`);
-  assert.deepEqual(visits().map(([, v]) => [v.value, v.metadata]), [['', { days: 3 }]]);
-  const again = await ask('/about', { headers: { Cookie: `${Cookie}; ${days}` } });
-  assert.equal(again.headers.getSetCookie().length, 0);
-  assert.equal(visits().length, 1);
+  assert.equal(days, `days=${now}`);
+  for (const path of ['/e/budget', '/', '/e/nothing']) {
+    assert.equal((await ask(path, { headers: { Cookie: `${Cookie}; ${days}` } })).headers.getSetCookie().length, 0);
+  }
+  assert.deepEqual(await summary(), {
+    days: [{ day: today(), readers: 1 }],
+    months: [{ month: today().slice(0, 7), readers: 1, regular: 0 }],
+    events: [{ slug: 'budget', title: 'אושר התקציב', opens: 2 }],
+  });
+});
+
+test('a reader is new once a month and regular from the eighth day of it', async () => {
+  const { env, summary } = setUp();
+  const counter = env.COUNTER.get('site');
+  const add = (body: object) => counter.fetch('https://counter/', { method: 'POST', body: JSON.stringify(body) });
+  for (let i = 1; i <= 10; i++) await add({ day: `2027-01-${String(i).padStart(2, '0')}`, monthDays: i });
+  await add({ day: '2027-01-10', monthDays: 1 });
+  await add({ day: '2027-02-01', monthDays: 1 });
+  const { months, days } = await summary('2027-02-05') as { months: unknown[]; days: { day: string }[] };
+  assert.deepEqual(months, [{ month: '2027-02', readers: 1, regular: 0 }, { month: '2027-01', readers: 2, regular: 1 }]);
+  assert.equal(days[0]!.day, '2027-01-07');
+});
+
+test('the counts open only with their own code, and the owner is not counted', async () => {
+  const { ask, enter, entered, summary } = setUp();
+  const reader = await entered();
+  for (const headers of [{}, reader]) {
+    const res = await ask('/stats', { headers });
+    assert.equal(res.status, 401);
+    assert.ok((await res.text()).includes('קוד הנתונים'));
+  }
+  assert.equal((await enter('Example Code 1', '/stats')).status, 401);
+  const res = await enter('counts 2', '/stats');
+  assert.equal(res.headers.get('Location'), '/stats');
+  const owner = res.headers.getSetCookie()[0]!.split(';')[0]!;
+  assert.equal((await ask('/', { headers: { Cookie: owner } })).status, 401);
+  const both = { Cookie: `${reader.Cookie}; ${owner}` };
+  assert.equal((await ask('/e/budget', { headers: both })).headers.getSetCookie().length, 0);
+  assert.deepEqual(await summary(), { days: [], months: [], events: [] });
+  const page = await (await ask('/stats', { headers: both })).text();
+  assert.ok(page.includes('קוראים היום') && !page.includes('<!--stats-->'));
+});
+
+test('the counts page shows every day of the last month, and event titles as text', () => {
+  const html = statsBody({
+    days: [{ day: '2027-01-09', readers: 4 }, { day: '2027-01-10', readers: 2 }],
+    months: [{ month: '2027-01', readers: 5, regular: 1 }],
+    events: [{ slug: 'a', title: '<b>x', opens: 1 }],
+  }, '2027-01-10');
+  assert.equal(html.match(/<li tabindex/g)?.length, 30);
+  assert.match(html, /height:100%.*height:50%/s);
+  assert.ok(html.includes('פתיחה אחת') && !html.includes('<b>x'));
 });
 
 test('a report is saved with its text and page, and a bad or a hundred-and-first one is not', async () => {

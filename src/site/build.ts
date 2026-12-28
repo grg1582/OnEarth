@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { fontFaces, script, stylesheet } from './assets.ts';
 import type { EventView } from './model.ts';
-import { aboutPage, esc, eventPage, footer, header, home, loginPage, MARK_ICON, missingPage, ratingsPage, SLOGAN, type Href } from './render.ts';
+import { aboutPage, esc, eventPage, footer, header, home, loginPage, MARK_ICON, missingPage, ratingsPage, SLOGAN, statsLoginPage, statsPage, type Href } from './render.ts';
 
 /** One stored file, as the Worker serves it. */
 export interface SiteFile {
@@ -9,6 +9,8 @@ export interface SiteFile {
   path: string;
   type: string;
   body: string | Buffer;
+  /** An event's title, for counting how often its page is opened. */
+  title?: string;
   /** Days until it is deleted, counted from the last time it was published. */
   days?: number;
 }
@@ -65,11 +67,13 @@ ${body}
   return {
     files: [...files.values()],
     pages: [
-      ...shown.map(e => full(siteHref(e.slug), `${e.title} | ${name}`, eventPage(e, siteHref), EVENT_DAYS)),
+      ...shown.map(e => ({ ...full(siteHref(e.slug), `${e.title} | ${name}`, eventPage(e, siteHref), EVENT_DAYS), title: e.title })),
       full('/about', `אודות ויצירת קשר | ${name}`, aboutPage(siteHref, options.email)),
       full('/ratings', `איך אנחנו מסווגים אתרים | ${name}`, ratingsPage()),
       full('/404', `העמוד לא נמצא | ${name}`, missingPage(siteHref)),
       page('/login', name, loginPage()),
+      page('/stats-login', `נתוני שימוש | ${name}`, statsLoginPage()),
+      full('/stats', `נתוני שימוש | ${name}`, statsPage()),
       // Last, so that it never links to a page that is not stored yet.
       full('/', `${name} | ${SLOGAN}`, home(shown, siteHref)),
     ],

@@ -16,7 +16,7 @@ export async function sign(code: string, until: Date): Promise<string> {
 }
 
 export async function verify(code: string, cookie: string, now: Date): Promise<boolean> {
-  if (!code || !normal(code)) throw new Error('ENTRY_CODE is not set');
+  if (!code || !normal(code)) throw new Error('A code is not set');
   const [, end, signature] = /^(\d{1,15})\.([0-9a-f]{64})$/.exec(cookie) ?? [];
   if (!end || !signature || Number(end) < now.getTime()) return false;
   return crypto.subtle.verify('HMAC', await key(code), Uint8Array.from(signature.match(/../g)!, h => parseInt(h, 16)), encoder.encode(end));

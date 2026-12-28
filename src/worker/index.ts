@@ -1,12 +1,16 @@
-// The site itself: asks for the entry code, serves the stored pages, and keeps reports and visit counts.
+// The site itself: asks for the entry code, serves the stored pages, keeps reports, and counts readers.
 import { nearestCity, temperatureAt, type Forecast } from '../site/cities.ts';
+import type { Count, Summary } from './counter.ts';
 import { sign, verify } from './entry.ts';
+import { statsBody } from './stats.ts';
+
+export { Counter } from './counter.ts';
 
 /** The parts of Workers KV that are used here. */
 export interface Store {
   getWithMetadata(key: string, type: 'stream'): Promise<{ value: ReadableStream | null; metadata: unknown }>;
   get(key: string, type: 'json'): Promise<unknown>;
-  put(key: string, value: string, options?: { expirationTtl?: number; metadata?: unknown }): Promise<void>;
+  put(key: string, value: string): Promise<void>;
   list(options: { prefix: string; limit: number }): Promise<{ keys: unknown[] }>;
 }
 
@@ -15,14 +19,18 @@ export interface Env {
   LIMIT: { limit(options: { key: string }): Promise<{ success: boolean }> };
   /** The code that the invited readers got. A new code asks everyone to enter again. */
   ENTRY_CODE: string;
+  /** Opens the page with the counts. */
+  STATS_CODE: string;
+  COUNTER: { idFromName(name: string): unknown; get(id: unknown): { fetch(url: string, init?: RequestInit): Promise<Response> } };
 }
 
 interface Context { waitUntil(promise: Promise<unknown>): void }
 
 const DAY = 86_400;
 const ENTRY_DAYS = 30;
-/** A reader is counted by the number of different days, out of this many, on which the site was opened. */
-const VISIT_DAYS = 28;
+const STATS_DAYS = 365;
+/** The browser keeps the days on which it opened the site for this long, which is more than any month. */
+const VISIT_DAYS = 35;
 const REPORTS_PER_DAY = 100;
 
 const HEADERS = {
@@ -42,13 +50,17 @@ function cookie(request: Request, name: string): string {
   return found?.slice(name.length + 1) ?? '';
 }
 
+/** What is stored beside a file. Only an event's page has a title. */
+interface Meta { type: string; title?: string }
+
 /** A stored file, or undefined. `edit` changes a page's text before it is sent. */
-async function stored(env: Env, path: string, status: number, edit?: (html: string) => string): Promise<Response | undefined> {
+async function stored(env: Env, path: string, status: number, edit?: (html: string, meta: Meta) => string): Promise<Response | undefined> {
   const { value, metadata } = await env.SITE.getWithMetadata(`file:${path}`, 'stream');
   if (!value) return undefined;
-  const headers = { 'Content-Type': (metadata as { type: string }).type };
+  const meta = metadata as Meta;
+  const headers = { 'Content-Type': meta.type };
   if (!edit) return new Response(value, { status, headers: { ...headers, 'Cache-Control': 'private, max-age=31536000, immutable' } });
-  return new Response(edit(await new Response(value).text()), { status, headers: { ...headers, 'Cache-Control': 'private, no-cache' } });
+  return new Response(edit(await new Response(value).text(), meta), { status, headers: { ...headers, 'Cache-Control': 'private, no-cache' } });
 }
 
 let weather: { at: number; forecasts: Record<string, Forecast> } | undefined;
@@ -65,19 +77,50 @@ async function whereabouts(request: Request, env: Env, now: Date): Promise<strin
   return JSON.stringify(here).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 }
 
+const counter = (env: Env) => env.COUNTER.get(env.COUNTER.idFromName('site'));
+
 /**
- * Counts how many readers come back, without knowing who they are. The browser keeps the days on which it opened
- * the site. On the first page of each day, only their number is saved.
+ * Counts readers and opened events, without knowing who the readers are. The browser keeps the days on which it
+ * opened the site, and only their number is used, on the first page of each day. Returns the cookie to set then.
  */
-function visit(request: Request, env: Env, context: Context, now: Date): string | undefined {
+function visit(request: Request, env: Env, context: Context, now: Date, event: Count['event']): string | undefined {
   const day = israelDay(now);
   const today = Date.parse(day) / (DAY * 1000);
-  const before = cookie(request, 'days').split('.').map(Number).filter(d => d > today - VISIT_DAYS && d <= today);
-  if (before.includes(today)) return undefined;
-  const days = [...new Set(before), today];
-  context.waitUntil(env.SITE.put(`visit:${day}:${crypto.randomUUID()}`, '', { metadata: { days: days.length }, expirationTtl: 400 * DAY })
-    .catch(() => console.warn('A visit was not counted')));
-  return setCookie('days', days.join('.'), VISIT_DAYS);
+  const before = cookie(request, 'days').split('.').map(Number).filter(d => Number.isInteger(d) && d > today - VISIT_DAYS && d <= today);
+  const days = [...new Set([...before, today])];
+  const isFirst = !before.includes(today);
+  const thisMonth = (d: number) => new Date(d * DAY * 1000).toISOString().startsWith(day.slice(0, 7));
+  const count: Count = { day, ...(isFirst && { monthDays: days.filter(thisMonth).length }), ...(event && { event }) };
+  if (isFirst || event) {
+    context.waitUntil(counter(env).fetch('https://counter/', { method: 'POST', body: JSON.stringify(count) })
+      .catch(() => console.warn('A visit was not counted')));
+  }
+  return isFirst ? setCookie('days', days.join('.'), VISIT_DAYS) : undefined;
+}
+
+/** Shows a page that asks for a code, and checks the code that was sent. The right one is remembered in `name`. */
+async function askForCode(request: Request, env: Env, now: Date, ask: { page: string; name: string; code: string; days: number }): Promise<Response> {
+  const form = (edit: (html: string) => string) => stored(env, ask.page, 401, edit);
+  if (request.method !== 'POST') return await form(html => html) ?? text('The site is not ready yet', 503);
+  if (await isLimited(request, env)) return text('יותר מדי ניסיונות. אפשר לנסות שוב בעוד דקה.', 429);
+  const given = (await request.formData().catch(() => undefined))?.get('code');
+  // The cookie is signed with the code itself, so only the right code makes one that is accepted.
+  const made = typeof given === 'string' ? await sign(given, new Date(now.getTime() + ask.days * DAY * 1000)) : '';
+  if (!await verify(ask.code, made, now)) {
+    return await form(html => html.replace('role="alert" hidden', 'role="alert"')) ?? text('Wrong code', 401);
+  }
+  const back = redirect(request);
+  back.headers.set('Set-Cookie', setCookie(ask.name, made, ask.days));
+  return back;
+}
+
+/** To the same address, or to `path`. */
+function redirect(request: Request, path = new URL(request.url).pathname): Response {
+  return new Response(null, { status: 303, headers: { Location: path.replace(/^\/{2,}/, '/') } });
+}
+
+async function isLimited(request: Request, env: Env): Promise<boolean> {
+  return !(await env.LIMIT.limit({ key: request.headers.get('CF-Connecting-IP') ?? '' })).success;
 }
 
 async function report(request: Request, env: Env, now: Date): Promise<Response> {
@@ -100,33 +143,35 @@ async function respond(request: Request, env: Env, context: Context): Promise<Re
   // The entry page needs the styles and fonts.
   if (read && pathname.startsWith('/f/')) return await stored(env, pathname, 200) ?? text('Not found', 404);
 
-  const limited = async () => !(await env.LIMIT.limit({ key: request.headers.get('CF-Connecting-IP') ?? '' })).success;
-  if (!await verify(env.ENTRY_CODE, cookie(request, 'entry'), now)) {
-    if (pathname.startsWith('/p/') || pathname === '/report') return text('Enter the code first', 401);
-    const entry = (edit: (html: string) => string) => stored(env, '/login', 401, edit);
-    if (read) return await entry(html => html) ?? text('The site is not ready yet', 503);
-    if (await limited()) return text('יותר מדי ניסיונות. אפשר לנסות שוב בעוד דקה.', 429);
-    const given = (await request.formData().catch(() => undefined))?.get('code');
-    // The cookie is signed with the code itself, so only the right code makes one that is accepted.
-    const made = typeof given === 'string' ? await sign(given, new Date(now.getTime() + ENTRY_DAYS * DAY * 1000)) : '';
-    if (!await verify(env.ENTRY_CODE, made, now)) {
-      return await entry(html => html.replace('role="alert" hidden', 'role="alert"')) ?? text('Wrong code', 401);
-    }
-    // Back to the page that was asked for.
-    return new Response(null, { status: 303, headers: { Location: pathname.replace(/^\/{2,}/, '/'), 'Set-Cookie': setCookie('entry', made, ENTRY_DAYS) } });
+  const isOwner = await verify(env.STATS_CODE, cookie(request, 'stats'), now);
+  if (pathname === '/stats') {
+    if (!isOwner) return askForCode(request, env, now, { page: '/stats-login', name: 'stats', code: env.STATS_CODE, days: STATS_DAYS });
+    if (!read) return redirect(request);
+    const day = israelDay(now);
+    const summary = await (await counter(env).fetch(`https://counter/?day=${day}`)).json() as Summary;
+    return await stored(env, '/stats', 200, html => html.replace('<!--stats-->', () => statsBody(summary, day))) ?? text('Not found', 404);
   }
 
+  if (!await verify(env.ENTRY_CODE, cookie(request, 'entry'), now)) {
+    if (pathname.startsWith('/p/') || pathname === '/report') return text('Enter the code first', 401);
+    return askForCode(request, env, now, { page: '/login', name: 'entry', code: env.ENTRY_CODE, days: ENTRY_DAYS });
+  }
   if (!read) {
-    if (pathname !== '/report') return new Response(null, { status: 303, headers: { Location: pathname.replace(/^\/{2,}/, '/') } });
-    return await limited() ? text('Too many reports', 429) : report(request, env, now);
+    if (pathname !== '/report') return redirect(request);
+    return await isLimited(request, env) ? text('Too many reports', 429) : report(request, env, now);
   }
   if (pathname.startsWith('/p/')) return await stored(env, pathname, 200) ?? text('Not found', 404);
-  if (pathname === '/login') return new Response(null, { status: 303, headers: { Location: '/' } });
+  if (pathname === '/login' || pathname === '/stats-login') return redirect(request, '/');
   const here = await whereabouts(request, env, now);
-  const fill = (html: string) => html.replace('data-here=""', () => `data-here="${here}"`);
+  let event: Count['event'];
+  const fill = (html: string, { title }: Meta) => {
+    if (title) event = { slug: pathname.slice('/e/'.length), title };
+    return html.replace('data-here=""', () => `data-here="${here}"`);
+  };
   const page = await stored(env, pathname, 200, fill);
   if (!page) return await stored(env, '/404', 404, fill) ?? text('Not found', 404);
-  const days = visit(request, env, context, now);
+  // The owner's own visits would hide the readers'.
+  const days = isOwner ? undefined : visit(request, env, context, now, event);
   if (days) page.headers.append('Set-Cookie', days);
   return page;
 }

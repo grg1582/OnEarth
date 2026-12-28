@@ -14,7 +14,7 @@ const events = await readJson<EventView[]>(SITE_FILE, []);
 if (!events.length) throw new Error(`No events in ${SITE_FILE}. Run "npm run build-view" first.`);
 
 const entry = (f: SiteFile) => ({
-  key: `file:${f.path}`, metadata: { type: f.type }, expiration_ttl: f.days && f.days * 86_400,
+  key: `file:${f.path}`, metadata: { type: f.type, title: f.title }, expiration_ttl: f.days && f.days * 86_400,
   ...(typeof f.body === 'string' ? { value: f.body } : { value: f.body.toString('base64'), base64: true }),
 });
 

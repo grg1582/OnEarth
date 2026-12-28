@@ -9,6 +9,8 @@
   // Every address is saved by default. This site does not keep who read what.
   "observability": { "enabled": false },
   "kv_namespaces": [{ "binding": "SITE", "id": "23606f415e2c4f759a0b8e2ca800df48" }],
+  "durable_objects": { "bindings": [{ "name": "COUNTER", "class_name": "Counter" }] },
+  "exports": { "Counter": { "type": "durable-object", "storage": "sqlite" } },
   // Tries of the entry code, and reports, from one connection.
   "ratelimits": [{ "name": "LIMIT", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } }]
 }

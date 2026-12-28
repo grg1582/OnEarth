@@ -322,7 +322,7 @@ export function aboutPage(href: Href, email: string): string {
 <p>את כותרות האירועים ואת הסיכומים כותבת בינה מלאכותית, על סמך הכותרות והתקצירים שהאתרים מפרסמים. לפני הפרסום כל סיכום עובר בדיקה אוטומטית מול המקורות שלו, וסיכום שלא תואם להם, או שמעתיק מהם משפטים, אינו מתפרסם. הבדיקה מקטינה את הסיכון לטעות אבל לא מבטלת אותו, ולכן בכל עמוד אירוע אפשר לדווח על טעות.</p>
 
 <h2>פרטיות</h2>
-<p>אנחנו לא מבקשים שם או כתובת מייל, ולא שומרים מי קרא מה. הדפדפן זוכר שהוקלד קוד כניסה, ובאילו ימים בחודש האחרון האתר נפתח בו. כך אפשר לספור כמה אנשים חוזרים לאתר בלי לדעת מי הם.</p>
+<p>אנחנו לא מבקשים שם או כתובת מייל, ולא שומרים מי קרא מה. הדפדפן זוכר שהוקלד קוד כניסה, ובאילו ימים בחודש האחרון האתר נפתח בו. כך אפשר לספור כמה אנשים חוזרים לאתר בלי לדעת מי הם. אנחנו סופרים גם כמה פעמים נפתח כל אירוע, בלי לשמור מי פתח אותו.</p>
 <p>העיר שבראש העמוד היא הערכה לפי החיבור לאינטרנט. היא משמשת רק להצגת התאריך העברי ומזג האוויר, ולא נשמרת. מדיווח על טעות נשמרים הטקסט, העמוד והשעה בלבד.</p>
 
 <h2>יצירת קשר</h2>
@@ -358,12 +358,30 @@ export function missingPage(href: Href): string {
 <p><a href="${href('home')}">לאירועים של היום</a></p></main>`;
 }
 
-/** The Worker shows this page at every address until the code is entered, and shows the error after a wrong one. */
-export function loginPage(): string {
+function codePage(text: string, label: string): string {
   return `<main class="login"><form method="post" data-login>${MARK}
 <h1>תמונה מלאה</h1><p class="slogan">${SLOGAN}</p>
-<p>איך כל צד בישראל מסקר את אותו אירוע. האתר פתוח כרגע למוזמנים בלבד.</p>
-<label for="code">קוד הכניסה שקיבלת</label><input id="code" name="code" autocomplete="off" autocapitalize="off" required>
+<p>${text}</p>
+<label for="code">${label}</label><input id="code" name="code" autocomplete="off" autocapitalize="off" required>
 <p class="wrong" role="alert" hidden>הקוד לא נכון. כדאי לבדוק אותו ולנסות שוב.</p>
 <button type="submit">כניסה</button></form></main>`;
+}
+
+/** The Worker shows this page at every address until the code is entered, and shows the error after a wrong one. */
+export function loginPage(): string {
+  return codePage('איך כל צד בישראל מסקר את אותו אירוע. האתר פתוח כרגע למוזמנים בלבד.', 'קוד הכניסה שקיבלת');
+}
+
+export function statsLoginPage(): string {
+  return codePage('העמוד הזה מציג את נתוני השימוש באתר, ופתוח רק לעורכים.', 'קוד הנתונים');
+}
+
+/** The Worker adds the counts. */
+export function statsPage(): string {
+  return `<main class="wrap page stats"><h1>נתוני שימוש</h1>
+<!--stats-->
+<h2>איך סופרים</h2>
+<ul><li>קורא הוא דפדפן אחד. מי שנכנס גם מהטלפון וגם מהמחשב נספר פעמיים.</li>
+<li>פתיחה היא כל טעינה של עמוד אירוע, גם אם אותו קורא פתח אותו קודם.</li>
+<li>כניסות מדפדפן שהוקלד בו קוד הנתונים לא נספרות.</li></ul></main>`;
 }
