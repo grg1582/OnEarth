@@ -96,6 +96,9 @@ export function footer(href: Href): string {
 </div></footer>`;
 }
 
+// Drawn and not written, because a letter sits at a different height in each phone's font.
+const INFO = '<svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="#000" fill-opacity=".55" stroke="#fff" stroke-width="1.5"/><circle cx="14" cy="8.6" r="1.7" fill="#fff"/><path d="M14 12.6v7.6" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>';
+
 function credit(p: Picture): string {
   return `תמונת ארכיון: <a href="${safeUrl(p.page)}">${esc(p.author)}, Wikimedia Commons</a>, ברישיון <a href="${safeUrl(p.licenseUrl)}">${esc(p.license)}</a>`;
 }
@@ -110,7 +113,7 @@ export function home(events: EventView[], href: Href): string {
     if (i === 0) {
       return `<li class="lead"><a href="${href(e.slug)}">${picture(e.picture, true)}
 <div><h2>${esc(e.title)}</h2>${bar(share)}</div></a>
-${e.picture ? `<details class="credit"><summary aria-label="פרטי התמונה">i</summary><p>${credit(e.picture)}</p></details>` : ''}</li>`;
+${e.picture ? `<details class="credit"><summary aria-label="פרטי התמונה">${INFO}</summary><p>${credit(e.picture)}</p></details>` : ''}</li>`;
     }
     const sources = countSources(e);
     return `<li><a href="${href(e.slug)}"><div>

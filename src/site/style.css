@@ -51,10 +51,9 @@ h1, h2 { line-height: 1.2; font-weight: 700; text-wrap: balance; }
 .events .lead h2 { font-size: clamp(30px, 8vw, 44px); line-height: 1.12; margin-bottom: 16px; }
 .lead .bar { color: var(--ink); border-radius: 18px; overflow: hidden; }
 .credit { position: absolute; z-index: 3; top: 6px; inset-inline-end: 6px; max-width: calc(100% - 12px); color: #fff; font-size: 14px; }
-.credit summary { display: grid; place-items: center; width: 44px; height: 44px; margin-inline-start: auto; list-style: none; cursor: pointer; }
+.credit summary { display: block; box-sizing: border-box; width: 44px; height: 44px; padding: 8px; margin-inline-start: auto; list-style: none; cursor: pointer; }
+.credit svg { display: block; }
 .credit summary::-webkit-details-marker { display: none; }
-.credit summary { font: 700 15px/1 Georgia, serif; }
-.credit summary::before { content: ""; position: absolute; width: 28px; height: 28px; border: 1.5px solid #fff; border-radius: 50%; background: rgb(0 0 0 / .45); z-index: -1; }
 .credit p { padding: 10px 14px; border-radius: 8px; background: rgb(0 0 0 / .85); }
 .credits { margin-top: 24px; font-size: 14px; color: var(--soft); }
 .credits summary { padding-block: 12px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }

@@ -73,7 +73,8 @@ export const SOURCES: Source[] = [
 
   { id: 'kikar', name: 'כיכר השבת', group: 'haredi', lang: 'he', kind: 'rss', urls: ['https://www.kikar.co.il/feed'] },
   { id: 'jdn', name: 'JDN', group: 'haredi', lang: 'he', kind: 'rss', urls: ['https://www.jdn.co.il/feed/'] },
-  { id: 'kolhai', name: 'קול חי', group: 'haredi', lang: 'he', kind: 'rss', urls: ['https://www.93fm.co.il/feed/'] },
+  // The news site of Kol Hai radio, which moved to emess.co.il and is called Emess.
+  { id: 'kolhai', name: 'אמס (קול חי)', group: 'haredi', lang: 'he', kind: 'rss', urls: ['https://www.93fm.co.il/feed/'] },
   // Carries the same articles as Behadrei Haredim, whose own site refuses automated reading.
   { id: 'kore', name: 'כל רגע', group: 'haredi', lang: 'he', kind: 'rss', urls: ['https://www.kore.co.il/feed'] },
   { id: 'hamechadesh', name: 'המחדש', group: 'haredi', lang: 'he', kind: 'rss', urls: ['https://hm-news.co.il/feed/'] },
