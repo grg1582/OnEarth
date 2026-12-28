@@ -10,11 +10,13 @@
   "scripts": {
     "collect": "node src/collect.ts",
     "cluster": "node src/cluster-run.ts",
+    "preview": "node src/site/preview.ts",
     "check-sources": "node src/check-sources.ts",
     "test": "node --test test/*.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@fontsource/ibm-plex-sans-hebrew": "^6.0.0",
     "@huggingface/transformers": "^4.3.2",
     "fast-xml-parser": "^5.12.2"
   },
