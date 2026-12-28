@@ -32,6 +32,7 @@ The first `cluster` run downloads a language model of about 280 MB into `.cache/
 - `BY_POPULARITY` in the same file is a fixed order, from the most to the least visited site. Each side's articles follow it. The full list takes the sides in turn.
 - `src/topic.ts` leaves out sport, celebrity news and lifestyle.
 - `src/cluster.ts` joins articles on one event by the similarity of their text, across Hebrew and Arabic.
+- `src/summary-check.ts` finds quotations and copied wording in a summary. Summaries are always in our own words.
 - `src/site/render.ts` makes the pages. Every side gets the same space, and the summary that opens first changes between events.
 
 `data/` is not committed, because the headlines belong to the outlets.

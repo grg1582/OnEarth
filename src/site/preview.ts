@@ -7,6 +7,7 @@ import type { EventView } from './model.ts';
 import { CITIES } from './cities.ts';
 import { aboutPage, eventPage, footer, header, home, loginPage, ratingsPage } from './render.ts';
 import { temperatures } from './weather.ts';
+import { copiedWords, hasQuotation } from '../summary-check.ts';
 
 const here = (name: string) => new URL(name, import.meta.url);
 const FONT_DIR = '../../node_modules/@fontsource/ibm-plex-sans-hebrew/files/ibm-plex-sans-hebrew';
@@ -27,6 +28,12 @@ const email = process.env.CONTACT_EMAIL;
 if (!email) throw new Error('Set CONTACT_EMAIL, the address on the About page, in .env');
 
 const events = await readJson<EventView[]>('data/preview.json', []);
+for (const e of events) {
+  const texts = Object.values(e.sides).flatMap(s => s.cards.flatMap(c => [c.title, c.intro]));
+  for (const p of Object.values(e.sides).flatMap(s => s.points)) {
+    if (hasQuotation(p) || copiedWords(p, texts)) throw new Error(`${e.slug}: a summary quotes or copies an outlet: ${p}`);
+  }
+}
 const href = (page: string) => `#${page}`;
 const view = (name: string, body: string, chrome = true) =>
   `<div data-view="${name}" hidden>${chrome ? header(href) : ''}${body}${chrome ? footer(href) : ''}</div>`;
