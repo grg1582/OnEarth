@@ -76,7 +76,7 @@ function withoutRepeats(articles: Article[]): Article[] {
 }
 
 /**
- * Builds events, with the most widely covered in the last day first: by number of groups, then of outlets,
+ * Builds events, with the most widely covered in the last day first: by number of outlets, then of groups,
  * then of articles. An event needs `minSources` outlets in that time.
  */
 export function toEvents(articles: Article[], clusters: number[][], now: Date, minSources = 2): Event[] {
@@ -91,10 +91,10 @@ export function toEvents(articles: Article[], clusters: number[][], now: Date, m
         sourceIds: [...new Set(list.map((a) => a.sourceId))],
         groups: [...new Set(list.map((a) => a.group))],
       };
-      const rank = [new Set(latest.map((a) => a.group)).size, new Set(latest.map((a) => a.sourceId)).size, latest.length] as const;
+      const rank = [new Set(latest.map((a) => a.sourceId)).size, new Set(latest.map((a) => a.group)).size, latest.length] as const;
       return { event, rank };
     })
-    .filter(({ rank }) => rank[1] >= minSources)
+    .filter(({ rank }) => rank[0] >= minSources)
     .sort((a, b) => b.rank[0] - a.rank[0] || b.rank[1] - a.rank[1] || b.rank[2] - a.rank[2])
     .map(({ event }) => event);
 }

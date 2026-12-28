@@ -17,14 +17,15 @@ test('joins similar vectors and keeps the others apart', () => {
   assert.deepEqual(cluster([], 0.5), []);
 });
 
-test('ranks events by the number of groups and drops those with one outlet', () => {
+test('ranks events by the number of outlets, then of groups, and drops those with one outlet', () => {
   const list = [
     article({ url: 'a1', sourceId: 'ynet' }), article({ url: 'a2', sourceId: 'n12' }), article({ url: 'a3', sourceId: 'maariv' }),
     article({ url: 'b1', sourceId: 'haaretz', group: 'left' }), article({ url: 'b2', sourceId: 'kipa', group: 'right' }),
     article({ url: 'c1', sourceId: 'jdn', group: 'haredi' }), article({ url: 'c2', sourceId: 'jdn', group: 'haredi' }),
+    article({ url: 'd1', sourceId: 'ynet' }), article({ url: 'd2', sourceId: 'n12' }),
   ];
-  const events = toEvents(list, [[0, 1, 2], [3, 4], [5, 6]], new Date('2026-12-28T12:00:00Z'));
-  assert.deepEqual(events.map((e) => e.id), ['b1', 'a1']);
+  const events = toEvents(list, [[7, 8], [3, 4], [5, 6], [0, 1, 2]], new Date('2026-12-28T12:00:00Z'));
+  assert.deepEqual(events.map((e) => e.id), ['a1', 'b1', 'd1']);
 });
 
 test('ranks events by the coverage of the last day, and counts a repeated article once', () => {
