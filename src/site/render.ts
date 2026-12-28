@@ -91,8 +91,7 @@ export function header(href: Href): string {
 }
 
 export function footer(href: Href): string {
-  return `<footer><p class="wrap"><a href="${href('about')}">אודות ויצירת קשר</a> <a href="${href('ratings')}">איך האתרים מסווגים</a>
-<span>סיכומים: בינה מלאכותית</span></p></footer>`;
+  return `<footer><p class="wrap"><a href="${href('about')}">אודות ויצירת קשר</a> <a href="${href('ratings')}">איך האתרים מסווגים</a></p></footer>`;
 }
 
 // Drawn and not written, because a letter sits at a different height in each phone's font.
@@ -373,7 +372,7 @@ export function eventPage(event: EventView, href: Href): string {
     return `<div role="tabpanel" id="${id(g)}" aria-labelledby="${id(g)}-tab"${g === open ? '' : ' hidden'}>${body}</div>`;
   }).join('\n');
 
-  return `<main class="wrap"><article class="event"><div class="story">
+  return `<main class="wrap"><article class="event"><div class="story">${back(href)}
 <p class="meta">${esc(event.topic)}, עודכן ${time(event.updatedAt)}</p>
 <h1>${esc(event.title)}</h1>
 <div class="sides"><div class="tabs" role="tablist" aria-label="סיכום לפי קבוצה">${tabs}</div>
