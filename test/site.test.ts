@@ -172,10 +172,14 @@ test('the timeline has the newest event first, under the date of its day', () =>
   assert.match(html, /<h2>יום שני, 28 בדצמבר<\/h2>[\s\S]*12:05[\s\S]*href="\/new"[\s\S]*<h2>יום ראשון, 27 בדצמבר<\/h2>[\s\S]*href="\/old"/);
 });
 
-test('the comparison keeps one order of the sides and is absent when there is none', () => {
-  assert.ok(!eventPage(event(), href).includes('class="comparison"'));
-  const html = eventPage(event({ comparison: { differences: [{ subject: 'הסיבה', views: [{ sides: ['left'], text: 'ב' }, { sides: ['arab', 'right'], text: '<u>' }] }] } }), href);
-  const sides = [...html.slice(html.indexOf('class="comparison"'), html.indexOf('data-report')).matchAll(/class="side c-(\w+)"/g)].map(m => m[1]);
-  assert.deepEqual(sides, ['right', 'arab', 'left']);
-  assert.ok(!html.includes('<u>'));
+test('the comparison is a tab of its own, and keeps one order of the sides', () => {
+  assert.ok(!eventPage(event(), href).includes('השוואת AI'));
+  const differences = [{ subject: 'הסיבה', views: [{ sides: ['left' as const], text: 'ב' }, { sides: ['arab' as const, 'right' as const], text: '<u>' }] }];
+  const html = eventPage(event({ comparison: { overview: ['נקודה ראשונה'], differences } }), href);
+  assert.equal(html.match(/role="tabpanel"/g)?.length, 3);
+  assert.match(html, /aria-controls="a-all" aria-selected="false"[^>]*>השוואת AI/);
+  const panel = html.slice(html.indexOf('id="a-all"'), html.indexOf('data-report'));
+  assert.deepEqual([...panel.matchAll(/class="side c-(\w+)"/g)].map(m => m[1]), ['right', 'arab', 'left']);
+  assert.ok(panel.includes('נקודה ראשונה') && !panel.includes('<u>'));
+  assert.ok(panel.includes('נמצאו 2 כתבות מ-2 אתרים. לכל הצדדים שסיקרו יש אותו חלק, 50%. לא נמצא סיקור מהימין, מהמגזר החרדי ומהחברה הערבית.'));
 });

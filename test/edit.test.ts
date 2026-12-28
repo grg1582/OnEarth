@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { articleId, type Article } from '../src/article.ts';
 import type { Event } from '../src/cluster.ts';
 import type { Group } from '../src/sources.ts';
-import { findFor, problems, toView, untranslated, type Edit } from '../src/edit.ts';
+import { findFor, problems, toView, unsummarised, untranslated, type Edit } from '../src/edit.ts';
 
 const article = (over: Partial<Article>): Article => ({
   url: 'https://x.example/right', sourceId: 'kipa', group: 'right', lang: 'he', title: 'השר הודיע על רפורמה במחירי הדיור',
@@ -60,8 +60,9 @@ test('an event is matched with what was written about it by the articles they sh
 });
 
 const two = { right: [{ text: 'השר מבטיח 40 אלף דירות.', from: [id(right)] }], left: [{ text: 'יש ספק אם התוכנית תצליח.', from: [id(left)] }] };
+const overview = [{ text: 'בימין הדגש הוא על ההבטחה.', from: [id(right)] }, { text: 'בשמאל יש ספק.', from: [id(left)] }];
 const compared = (text: string, sides: Group[] = ['right']): Edit => edit({
-  points: two, comparison: { differences: [{ subject: 'מה יקרה לדיור', views: [{ sides, text }, { sides: ['left'], text: 'לא בטוח שהתוכנית תצליח.' }] }] },
+  points: two, comparison: { overview, differences: [{ subject: 'מה יקרה לדיור', views: [{ sides, text }, { sides: ['left'], text: 'לא בטוח שהתוכנית תצליח.' }] }] },
 });
 
 test('two summaries need a comparison, and one does not', () => {
@@ -78,6 +79,27 @@ test('a comparison says only what the summaries say, and leaves no side out', ()
   const without = compared('ייבנו דירות.');
   without.comparison!.differences[0]!.views.shift();
   assert.deepEqual(problems(event, without).map(p => p.text), ['fewer than two views: מה יקרה לדיור', 'right is left out']);
+});
+
+test('the overview of a comparison rests on articles of every side with a summary', () => {
+  const found = (points: typeof overview) => {
+    const e = compared('ייבנו 40 אלף דירות.');
+    e.comparison!.overview = points;
+    return problems(event, e).map(p => p.text);
+  };
+  assert.deepEqual(found([overview[0]!, overview[0]!]), ['left is left out of the overview']);
+  assert.match(found([...overview, { text: 'בימין מדברים על 50 אלף דירות.', from: [id(right)] }])[0]!, /^50 not in its articles/);
+  assert.match(found([...overview, { text: 'בימין מרוצים.', from: ['0000000'] }])[0]!, /^not from this event's articles/);
+});
+
+test('a side with only a headline gets its summary from it, and one without a summary is reported', () => {
+  const link = { sourceId: 'zman', url: 'https://www.zman.co.il/live/1/', title: 'ספק אם יהיו 40 אלף דירות' };
+  const linked = (over: Partial<Edit>) => edit({ dropped: [id(left)], links: [link], ...over });
+  assert.deepEqual(unsummarised(event, linked({})), ['left', 'arab']);
+  const points = { right: two.right, left: [{ text: 'לא ברור אם ייבנו 40 אלף דירות.', from: [articleId(link.url)] }] };
+  assert.deepEqual(problems(event, linked({ points })).filter(p => p.part === 'left'), []);
+  assert.equal(toView(event, linked({ points })).sides.left!.cards[0]!.headlineUsed, true);
+  assert.equal(toView(event, linked({})).sides.left!.cards[0]!.headlineUsed, undefined);
 });
 
 test('a comparison is not shown when it or one of its summaries has a problem', () => {

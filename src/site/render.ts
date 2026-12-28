@@ -283,7 +283,7 @@ function card(c: Card, group: Group): string {
   const meta = [
     c.publishedAt ? time(c.publishedAt) : '',
     c.translated ? 'תורגם מערבית' : '',
-    c.publishedAt ? '' : 'לא נכללה בסיכום',
+    c.publishedAt ? '' : c.headlineUsed ? 'בסיכום נכללה רק הכותרת' : 'לא נכללה בסיכום',
   ].filter(Boolean).join(', ');
   return `<li data-group="${group}" data-source="${esc(c.sourceId)}"><a href="${safeUrl(c.url)}" target="_blank" rel="noopener">
 <p class="by">${icon(c.sourceId)}<strong>${esc(outletName(c.sourceId))}</strong><span class="side c-${group}">${GROUP_NAMES[group]}</span></p>
@@ -319,16 +319,30 @@ function articles(event: EventView, open: Group | undefined): string {
 <button type="button" class="more-articles" data-more hidden>עוד כתבות</button></section>`;
 }
 
-function comparison({ shared, differences }: Comparison): string {
+/** How much each side wrote, in words. It is counted and not written by the editor, so it is always up to date. */
+function amounts(event: EventView): string {
+  const { share, leaders } = shares(event);
+  const covered = coveredGroups(event);
+  const least = Math.min(...covered.map(g => share[g]));
+  const names = (groups: Group[]) => list(groups.map(g => FROM[g]));
+  const count = `${countArticles(covered.reduce((n, g) => n + event.sides[g]!.cards.length, 0))} מ${countSources(event) === 1 ? 'אתר אחד' : `-${countSources(event)} אתרים`}`;
+  const missing = ORDER.filter(g => !covered.includes(g));
+  const most = share[leaders[0]!];
+  return `נמצאו ${count}. ${least === most
+    ? `לכל הצדדים שסיקרו יש אותו חלק, ${most}%.`
+    : `הכי הרבה ${names(leaders)} (${most}%), והכי מעט ${names(covered.filter(g => share[g] === least))} (${least}%).`}${missing.length ? ` לא נמצא סיקור ${names(missing)}.` : ''}`;
+}
+
+function comparison(event: EventView, { overview, shared, differences }: Comparison): string {
   const row = ({ sides, text }: View) =>
     `<div><dt>${ORDER.filter(g => sides.includes(g)).map(g => `<span class="side c-${g}">${GROUP_NAMES[g]}</span>`).join(' ')}</dt><dd>${esc(text)}</dd></div>`;
   // The sides keep one order in every subject.
-  const inOrder = (views: View[]) => [...views].sort((a, b) => first(a) - first(b));
   const first = (v: View) => Math.min(...v.sides.map(g => ORDER.indexOf(g)));
-  return `<section class="comparison"><h2>השוואה בין הצדדים</h2>
-${shared ? `<dl class="shared">${row(shared)}</dl>` : ''}
-${differences.map(({ subject, views }, i) => `<details${i ? '' : ' open'}><summary><h3>${esc(subject)}</h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><dl>${inOrder(views).map(row).join('')}</dl></details>`).join('\n')}
-<p class="note">ההשוואה היא בין הסיכומים שלמעלה. צד שלא מופיע בנושא מסוים לא התייחס אליו בסיכום.</p></section>`;
+  const inOrder = (views: View[]) => [...views].sort((a, b) => first(a) - first(b));
+  return `<ul>${overview.map(p => `<li>${esc(p)}</li>`).join('')}<li><strong>היקף הסיקור:</strong> ${amounts(event)}</li></ul>
+<div class="comparison">${shared ? `<dl class="shared">${row(shared)}</dl>` : ''}
+${differences.map(({ subject, views }, i) => `<details${i ? '' : ' open'}><summary><h3>${esc(subject)}</h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><dl>${inOrder(views).map(row).join('')}</dl></details>`).join('\n')}</div>
+<p class="note">השוואה בבינה מלאכותית, לפי הסיכומים, הכותרות ופילוח הסיקור שבעמוד. צד שלא מופיע בנושא מסוים לא התייחס אליו בסיכום.</p>`;
 }
 
 export function eventPage(event: EventView, href: Href): string {
@@ -338,12 +352,17 @@ export function eventPage(event: EventView, href: Href): string {
 
   const tabs = ORDER.map(g => event.sides[g]?.cards.length
     ? `<button type="button" role="tab" class="c-${g}" data-side="${g}" id="${id(g)}-tab" aria-controls="${id(g)}" aria-selected="${g === open}" tabindex="${g === open ? 0 : -1}">${GROUP_NAMES[g]}</button>`
-    : `<button type="button" role="tab" aria-selected="false" aria-label="${GROUP_NAMES[g]}, אין סיקור" disabled>${GROUP_NAMES[g]}</button>`).join('');
+    : `<button type="button" role="tab" aria-selected="false" aria-label="${GROUP_NAMES[g]}, אין סיקור" disabled>${GROUP_NAMES[g]}</button>`).join('')
+    + (event.comparison ? `<button type="button" role="tab" class="all" id="${event.slug}-all-tab" aria-controls="${event.slug}-all" aria-selected="false" tabindex="-1">השוואת AI</button>` : '');
 
   const panels = covered.map(g => {
-    const points = event.sides[g]!.points;
+    const { points, cards } = event.sides[g]!;
+    const read = cards.some(c => c.publishedAt);
     const body = points.length
-      ? `<ul>${points.map(p => `<li>${esc(p)}</li>`).join('')}</ul>`
+      ? `<ul>${points.map(p => `<li>${esc(p)}</li>`).join('')}</ul>
+<p class="note">${read
+        ? 'סיכום בבינה מלאכותית, מתוך הפרסומים של כל קבוצה. כתבה שלא נכללה בו מסומנת ברשימת הכתבות.'
+        : 'סיכום בבינה מלאכותית לפי הכותרות בלבד, כי את הכתבות של הקבוצה באירוע הזה אי אפשר לקרוא באופן אוטומטי.'}</p>`
       : '<p>אין כרגע סיכום לקבוצה הזאת. הכותרות שלה מופיעות בהמשך העמוד.</p>';
     return `<div role="tabpanel" id="${id(g)}" aria-labelledby="${id(g)}-tab"${g === open ? '' : ' hidden'}>${body}</div>`;
   }).join('\n');
@@ -353,8 +372,7 @@ export function eventPage(event: EventView, href: Href): string {
 <h1>${esc(event.title)}</h1>
 <div class="sides"><div class="tabs" role="tablist" aria-label="סיכום לפי קבוצה">${tabs}</div>
 ${panels}
-<p class="note">סיכום בבינה מלאכותית, מתוך הפרסומים של כל קבוצה. כתבה שלא נכללה בו מסומנת ברשימת הכתבות.</p></div>
-${event.comparison ? comparison(event.comparison) : ''}
+${event.comparison ? `<div role="tabpanel" id="${event.slug}-all" aria-labelledby="${event.slug}-all-tab" hidden>${comparison(event, event.comparison)}</div>` : ''}</div>
 <details class="report"><summary>דיווח על טעות</summary>
 <form data-report="${esc(event.slug)}"><label for="${event.slug}-text">מה לא נכון בעמוד?</label>
 <textarea id="${event.slug}-text" name="text" rows="3" maxlength="1000" required></textarea>
@@ -385,7 +403,7 @@ export function aboutPage(href: Href, email: string): string {
 <li><strong>קיבוץ.</strong> כתבות על אותו אירוע מרוכזות בעמוד אחד, תחת כותרת שמתארת מה קרה בלי לנקוט עמדה.</li>
 <li><strong>סדר.</strong> בראש העמוד הראשי נמצאים האירועים שמופיעים הכי גבוה בעמודי הבית של ${FRONT_NAMES}. אחריהם באים האירועים שהכי הרבה אתרים כתבו עליהם. בציר הזמן אותם אירועים מסודרים לפי השעה שבה אתר שלישי דיווח עליהם.</li>
 <li><strong>סיכום.</strong> לכל קבוצה נכתב סיכום קצר של מה שפורסם בה. הניסוח הוא שלי, בלי ציטוטים מהכתבות, אבל המונחים הם אלה שמקובלים באותה קבוצה. כך אפשר לראות לא רק מה כל צד מספר, אלא גם איך הוא מספר את זה.</li>
-<li><strong>השוואה.</strong> פילוח הסיקור מראה אילו אתרים כתבו על האירוע וכמה כתבות פרסמה כל קבוצה. גם שתיקה היא מידע: קבוצה שלא נמצא בה סיקור מופיעה באפור. מתחת לסיכומים מופיעה השוואה קצרה: מה משותף להם ובמה הם נבדלים.</li>
+<li><strong>השוואה.</strong> פילוח הסיקור מראה אילו אתרים כתבו על האירוע וכמה כתבות פרסמה כל קבוצה. גם שתיקה היא מידע: קבוצה שלא נמצא בה סיקור מופיעה באפור. ליד חמשת הסיכומים נמצאת לשונית של השוואה, שמראה מה משותף לצדדים ובמה הם נבדלים, לפי הסיכומים, הכותרות והיקף הסיקור.</li>
 <li><strong>קריאה במקור.</strong> בהמשך העמוד מופיעות כותרות הכתבות, עם שם האתר וקישור לכתבה המלאה. הסיכום הוא נקודת פתיחה, ולא תחליף לקריאה במקור.</li></ol>
 
 <h2>העקרונות של האתר</h2>
@@ -423,7 +441,7 @@ export function ratingsPage(href: Href): string {
 <div class="groups">${groups}</div>
 <p>בכל קבוצה האתרים והכתבות מסודרים מהאתר הנצפה ביותר בישראל לפחות נצפה, לפי הדירוג של <a href="https://www.similarweb.com/">Similarweb</a> מהחודשים ספטמבר עד נובמבר 2026. המיקום של i24NEWS הוא הערכה, כי Similarweb לא מציגה עבורו דירוג בישראל.</p>
 <p>מרכז-ימין ומרכז-שמאל מופיעים בנפרד רק בפילוח הסיקור. בסיכומים, ברשימת הכתבות ובאחוזים של כל צד, מרכז-ימין נספר עם הימין ומרכז-שמאל נספר עם השמאל.</p>
-<p>את ${LINK_ONLY.map(s => esc(s.name)).join(', ')} אי אפשר לקרוא באופן אוטומטי. הכתבות שלהם מופיעות ברשימת הכתבות, אבל לא נכללות בסיכומים. כך גם הכתבות הפוליטיות של N12.</p>
+<p>את ${LINK_ONLY.map(s => esc(s.name)).join(', ')} אי אפשר לקרוא באופן אוטומטי. הכתבות שלהם מופיעות ברשימת הכתבות, והסיכומים וההשוואה יכולים להשתמש רק בכותרות שלהן. כך גם הכתבות הפוליטיות של N12.</p>
 <h2>איך שומרים על איזון</h2>
 <ul><li>לכל קבוצה אותו מקום בעמוד. סיכום קצר יותר אומר שנמצא אצלה פחות מידע.</li>
 <li>כל אירוע נפתח בסיכום של המרכז. כשאין שם סיכום נפתחת קבוצה אחרת, שמתחלפת מאירוע לאירוע.</li>

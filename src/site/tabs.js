@@ -9,7 +9,8 @@ for (const list of document.querySelectorAll('[role=tablist]')) {
       t.tabIndex = on ? 0 : -1;
       document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
     }
-    tab.dispatchEvent(new CustomEvent('sidechange', { bubbles: true, detail: tab.dataset.side }));
+    // The comparison is of all the sides, so it leaves the article list as it is.
+    if (tab.dataset.side) tab.dispatchEvent(new CustomEvent('sidechange', { bubbles: true, detail: tab.dataset.side }));
   };
   for (const tab of tabs) tab.addEventListener('click', () => show(tab));
   list.addEventListener('keydown', e => {

@@ -7,8 +7,10 @@ export interface Card {
   /** In Hebrew. For an Arabic outlet this is a translation, and `translated` is true. */
   title: string;
   translated: boolean;
-  /** Absent when the outlet cannot be read, and so is left out of the summary. */
+  /** Absent when the outlet cannot be read. */
   publishedAt?: string;
+  /** The summary uses the headline of an article that cannot be read. */
+  headlineUsed?: true;
 }
 
 export interface Side {
@@ -23,8 +25,10 @@ export interface View {
   text: string;
 }
 
-/** Compares the sides' summaries, and nothing that is not in them. */
+/** Compares the sides, from everything that the event's page shows. */
 export interface Comparison {
+  /** The whole picture: what the headlines and the summaries stress, and in which words. */
+  overview: string[];
   /** What several summaries have in common. */
   shared?: View;
   differences: { subject: string; views: View[] }[];

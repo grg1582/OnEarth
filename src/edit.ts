@@ -9,10 +9,11 @@ export const MAX_POINTS = 5;
 export const MAX_DIFFERENCES = 3;
 /** A comparison is read at a glance, beside the full summaries. */
 const MAX_VIEW_LENGTH = 130;
+const MAX_OVERVIEW_LENGTH = 220;
 
 export interface Point {
   text: string;
-  /** Ids of the articles that report this. They must belong to the same side. */
+  /** Ids of the articles that report this. They must belong to the same side. For those in `links`, only the headline counts. */
   from: string[];
 }
 
@@ -33,8 +34,11 @@ export interface Edit {
   /** Articles that a search found, from the outlets in LINK_HOSTS. */
   links?: { sourceId: string; url: string; title: string }[];
   points: Partial<Record<Group, Point[]>>;
-  /** Needed when two sides or more have a summary. It is written again whenever a summary changes. */
-  comparison?: Comparison;
+  /**
+   * Needed when two sides or more have a summary. It is written again whenever a summary changes. The points of its
+   * overview may name articles of any side.
+   */
+  comparison?: Omit<Comparison, 'overview'> & { overview: Point[] };
 }
 
 /** The editor's file. An event is skipped only when its subject is not one of the site's. */
@@ -79,12 +83,40 @@ export function kept(event: Event, edit: Edit): Article[] {
   return event.articles.filter(a => !dropped.has(articleId(a.url)));
 }
 
-/** Checks a comparison against the summaries. Each number must be in the summary of every side it is given to. */
-function comparisonProblems(edit: Edit, summaries: Map<Group, string>, sources: string[]): string[] {
+/** What a point can rest on. */
+interface Source {
+  group: Group;
+  text: string;
+}
+
+function sourcesOf(event: Event, edit: Edit): Map<string, Source> {
+  return new Map([
+    ...(edit.links ?? []).map((l): [string, Source] => [articleId(l.url), { group: OUTLETS.get(l.sourceId)!.group, text: l.title }]),
+    ...kept(event, edit).map((a): [string, Source] => [articleId(a.url), { group: a.group, text: textOf(a) }]),
+  ]);
+}
+
+/**
+ * Checks a comparison. In the overview, each number must be in the articles that the point names. In the views, it must
+ * be in the summary of every side it is given to.
+ */
+function comparisonProblems(edit: Edit, summaries: Map<Group, string>, known: Map<string, Source>, sources: string[]): string[] {
   const { comparison } = edit;
   if (!comparison) return summaries.size > 1 ? ['missing'] : [];
   const found: string[] = [];
-  const { shared, differences } = comparison;
+  const { overview = [], shared, differences } = comparison;
+  if (overview.length < 2 || overview.length > MAX_POINTS) found.push(`${overview.length} points in the overview`);
+  const seen = new Set<Group>();
+  for (const { text, from } of overview) {
+    const named = from.flatMap(id => known.get(id) ?? []);
+    if (!text.trim() || !named.length || named.length < from.length) found.push(`not from this event's articles: ${text}`);
+    if (text.length > MAX_OVERVIEW_LENGTH) found.push(`${text.length} characters: ${text}`);
+    const reported = new Set(named.flatMap(a => numbers(a.text)));
+    const unknown = numbers(text).filter(n => !reported.has(n));
+    if (unknown.length) found.push(`${unknown.join(', ')} not in its articles: ${text}`);
+    for (const a of named) seen.add(a.group);
+  }
+  for (const side of summaries.keys()) if (overview.length && !seen.has(side)) found.push(`${side} is left out of the overview`);
   if (!differences.length || differences.length > MAX_DIFFERENCES) found.push(`${differences.length} differences`);
   if (shared && shared.sides.length < 2) found.push('one side cannot share something');
   for (const { subject, views } of differences) {
@@ -103,7 +135,7 @@ function comparisonProblems(edit: Edit, summaries: Map<Group, string>, sources: 
       if (summary && unknown.length) found.push(`${unknown.join(', ')} not in the summary of ${side}: ${text}`);
     }
   }
-  for (const text of [...all.map(v => v.text), ...differences.map(d => d.subject)]) {
+  for (const text of [...overview.map(p => p.text), ...all.map(v => v.text), ...differences.map(d => d.subject)]) {
     if (hasQuotation(text)) found.push(`quotation: ${text}`);
     const copied = copiedWords(text, sources);
     if (copied) found.push(`copied "${copied}": ${text}`);
@@ -119,7 +151,7 @@ function comparisonProblems(edit: Edit, summaries: Map<Group, string>, sources: 
 export function problems(event: Event, edit: Edit): Problem[] {
   const found: Problem[] = [];
   const articles = kept(event, edit);
-  const byId = new Map(articles.map(a => [articleId(a.url), a]));
+  const byId = sourcesOf(event, edit);
   const texts = [...articles.map(textOf), ...Object.values(edit.hebrew ?? {}), ...(edit.links ?? []).map(l => l.title)];
 
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(edit.slug)) found.push({ text: `slug: ${edit.slug}` });
@@ -143,7 +175,7 @@ export function problems(event: Event, edit: Edit): Problem[] {
         add(`not from this side's articles: ${text}`);
         continue;
       }
-      const reported = new Set(sources.flatMap(a => numbers(textOf(a!))));
+      const reported = new Set(sources.flatMap(a => numbers(a!.text)));
       const unknown = numbers(text).filter(n => !reported.has(n));
       if (unknown.length) add(`${unknown.join(', ')} not in its articles: ${text}`);
       if (hasQuotation(text)) add(`quotation: ${text}`);
@@ -158,13 +190,18 @@ export function problems(event: Event, edit: Edit): Problem[] {
   const summaries = new Map((Object.entries(edit.points) as [Group, Point[]][])
     .filter(([group, points]) => points.length && !failed.has(group))
     .map(([group, points]) => [group, points.map(p => p.text).join(' ')]));
-  for (const text of comparisonProblems(edit, summaries, texts)) found.push({ part: 'comparison', text });
+  for (const text of comparisonProblems(edit, summaries, byId, texts)) found.push({ part: 'comparison', text });
   return found;
 }
 
 /** Arabic articles that have no Hebrew headline yet. They are not shown. */
 export function untranslated(event: Event, edit: Edit): Article[] {
   return kept(event, edit).filter(a => a.lang === 'ar' && !/[א-ת]/.test(edit.hebrew?.[articleId(a.url)] ?? ''));
+}
+
+/** The sides that have articles and no summary. A side with only a headline gets a summary of one point from it. */
+export function unsummarised(event: Event, edit: Edit): Group[] {
+  return [...new Set([...sourcesOf(event, edit).values()].map(s => s.group))].filter(g => !edit.points[g]?.length);
 }
 
 export function toView(event: Event, edit: Edit): EventView {
@@ -181,7 +218,9 @@ export function toView(event: Event, edit: Edit): EventView {
   }
   const known = new Set(event.articles.map(a => a.url));
   for (const { sourceId, url, title } of edit.links ?? []) {
-    if (!known.has(url)) add(OUTLETS.get(sourceId)!.group, { sourceId, url, title, translated: false });
+    if (known.has(url)) continue;
+    const used = Object.values(edit.points).some(points => points.some(p => p.from.includes(articleId(url))));
+    add(OUTLETS.get(sourceId)!.group, { sourceId, url, title, translated: false, ...(used && { headlineUsed: true }) });
   }
   for (const [group, points] of Object.entries(edit.points)) {
     const side = sides[group as Group];
@@ -191,6 +230,6 @@ export function toView(event: Event, edit: Edit): EventView {
     slug: edit.slug, title: edit.title, topic: edit.topic, sides,
     updatedAt: kept(event, edit).at(-1)?.publishedAt ?? event.articles.at(-1)!.publishedAt,
     ...(edit.picture && { picture: edit.picture }),
-    ...(edit.comparison && !failed.has('comparison') && { comparison: edit.comparison }),
+    ...(edit.comparison && !failed.has('comparison') && { comparison: { ...edit.comparison, overview: edit.comparison.overview.map(p => p.text) } }),
   };
 }

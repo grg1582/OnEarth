@@ -1,7 +1,7 @@
 // Joins the events with what the editor wrote, into data/site.json (EventView[]). Problems are printed, and a
 // summary with a problem is left out.
 import type { Event } from './cluster.ts';
-import { findFor, problems, toView, untranslated, type Edit, type Edits } from './edit.ts';
+import { findFor, problems, toView, unsummarised, untranslated, type Edit, type Edits } from './edit.ts';
 import type { EventView } from './site/model.ts';
 import { EDITS_FILE, EVENTS_FILE, NO_EDITS, readJson, SITE_FILE, writeJson } from './store.ts';
 
@@ -20,6 +20,7 @@ for (const event of events) {
   used.add(edit);
   const found = problems(event, edit);
   for (const p of found) console.log(`${edit.slug}, ${p.part ?? 'event'}: ${p.text}`);
+  for (const group of unsummarised(event, edit)) console.log(`${edit.slug}, ${group}: no summary`);
   for (const a of untranslated(event, edit)) console.log(`${edit.slug}: no Hebrew headline, not shown: ${a.url}`);
   failed += found.length;
   if (found.every(p => p.part)) views.push(toView(event, edit));

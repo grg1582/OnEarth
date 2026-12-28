@@ -1,9 +1,9 @@
 // Adds data/draft.json, which the editor has just written, to data/edits.json, and prints its problems.
 // In the draft an event is named by its number in data/brief.md. Fields that the draft leaves out are kept
-// from the last run.
+// from the last run. In `from`, an article of `links` can be named by its address.
 import { articleId } from './article.ts';
 import type { Event } from './cluster.ts';
-import { findFor, problems, untranslated, type Edit, type Edits } from './edit.ts';
+import { findFor, problems, unsummarised, untranslated, type Edit, type Edits } from './edit.ts';
 import { EDITS_FILE, EVENTS_FILE, NO_EDITS, readJson, writeJson } from './store.ts';
 
 interface Draft {
@@ -34,6 +34,9 @@ for (const { number, also = [], ...fields } of draft.events) {
   const event: Event = { ...parts[0]!, articles: parts.flatMap(e => e.articles) };
   const before = findFor(event, out.events);
   const edit = { points: {}, ...before, ...fields, read: ids(event) } as Edit;
+  for (const point of [...Object.values(edit.points).flat(), ...edit.comparison?.overview ?? []]) {
+    point.from = point.from.map(id => URL.canParse(id) ? articleId(id) : id);
+  }
   // The old comparison is of the old summaries.
   if (fields.points && !fields.comparison) delete edit.comparison;
   edit.hebrew = { ...before?.hebrew, ...fields.hebrew };
@@ -41,6 +44,10 @@ for (const { number, also = [], ...fields } of draft.events) {
   for (const p of problems(event, edit)) {
     failed++;
     console.log(`${edit.slug}, ${p.part ?? 'event'}: ${p.text}`);
+  }
+  for (const group of unsummarised(event, edit)) {
+    failed++;
+    console.log(`${edit.slug}, ${group}: no summary`);
   }
   for (const a of untranslated(event, edit)) {
     failed++;
