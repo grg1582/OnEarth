@@ -54,7 +54,7 @@ document.querySelector('[data-login]').addEventListener('submit', e => { e.preve
 for (const form of document.querySelectorAll('[data-report]')) {
   form.addEventListener('submit', e => {
     e.preventDefault();
-    form.querySelector('[role=status]').textContent = 'תודה. באתר עצמו הדיווח יישלח אלינו, בתצוגה הזאת הוא לא נשלח.';
+    form.querySelector('[role=status]').textContent = 'תודה. באתר עצמו הדיווח יישלח, ובתצוגה הזאת הוא לא נשלח.';
   });
 }
 </script></body></html>

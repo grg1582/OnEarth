@@ -13,7 +13,7 @@ for (const form of document.querySelectorAll('[data-report]')) {
       });
       if (!res.ok) throw new Error(String(res.status));
       form.reset();
-      status.textContent = 'תודה, הדיווח התקבל ונבדוק אותו.';
+      status.textContent = 'תודה, הדיווח התקבל וייבדק.';
     } catch {
       status.textContent = 'הדיווח לא נשלח. אפשר לנסות שוב בעוד דקה, או לכתוב לנו מייל מעמוד האודות.';
     }

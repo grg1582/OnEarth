@@ -69,7 +69,7 @@ ${body}
     pages: [
       ...shown.map(e => ({ ...full(siteHref(e.slug), `${e.title} | ${name}`, eventPage(e, siteHref), EVENT_DAYS), title: e.title })),
       full('/about', `אודות ויצירת קשר | ${name}`, aboutPage(siteHref, options.email)),
-      full('/ratings', `איך אנחנו מסווגים אתרים | ${name}`, ratingsPage()),
+      full('/ratings', `איך האתרים מסווגים | ${name}`, ratingsPage()),
       full('/404', `העמוד לא נמצא | ${name}`, missingPage(siteHref)),
       page('/login', name, loginPage()),
       page('/stats-login', `נתוני שימוש | ${name}`, statsLoginPage()),
