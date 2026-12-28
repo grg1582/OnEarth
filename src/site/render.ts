@@ -162,17 +162,35 @@ const FROM: Record<Slot, string> = {
   right: 'מהימין', center: 'מהמרכז', 'center-left': 'מהמרכז-שמאל', left: 'מהשמאל', haredi: 'מהמגזר החרדי', arab: 'מהחברה הערבית',
 };
 
-/** The share of articles by side, and which outlets covered the event. */
-function distribution(event: EventView): string {
+/** The most circles in a column. When there are more outlets, the last circle says how many are not shown. */
+const COLUMN_MAX = 6;
+
+function column(ids: string[]): string {
+  if (ids.length <= COLUMN_MAX) return ids.map(icon).join('');
+  const shown = ids.slice(0, COLUMN_MAX - 1);
+  return `${shown.map(icon).join('')}<span class="src more">+${ids.length - shown.length}</span>`;
+}
+
+/** Beside the summary: how many outlets covered the event, and how the articles are split between the sides. */
+function coverage(event: EventView): string {
   const { share, leader } = shares(event);
   const cards = cardsBySlot(event);
+  const outlets = Object.fromEntries(SLOTS.map(s => [s, [...new Set(cards[s].map(c => c.sourceId))]])) as Record<Slot, string[]>;
+  const rows: [string, string | number][] = [
+    ['סך כל מקורות החדשות', countSources(event)],
+    ...SLOTS.map((s): [string, number] => [SLOT_NAMES[s], outlets[s].length]),
+    ['עדכון אחרון', time(event.updatedAt)],
+    ['פילוח הסיקור', leader ? `${share[leader]}% ${SLOT_NAMES[leader]}` : 'שוויון'],
+  ];
   const line = leader ? `${share[leader]}% מהכתבות הן ${FROM[leader]}` : 'אין קבוצה אחת שפרסמה יותר מכולן';
-  const columns = SLOTS.map(s => {
-    const outlets = [...new Set(cards[s].map(c => c.sourceId))];
-    return `<li class="${outlets.length ? `c-${s}` : 'none'}"><div><p>${outlets.map(icon).join('')}</p></div>${SLOT_NAMES[s]}</li>`;
-  }).join('');
-  return `<section class="split"><h2>פילוח הסיקור</h2><p>${line}</p>
-${bar(share)}<ul class="columns">${columns}</ul></section>`;
+  const segments = SLOTS.filter(s => share[s]).map(s =>
+    `<span class="c-${s}" style="flex-grow:${share[s]}" title="${SLOT_NAMES[s]}">${share[s]}%</span>`).join('');
+  const columns = SLOTS.map(s =>
+    `<li class="${outlets[s].length ? `c-${s}` : 'none'}"><div><p>${column(outlets[s])}</p></div>${SLOT_NAMES[s]}</li>`).join('');
+  return `<aside class="coverage-side"><section class="details"><h2>פרטי הסיקור</h2>
+<dl>${rows.map(([name, value]) => `<div><dt>${name}</dt><dd>${value}</dd></div>`).join('')}</dl></section>
+<section class="split"><h2>פילוח הסיקור</h2><p>${line}</p>
+<div class="bar">${segments}</div><ul class="columns">${columns}</ul></section></aside>`;
 }
 
 function card(c: Card, slot: Slot): string {
@@ -236,7 +254,7 @@ ${panels}
 <textarea id="${event.slug}-text" name="text" rows="3" maxlength="1000" required></textarea>
 <button type="submit">שליחה</button><p role="status"></p></form></details>
 </div>
-${distribution(event)}
+${coverage(event)}
 ${articles(event)}
 </article></main>`;
 }

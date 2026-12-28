@@ -72,6 +72,15 @@ test('N12 is counted as center-left in the split, while its summary stays with t
   assert.equal(html.match(/role="tab" /g)?.length, 5);
 });
 
+test('the coverage details count each outlet once', () => {
+  const e = event({ sides: { center: { points: [], cards: [card(), card(), card({ sourceId: 'maariv' }), card({ sourceId: 'n12' })] } } });
+  const html = eventPage(e, href);
+  assert.ok(html.includes('<dt>סך כל מקורות החדשות</dt><dd>3</dd>'));
+  assert.ok(html.includes('<dt>מרכז</dt><dd>2</dd>'));
+  assert.ok(html.includes('<dt>ימין</dt><dd>0</dd>'));
+  assert.ok(html.includes('<dt>פילוח הסיקור</dt><dd>75% מרכז</dd>'));
+});
+
 test('an outlet that cannot be read is marked as a headline and a link', () => {
   const linked = card({ sourceId: 'now14', title: 'כותרת מהחיפוש', publishedAt: undefined });
   const html = eventPage(event({ sides: { right: { points: [], cards: [linked] }, center: { points: [], cards: [card()] } } }), href);
