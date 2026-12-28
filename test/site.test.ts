@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Card, EventView } from '../src/site/model.ts';
 import { nearestCity } from '../src/site/cities.ts';
-import { coveredGroups, eventPage, home, openingGroup, percentages } from '../src/site/render.ts';
+import { eventPage, home, openingGroup, percentages } from '../src/site/render.ts';
 import { hebrewDate, hebrewNumber, sunset } from '../src/site/today.js';
 
 const card = (over: Partial<Card> = {}): Card => ({
@@ -10,7 +10,7 @@ const card = (over: Partial<Card> = {}): Card => ({
   publishedAt: '2026-12-28T10:00:00.000Z', ...over,
 });
 const event = (over: Partial<EventView> = {}): EventView => ({
-  slug: 'a', title: 'אירוע', topic: 'כלכלה', facts: 'עובדות', updatedAt: '2026-12-28T10:00:00.000Z',
+  slug: 'a', title: 'אירוע', topic: 'כלכלה', updatedAt: '2026-12-28T10:00:00.000Z',
   sides: { center: { points: ['נקודה'], cards: [card()] }, left: { points: [], cards: [card({ sourceId: 'haaretz' })] } },
   ...over,
 });
@@ -23,10 +23,12 @@ test('a side with no coverage gets a disabled button and no panel', () => {
   assert.ok(!html.includes('id="a-right"'));
 });
 
-test('exactly one summary is open, and it belongs to a side with coverage', () => {
+test('exactly one side is open, and it has a summary when any side has one', () => {
   for (const slug of ['a', 'b', 'c', 'd']) {
     const e = event({ slug });
-    assert.ok(coveredGroups(e).includes(openingGroup(e)!));
+    assert.equal(openingGroup(e), 'center');
+    const none = event({ slug, sides: { left: { points: [], cards: [card({ sourceId: 'haaretz' })] } } });
+    assert.equal(openingGroup(none), 'left');
     assert.equal(eventPage(e, href).match(/aria-selected="true"/g)?.length, 1);
   }
 });

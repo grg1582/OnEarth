@@ -58,9 +58,11 @@ function cardsBySlot(event: EventView): Record<Slot, Card[]> {
  */
 export function openingGroup(event: EventView): Group | undefined {
   const covered = coveredGroups(event);
+  const summarised = covered.filter(g => event.sides[g]!.points.length);
+  const from = summarised.length ? summarised : covered;
   let sum = 0;
   for (const c of event.slug) sum += c.charCodeAt(0);
-  return covered[sum % covered.length];
+  return from[sum % from.length];
 }
 
 export function header(href: Href): string {
@@ -226,7 +228,6 @@ export function eventPage(event: EventView, href: Href): string {
   return `<main class="wrap"><article class="event"><div class="story">
 <p class="meta">${esc(event.topic)}, עודכן ${time(event.updatedAt)}</p>
 <h1>${esc(event.title)}</h1>
-<p class="facts">${esc(event.facts)}</p>
 <div class="sides"><div class="tabs" role="tablist" aria-label="סיכום לפי קבוצה">${tabs}</div>
 ${panels}
 <p class="note">סיכום בבינה מלאכותית, מתוך הפרסומים של כל קבוצה. כתבות שמופיעות רק ככותרת וקישור לא נכללו בו.</p></div>

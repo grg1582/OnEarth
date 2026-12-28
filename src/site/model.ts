@@ -34,8 +34,6 @@ export interface EventView {
   slug: string;
   title: string;
   topic: string;
-  /** Facts that do not depend on one side's account. */
-  facts: string;
   updatedAt: string;
   picture?: Picture;
   /** A group with no coverage is absent. */
