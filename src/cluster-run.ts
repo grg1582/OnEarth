@@ -1,11 +1,14 @@
 import { articleId, type Article } from './article.ts';
-import { center, cluster, placeStories, rejoin, separate, toEvents } from './cluster.ts';
+import { center, cluster, findEvents, placeStories, rejoin, separate, toEvents } from './cluster.ts';
 import type { Edits } from './edit.ts';
 import { embed } from './embed.ts';
 import type { FrontStory } from './front-pages.ts';
 import { GROUP_NAMES, SOURCES } from './sources.ts';
-import { ARTICLES_FILE, EDITS_FILE, EVENTS_FILE, FRONT_FILE, NO_EDITS, readJson, writeJson } from './store.ts';
+import { ARTICLES_FILE, EDITS_FILE, EVENTS_FILE, FRONT_FILE, NO_EDITS, OPEN_STORIES_FILE, readJson, writeJson } from './store.ts';
 import { isInScope } from './topic.ts';
+
+/** The editor looks at this many stories of each home page. */
+const MAIN_PLACES = 3;
 
 const all = await readJson<Article[]>(ARTICLES_FILE, []);
 // The group comes from the current ratings, not from when the article was saved.
@@ -21,12 +24,22 @@ const embedded = center(await embed([...articles.map((a) => `${a.title}. ${a.exc
 const vectors = embedded.slice(0, articles.length);
 const at = new Map(articles.map((a, i) => [articleId(a.url), i]));
 const indexes = (ids: string[]) => ids.flatMap((id) => at.get(id) ?? []);
-const written = (await readJson<Edits>(EDITS_FILE, NO_EDITS)).events
+const edits = await readJson<Edits>(EDITS_FILE, NO_EDITS);
+const written = edits.events
   .map((e) => ({ kept: indexes(e.read.filter((id) => !e.dropped?.includes(id))), dropped: indexes(e.dropped ?? []) }));
 const clusters = separate(rejoin(cluster(vectors), written.map((w) => w.kept)), written);
-const places = placeStories(front, embedded.slice(articles.length), articles, vectors, clusters);
-const events = toEvents(articles, clusters, new Date(), places);
+const clusterOf = (slug: string) => {
+  const first = written[edits.events.findIndex((e) => e.slug === slug)]?.kept[0];
+  return clusters.findIndex((c) => c.includes(first ?? -1));
+};
+const chosen = new Map(Object.entries(edits.stories ?? {}).map(([id, slug]) => [id, clusterOf(slug)] as const).filter(([, n]) => n >= 0));
+const found = findEvents(front, embedded.slice(articles.length), articles, vectors, clusters, chosen);
+const events = toEvents(articles, clusters, new Date(), placeStories(front, found, clusters));
 await writeJson(EVENTS_FILE, events);
+// A main story in a group that is too small for an event may be another side of one that is on the list.
+const inEvents = new Set(events.flatMap((e) => e.articles.map((a) => a.url)));
+const isOpen = (s: FrontStory, i: number) => s.place <= MAIN_PLACES && !clusters[found[i] ?? -1]?.some((a) => inEvents.has(articles[a]!.url));
+await writeJson(OPEN_STORIES_FILE, front.filter(isOpen));
 
 const names = new Map(SOURCES.map((s) => [s.id, s.name]));
 console.log(`${all.length} articles, ${articles.length} in scope, ${events.length} events from four outlets or more\n`);

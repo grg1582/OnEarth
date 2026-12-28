@@ -4,8 +4,9 @@ import { writeFile } from 'node:fs/promises';
 import { articleId, type Article } from './article.ts';
 import type { Event } from './cluster.ts';
 import { findFor, problems, unsummarised, untranslated, type Edits } from './edit.ts';
+import { readOpenings, type FrontStory } from './front-pages.ts';
 import { GROUP_NAMES, LINK_ONLY, SOURCES, type Group } from './sources.ts';
-import { EDITS_FILE, EVENTS_FILE, NO_EDITS, readJson } from './store.ts';
+import { EDITS_FILE, EVENTS_FILE, NO_EDITS, OPEN_STORIES_FILE, readJson } from './store.ts';
 
 /** More than the site shows, because some events are skipped. */
 const EVENTS = 14;
@@ -54,5 +55,9 @@ const out = events.map((event, i) => {
   return [head, title, ...summaries.length ? ['Summaries:', ...summaries] : [], ...todo.length ? ['Problems:', ...todo] : [], ...added.length ? ['New articles:', byGroup(added)] : [],
     ...earlier.length ? ['Earlier headlines:', byGroup(earlier, 0)] : [], ...links.length ? ['Links, headline only:', ...links] : []].join('\n');
 });
+const stories = await readJson<FrontStory[]>(OPEN_STORIES_FILE, []);
+const openings = await readOpenings(stories);
+const open = stories.map((s, i) => `- [${articleId(s.url)}] ${names.get(s.sourceId)}, place ${s.place}: ${s.title}\n  ${openings[i] || '(the article could not be read)'}`);
+if (open.length) out.push(`## Main stories of home pages that belong to no event\n${open.join('\n')}`);
 await writeFile('data/brief.md', `${out.join('\n\n')}\n`);
-console.log(`data/brief.md: ${events.length} events, ${out.filter(t => /\nNew\n/.test(t)).length} new, ${out.filter(t => t.endsWith('\nNo change')).length} unchanged`);
+console.log(`data/brief.md: ${events.length} events, ${out.filter(t => /\nNew\n/.test(t)).length} new, ${out.filter(t => t.endsWith('\nNo change')).length} unchanged, ${open.length} main stories without an event`);

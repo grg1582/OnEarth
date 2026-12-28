@@ -89,6 +89,25 @@ export function parseFrontPage(html: string, page: FrontPage): FrontStory[] {
     .map(([key, url], i) => ({ sourceId: page.sourceId, place: i + 1, url, title: titles.get(key)!.slice(0, 200) }));
 }
 
+const OPENING_LENGTH = 700;
+
+/** What an article's page says at its start: the description that it gives for links to it, and its first lines. */
+export function parseOpening(html: string): string {
+  const tag = html.match(/<meta\b[^>]*>/gi)?.find((t) => /\b(?:name|property)=["']?(?:og:)?description\b/i.test(t)) ?? '';
+  const content = /\bcontent=(?:"([^"]*)"|'([^']*)')/i.exec(tag);
+  let lines = '';
+  const body = /"articleBody"\s*:\s*("(?:[^"\\]|\\.)*")/.exec(html)?.[1];
+  try {
+    lines = JSON.parse(body ?? '""') as string;
+  } catch { /* The description is enough. */ }
+  return decode(`${content?.[1] ?? content?.[2] ?? ''} ${lines.replace(/<[^>]+>/g, ' ')}`).replace(/\s+/g, ' ').trim().slice(0, OPENING_LENGTH);
+}
+
+/** Reads the start of each story's article, so that the editor can see which event it is about. Empty when it cannot be read. */
+export async function readOpenings(stories: FrontStory[]): Promise<string[]> {
+  return Promise.all(stories.map((s) => fetchText(s.url).then(parseOpening, () => '')));
+}
+
 /** Reads the home pages. One that fails is reported and left out. */
 export async function readFrontPages(): Promise<{ stories: FrontStory[]; errors: string[] }> {
   const errors: string[] = [];

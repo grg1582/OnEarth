@@ -7,6 +7,8 @@ export const ARTICLES_FILE = 'data/articles.json';
 /** What the popular outlets show first (FrontStory[]). */
 export const FRONT_FILE = 'data/front.json';
 export const EVENTS_FILE = 'data/events.json';
+/** Main stories of the home pages that belong to none of the events (FrontStory[]). The editor decides about them. */
+export const OPEN_STORIES_FILE = 'data/open-stories.json';
 /** What the editor wrote. */
 export const EDITS_FILE = 'data/edits.json';
 export const NO_EDITS: Edits = { events: [], skipped: [] };

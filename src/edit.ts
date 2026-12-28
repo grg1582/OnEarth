@@ -45,6 +45,8 @@ export interface Edit {
 export interface Edits {
   events: Edit[];
   skipped: { read: string[]; why: string }[];
+  /** The event (its slug) of a home page story whose headline did not show it, by the id of the story's address. */
+  stories?: Record<string, string>;
 }
 
 export interface Problem {

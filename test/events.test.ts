@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Article } from '../src/article.ts';
-import { cluster, placeStories, rejoin, score, separate, toEvents } from '../src/cluster.ts';
+import { articleId, type Article } from '../src/article.ts';
+import { cluster, findEvents, placeStories, rejoin, score, separate, toEvents } from '../src/cluster.ts';
+import { parseOpening } from '../src/front-pages.ts';
 import { mergeArticles } from '../src/store.ts';
 import { isInScope } from '../src/topic.ts';
 
@@ -68,7 +69,11 @@ test('an event that popular outlets show first comes before one with more covera
   const clusters = [[0, 1, 2], [3, 4]];
   const story = (sourceId: string, place: number, url: string) => ({ sourceId, place, url, title: 't' });
   const stories = [story('n12', 1, 'https://www.b.example/2/?ref=home'), story('walla', 2, 'https://w.example/9'), story('walla', 3, 'https://b.example/1'), story('ynet', 1, 'https://y.example/7')];
-  const places = placeStories(stories, [[1, 0], [0.6, 0.8], [1, 0], [-1, 0]].map((x) => Float32Array.from(x)), list, vectors, clusters);
+  const find = (chosen?: Map<string, number>) => findEvents(stories, [[1, 0], [0.6, 0.8], [1, 0], [-1, 0]].map((x) => Float32Array.from(x)), list, vectors, clusters, chosen);
+  assert.deepEqual(find(), [1, 1, 1, undefined]);
+  // The editor's choice comes first.
+  assert.deepEqual(find(new Map([[articleId(stories[0]!.url), 0], [articleId(stories[3]!.url), 0]])), [0, 1, 1, 0]);
+  const places = placeStories(stories, find(), clusters);
   // By address, by headline, a lower place of the same outlet, and a story that belongs to no event.
   assert.deepEqual(places, [{}, { n12: 1, walla: 2 }]);
   const now = new Date('2026-12-28T12:00:00Z');
@@ -100,4 +105,10 @@ test('an event that was written about stays whole when its articles are split', 
 
 test('a dropped article leaves its event, and stays in another one', () => {
   assert.deepEqual(separate([[0, 1, 2], [3, 4]], [{ kept: [0, 1], dropped: [2, 4] }]), [[0, 1], [2], [3, 4]]);
+});
+
+test('the start of an article is read from its description and its first lines', () => {
+  const html = '<meta charset="utf-8"><meta name="description" content="מה &quot;קרה&quot;"/><script>{"articleBody":"שורה \\"ראשונה\\" <b>כאן</b>"}</script>';
+  assert.equal(parseOpening(html), 'מה "קרה" שורה "ראשונה" כאן');
+  assert.equal(parseOpening('<p>ללא תיאור</p>'), '');
 });

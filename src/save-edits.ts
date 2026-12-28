@@ -4,12 +4,15 @@
 import { articleId } from './article.ts';
 import type { Event } from './cluster.ts';
 import { findFor, problems, unsummarised, untranslated, type Edit, type Edits } from './edit.ts';
-import { EDITS_FILE, EVENTS_FILE, NO_EDITS, readJson, writeJson } from './store.ts';
+import type { FrontStory } from './front-pages.ts';
+import { EDITS_FILE, EVENTS_FILE, FRONT_FILE, NO_EDITS, readJson, writeJson } from './store.ts';
 
 interface Draft {
   /** `also` holds the numbers of other events in the brief that are the same story. Run `cluster` again to join them. */
   events: (Partial<Edit> & { number: number; also?: number[] })[];
   skipped?: { number: number; why: string }[];
+  /** The number of the event that a home page story is about, by the id that the brief gives. */
+  stories?: Record<string, number>;
 }
 
 const events = await readJson<Event[]>(EVENTS_FILE, []);
@@ -54,6 +57,15 @@ for (const { number, also = [], ...fields } of draft.events) {
     console.log(`${edit.slug}: no Hebrew headline: ${articleId(a.url)} ${a.title}`);
   }
 }
+// A choice is kept for as long as the story is on the home page.
+const onFront = new Set((await readJson<FrontStory[]>(FRONT_FILE, [])).map(s => articleId(s.url)));
+const stories = Object.entries(draft.stories ?? {}).map(([id, number]): [string, string] => {
+  if (!onFront.has(id)) throw new Error(`No home page has the story ${id}`);
+  const slug = findFor(eventAt(number), out.events)?.slug;
+  if (!slug) throw new Error(`Event ${number} has not been written, so ${id} cannot be put in it`);
+  return [id, slug];
+});
+out.stories = Object.fromEntries([...Object.entries(saved.stories ?? {}).filter(([id]) => onFront.has(id)), ...stories]);
 await writeJson(EDITS_FILE, out);
 console.log(`${EDITS_FILE}: ${out.events.length} events, ${failed} problems`);
 if (failed) process.exitCode = 1;

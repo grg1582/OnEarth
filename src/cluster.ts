@@ -1,4 +1,4 @@
-import type { Article } from './article.ts';
+import { articleId, type Article } from './article.ts';
 import { FRONT_PAGES, storyKey, type FrontStory } from './front-pages.ts';
 import { SOURCES, type Group } from './sources.ts';
 
@@ -115,28 +115,33 @@ const EVENT_HALF_LIFE_HOURS = 8;
 const OUTLETS_TO_START = 3;
 
 /**
- * Finds the event of each home page story, as an index into `clusters`: by its address, or else by the headlines
- * that are closest to its own.
+ * Finds the event of each home page story, as an index into `clusters`: by what the editor chose, by its address, or else
+ * by the headlines that are closest to its own. `chosen` has the editor's choices, by the id of the story's address.
  */
-export function placeStories(
+export function findEvents(
   stories: FrontStory[], storyVectors: Float32Array[], articles: Article[], vectors: Float32Array[], clusters: number[][],
-): Record<string, number>[] {
-  const places: Record<string, number>[] = clusters.map(() => ({}));
+  chosen: Map<string, number> = new Map(),
+): (number | undefined)[] {
   const at = new Map(clusters.flatMap((c, n) => c.map((i) => [storyKey(articles[i]!.url), n] as const)));
   const dot = (a: Float32Array, b: Float32Array) => a.reduce((sum, x, k) => sum + x * b[k]!, 0);
-  for (const [s, story] of stories.entries()) {
-    let found = at.get(storyKey(story.url));
-    if (found === undefined) {
-      const close = clusters.map((c) => {
-        const nearest = c.map((i) => dot(storyVectors[s]!, vectors[i]!)).sort((a, b) => b - a).slice(0, 3);
-        return nearest.reduce((sum, x) => sum + x, 0) / nearest.length;
-      });
-      const best = close.reduce((b, x, n) => (x > close[b]! ? n : b), 0);
-      if ((close[best] ?? 0) >= STORY_THRESHOLD) found = best;
-    }
-    if (found === undefined) continue;
-    const event = places[found]!;
-    event[story.sourceId] = Math.min(event[story.sourceId] ?? Infinity, story.place);
+  return stories.map((story, s) => {
+    const known = chosen.get(articleId(story.url)) ?? at.get(storyKey(story.url));
+    if (known !== undefined) return known;
+    const close = clusters.map((c) => {
+      const nearest = c.map((i) => dot(storyVectors[s]!, vectors[i]!)).sort((a, b) => b - a).slice(0, 3);
+      return nearest.reduce((sum, x) => sum + x, 0) / nearest.length;
+    });
+    const best = close.reduce((b, x, n) => (x > close[b]! ? n : b), 0);
+    return (close[best] ?? 0) >= STORY_THRESHOLD ? best : undefined;
+  });
+}
+
+/** The highest place of each event on each home page. `found` comes from findEvents. */
+export function placeStories(stories: FrontStory[], found: (number | undefined)[], clusters: number[][]): Record<string, number>[] {
+  const places: Record<string, number>[] = clusters.map(() => ({}));
+  for (const [s, { sourceId, place }] of stories.entries()) {
+    const event = places[found[s] ?? -1];
+    if (event) event[sourceId] = Math.min(event[sourceId] ?? Infinity, place);
   }
   return places;
 }
