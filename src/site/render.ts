@@ -91,8 +91,7 @@ export function header(href: Href): string {
 }
 
 export function footer(href: Href): string {
-  return `<footer><p class="wrap"><a href="${href('about')}">אודות ויצירת קשר</a> <a href="${href('ratings')}">איך האתרים מסווגים</a>
-<span>סיכומים: בינה מלאכותית</span></p></footer>`;
+  return `<footer><p class="wrap"><a href="${href('about')}">אודות ויצירת קשר</a> <a href="${href('ratings')}">איך האתרים מסווגים</a></p></footer>`;
 }
 
 // Drawn and not written, because a letter sits at a different height in each phone's font.
