@@ -7,7 +7,7 @@ const EXCLUDED_PATH =
 const EXCLUDED_CATEGORY =
   /ספורט|לייף ?סטייל|אופנה|בידור|תרבות|רכילות|סלבס|אוכל|מתכונ|תיירות|תיירים|רכב|דיגיטל|טלוויזיה|מוזיקה|בית ועיצוב|הורוסקופ|יהדות|חסידי|ברנז|رياض|فن|فنانين|شعر|سيارات|مطبخ|أبراج|موضة|منوعات|وفيات/;
 
-export function isInScope(a: Article): boolean {
+export function isInScope(a: Pick<Article, 'url' | 'categories'>): boolean {
   let path = '';
   try {
     path = decodeURIComponent(new URL(a.url).pathname);

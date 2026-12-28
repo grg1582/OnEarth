@@ -10,7 +10,7 @@ export interface SourceResult {
   errors: string[];
 }
 
-async function fetchText(url: string, userAgent: string): Promise<string> {
+export async function fetchText(url: string, userAgent = USER_AGENT): Promise<string> {
   const res = await fetch(url, { headers: { 'user-agent': userAgent }, signal: AbortSignal.timeout(25_000) });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.text();
@@ -22,7 +22,7 @@ export async function fetchSource(source: Source): Promise<SourceResult> {
   const byUrl = new Map<string, Article>();
   for (const url of source.urls) {
     try {
-      const found = parseFeed(await fetchText(url, source.userAgent ?? USER_AGENT), source);
+      const found = parseFeed(await fetchText(url, source.userAgent), source);
       if (found.length === 0) errors.push(`${url}: no articles found`);
       for (const a of found) byUrl.set(a.url, a);
     } catch (e) {

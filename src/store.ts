@@ -4,6 +4,8 @@ import type { Article } from './article.ts';
 import type { Edits } from './edit.ts';
 
 export const ARTICLES_FILE = 'data/articles.json';
+/** What the popular outlets show first (FrontStory[]). */
+export const FRONT_FILE = 'data/front.json';
 export const EVENTS_FILE = 'data/events.json';
 /** What the editor wrote. */
 export const EDITS_FILE = 'data/edits.json';

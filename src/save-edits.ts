@@ -7,7 +7,8 @@ import { findFor, problems, untranslated, type Edit, type Edits } from './edit.t
 import { EDITS_FILE, EVENTS_FILE, NO_EDITS, readJson, writeJson } from './store.ts';
 
 interface Draft {
-  events: (Partial<Edit> & { number: number })[];
+  /** `also` holds the numbers of other events in the brief that are the same story. Run `cluster` again to join them. */
+  events: (Partial<Edit> & { number: number; also?: number[] })[];
   skipped?: { number: number; why: string }[];
 }
 
@@ -28,8 +29,9 @@ const out: Edits = {
 };
 for (const { number, why } of draft.skipped ?? []) out.skipped.push({ read: ids(eventAt(number)), why });
 let failed = 0;
-for (const { number, ...fields } of draft.events) {
-  const event = eventAt(number);
+for (const { number, also = [], ...fields } of draft.events) {
+  const parts = [number, ...also].map(eventAt);
+  const event: Event = { ...parts[0]!, articles: parts.flatMap(e => e.articles) };
   const before = findFor(event, out.events);
   const edit = { points: {}, ...before, ...fields, read: ids(event) } as Edit;
   edit.hebrew = { ...before?.hebrew, ...fields.hebrew };

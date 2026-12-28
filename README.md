@@ -42,7 +42,7 @@ The first `cluster` run downloads a language model of about 280 MB into `.cache/
 - `BY_POPULARITY` in the same file is a fixed order, from the most to the least visited site. Each side's articles follow it, and an outlet repeats only after the others had a turn. The full list takes the sides in turn, starting with the side whose summary is open.
 - `src/topic.ts` leaves out sport, celebrity news and lifestyle.
 - `src/cluster.ts` joins articles on one event by the similarity of their text, across Hebrew and Arabic.
-- Events are ranked by the coverage of the last 24 hours: first the number of outlets, then of sides, then of articles.
+- Events are ranked by their place on the home pages of the popular outlets in `src/front-pages.ts`: the main story of one home page gives an event 1, the second gives 1/2, the third 1/3, and so on. The rest go by the coverage of the last 24 hours: first the number of outlets, then of sides, then of articles. An event needs four outlets.
 - `docs/update.md` is what the scheduled task does on each run.
 - `src/edit.ts` holds what the editor writes about an event and the checks on it. Every point of a summary names the articles it comes from. A point with a number that they do not have, a quotation, copied wording or an outlet's name removes that side's summary.
 - `src/summary-check.ts` finds quotations and copied wording in a summary. Summaries are always in our own words.

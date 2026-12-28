@@ -1,8 +1,11 @@
 import type { Article } from './article.ts';
+import { storyKey, type FrontStory } from './front-pages.ts';
 import type { Group } from './sources.ts';
 
 /** Two groups of articles join when their average similarity is at least this. */
 export const THRESHOLD = 0.5;
+/** A home page story belongs to an event when its similarity to the event's three closest articles is at least this. */
+const STORY_THRESHOLD = 0.55;
 
 export interface Event {
   /** The address of the event's first article, so that the key stays the same as reports are added. */
@@ -10,6 +13,8 @@ export interface Event {
   articles: Article[];
   sourceIds: string[];
   groups: Group[];
+  /** Its highest place on the home page of each popular outlet that shows it. 1 is the main story. */
+  front: Record<string, number>;
 }
 
 /** Removes what all the vectors share, which makes unrelated news less similar. */
@@ -80,8 +85,47 @@ export function rejoin(clusters: number[][], written: number[][]): number[][] {
   return out;
 }
 
-/** An event is ranked by its coverage in this time, so that yesterday's story goes down by itself. */
+/** Takes articles that the editor dropped from an event out of its cluster, each into one of its own. */
+export function separate(clusters: number[][], written: { kept: number[]; dropped: number[] }[]): number[][] {
+  return written.reduce((all, { kept, dropped }) => all.flatMap((c) => {
+    if (!c.some((i) => kept.includes(i))) return [c];
+    const out = c.filter((i) => dropped.includes(i));
+    return out.length ? [c.filter((i) => !out.includes(i)), ...out.map((i) => [i])] : [c];
+  }), clusters);
+}
+
+/** An event's coverage is counted in this time, so that yesterday's story goes down by itself. */
 const RANK_HOURS = 24;
+
+/**
+ * Finds the event of each home page story, as an index into `clusters`: by its address, or else by the headlines
+ * that are closest to its own.
+ */
+export function placeStories(
+  stories: FrontStory[], storyVectors: Float32Array[], articles: Article[], vectors: Float32Array[], clusters: number[][],
+): Record<string, number>[] {
+  const places: Record<string, number>[] = clusters.map(() => ({}));
+  const at = new Map(clusters.flatMap((c, n) => c.map((i) => [storyKey(articles[i]!.url), n] as const)));
+  const dot = (a: Float32Array, b: Float32Array) => a.reduce((sum, x, k) => sum + x * b[k]!, 0);
+  for (const [s, story] of stories.entries()) {
+    let found = at.get(storyKey(story.url));
+    if (found === undefined) {
+      const close = clusters.map((c) => {
+        const nearest = c.map((i) => dot(storyVectors[s]!, vectors[i]!)).sort((a, b) => b - a).slice(0, 3);
+        return nearest.reduce((sum, x) => sum + x, 0) / nearest.length;
+      });
+      const best = close.reduce((b, x, n) => (x > close[b]! ? n : b), 0);
+      if ((close[best] ?? 0) >= STORY_THRESHOLD) found = best;
+    }
+    if (found === undefined) continue;
+    const event = places[found]!;
+    event[story.sourceId] = Math.min(event[story.sourceId] ?? Infinity, story.place);
+  }
+  return places;
+}
+
+/** The main story of a home page gives an event 1, the second gives 1/2, the third 1/3, and so on. */
+export const frontScore = (front: Record<string, number>) => Object.values(front).reduce((sum, place) => sum + 1 / place, 0);
 
 /** Some outlets publish one article at two addresses. */
 function withoutRepeats(articles: Article[]): Article[] {
@@ -93,13 +137,15 @@ function withoutRepeats(articles: Article[]): Article[] {
 }
 
 /**
- * Builds events, with the most widely covered in the last day first: by number of outlets, then of groups,
- * then of articles. An event needs `minSources` outlets in that time.
+ * Builds events, in the order of the site: first the ones that are highest on the home pages of the popular
+ * outlets. The rest, and equal ones, go by the coverage of the last day: number of outlets, then of groups,
+ * then of articles. An event needs `minSources` outlets in that time, or on
+ * their home pages now, because with fewer there is little to compare. `places` comes from placeStories.
  */
-export function toEvents(articles: Article[], clusters: number[][], now: Date, minSources = 2): Event[] {
+export function toEvents(articles: Article[], clusters: number[][], now: Date, places: Record<string, number>[] = [], minSources = 4): Event[] {
   const recent = now.getTime() - RANK_HOURS * 3_600_000;
   return clusters
-    .map((indexes) => {
+    .map((indexes, n) => {
       const list = withoutRepeats(indexes.map((i) => articles[i]!).sort((a, b) => a.publishedAt.localeCompare(b.publishedAt)));
       const latest = list.filter((a) => Date.parse(a.publishedAt) >= recent);
       const event: Event = {
@@ -107,11 +153,14 @@ export function toEvents(articles: Article[], clusters: number[][], now: Date, m
         articles: list,
         sourceIds: [...new Set(list.map((a) => a.sourceId))],
         groups: [...new Set(list.map((a) => a.group))],
+        front: places[n] ?? {},
       };
-      const rank = [new Set(latest.map((a) => a.sourceId)).size, new Set(latest.map((a) => a.group)).size, latest.length] as const;
+      const rank = [
+        frontScore(event.front), new Set([...latest.map((a) => a.sourceId), ...Object.keys(event.front)]).size, new Set(latest.map((a) => a.group)).size, latest.length,
+      ] as const;
       return { event, rank };
     })
-    .filter(({ rank }) => rank[0] >= minSources)
-    .sort((a, b) => b.rank[0] - a.rank[0] || b.rank[1] - a.rank[1] || b.rank[2] - a.rank[2])
+    .filter(({ rank }) => rank[1] >= minSources)
+    .sort((a, b) => b.rank[0] - a.rank[0] || b.rank[1] - a.rank[1] || b.rank[2] - a.rank[2] || b.rank[3] - a.rank[3])
     .map(({ event }) => event);
 }

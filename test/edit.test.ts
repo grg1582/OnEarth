@@ -11,7 +11,7 @@ const article = (over: Partial<Article>): Article => ({
 const right = article({});
 const arab = article({ url: 'https://x.example/arab', sourceId: 'arab48', group: 'arab', lang: 'ar', title: 'الوزير يعلن عن إصلاح', excerpt: '' });
 const left = article({ url: 'https://x.example/left', sourceId: 'haaretz', group: 'left', title: 'הרפורמה בדיור', excerpt: '' });
-const event: Event = { id: right.url, articles: [right, left, arab], sourceIds: ['kipa', 'haaretz', 'arab48'], groups: ['right', 'left', 'arab'] };
+const event: Event = { id: right.url, articles: [right, left, arab], sourceIds: ['kipa', 'haaretz', 'arab48'], groups: ['right', 'left', 'arab'], front: {} };
 const id = (a: Article) => articleId(a.url);
 const edit = (over: Partial<Edit> = {}): Edit => ({
   slug: 'housing', title: 'שר השיכון הציג תוכנית לדיור', topic: 'כלכלה', read: [], hebrew: { [id(arab)]: 'השר מודיע על רפורמה' },

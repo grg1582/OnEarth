@@ -1,3 +1,4 @@
+import { FRONT_PAGES } from '../front-pages.ts';
 import { BY_POPULARITY, GROUP_NAMES, LINK_ONLY, SLOT_NAMES, SOURCES, type Group, type Slot, type Source } from '../sources.ts';
 import type { Card, EventView, Picture } from './model.ts';
 
@@ -294,6 +295,8 @@ ${articles(event, open)}
 </article></main>`;
 }
 
+const FRONT_NAMES = new Intl.ListFormat('he').format(FRONT_PAGES.map(p => outletName(p.sourceId)));
+
 /** The address comes from a setting, because this code is public. */
 export function aboutPage(href: Href, email: string): string {
   return `<main class="wrap page about"><h1>אודות תמונה מלאה</h1>
@@ -306,6 +309,7 @@ export function aboutPage(href: Href, email: string): string {
 <h2>איך האתר עובד</h2>
 <ol><li><strong>איסוף.</strong> האתר עוקב אחרי ${SOURCES.length + LINK_ONLY.length} אתרי חדשות בעברית ובערבית.</li>
 <li><strong>קיבוץ.</strong> כתבות על אותו אירוע מרוכזות בעמוד אחד, תחת כותרת שמתארת מה קרה בלי לנקוט עמדה.</li>
+<li><strong>סדר.</strong> בראש העמוד הראשי נמצאים האירועים שמופיעים הכי גבוה בעמודי הבית של ${FRONT_NAMES}. אחריהם באים האירועים שהכי הרבה אתרים כתבו עליהם.</li>
 <li><strong>סיכום.</strong> לכל קבוצה נכתב סיכום קצר של מה שפורסם בה. הניסוח הוא שלי, בלי ציטוטים מהכתבות, אבל המונחים הם אלה שמקובלים באותה קבוצה. כך אפשר לראות לא רק מה כל צד מספר, אלא גם איך הוא מספר את זה.</li>
 <li><strong>השוואה.</strong> פילוח הסיקור מראה אילו אתרים כתבו על האירוע וכמה כתבות פרסמה כל קבוצה. גם שתיקה היא מידע: קבוצה שלא נמצא בה סיקור מופיעה באפור.</li>
 <li><strong>קריאה במקור.</strong> בהמשך העמוד מופיעות כותרות הכתבות, עם שם האתר וקישור לכתבה המלאה. הסיכום הוא נקודת פתיחה, ולא תחליף לקריאה במקור.</li></ol>

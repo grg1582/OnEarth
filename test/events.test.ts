@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Article } from '../src/article.ts';
-import { cluster, toEvents, rejoin } from '../src/cluster.ts';
+import { cluster, frontScore, placeStories, rejoin, separate, toEvents } from '../src/cluster.ts';
 import { mergeArticles } from '../src/store.ts';
 import { isInScope } from '../src/topic.ts';
 
@@ -24,7 +24,7 @@ test('ranks events by the number of outlets, then of groups, and drops those wit
     article({ url: 'c1', sourceId: 'jdn', group: 'haredi' }), article({ url: 'c2', sourceId: 'jdn', group: 'haredi' }),
     article({ url: 'd1', sourceId: 'ynet' }), article({ url: 'd2', sourceId: 'n12' }),
   ];
-  const events = toEvents(list, [[7, 8], [3, 4], [5, 6], [0, 1, 2]], new Date('2026-12-28T12:00:00Z'));
+  const events = toEvents(list, [[7, 8], [3, 4], [5, 6], [0, 1, 2]], new Date('2026-12-28T12:00:00Z'), [], 2);
   assert.deepEqual(events.map((e) => e.id), ['a1', 'b1', 'd1']);
 });
 
@@ -36,8 +36,26 @@ test('ranks events by the coverage of the last day, and counts a repeated articl
     article({ url: 'b1', sourceId: 'jdn', group: 'haredi' }), article({ url: 'b2', sourceId: 'jdn', group: 'haredi' }), article({ url: 'b3', sourceId: 'ynet' }),
     article({ url: 'c1', sourceId: 'jdn', group: 'haredi', publishedAt: old }), article({ url: 'c2', sourceId: 'ynet', publishedAt: old }),
   ];
-  const events = toEvents(list, [[0, 1, 2, 3], [4, 5, 6], [7, 8]], new Date('2026-12-28T12:00:00Z'));
+  const events = toEvents(list, [[0, 1, 2, 3], [4, 5, 6], [7, 8]], new Date('2026-12-28T12:00:00Z'), [], 2);
   assert.deepEqual(events.map((e) => [e.id, e.articles.length]), [['b1', 2], ['a1', 4]]);
+});
+
+test('an event that popular outlets show first comes before one with more coverage', () => {
+  const list = [
+    article({ url: 'https://a.example/1' }), article({ url: 'https://a.example/2', sourceId: 'n12' }), article({ url: 'https://a.example/3', sourceId: 'maariv' }),
+    article({ url: 'https://b.example/1' }), article({ url: 'https://b.example/2', sourceId: 'n12' }),
+  ];
+  const vectors = [[1, 0], [1, 0], [1, 0], [0, 1], [0, 1]].map((x) => Float32Array.from(x));
+  const clusters = [[0, 1, 2], [3, 4]];
+  const story = (sourceId: string, place: number, url: string) => ({ sourceId, place, url, title: 't' });
+  const stories = [story('n12', 1, 'https://www.b.example/2/?ref=home'), story('walla', 2, 'https://w.example/9'), story('walla', 3, 'https://b.example/1'), story('ynet', 1, 'https://y.example/7')];
+  const places = placeStories(stories, [[1, 0], [0.6, 0.8], [1, 0], [-1, 0]].map((x) => Float32Array.from(x)), list, vectors, clusters);
+  // By address, by headline, a lower place of the same outlet, and a story that belongs to no event.
+  assert.deepEqual(places, [{}, { n12: 1, walla: 2 }]);
+  assert.equal(frontScore(places[1]!), 1.5);
+  const now = new Date('2026-12-28T12:00:00Z');
+  assert.deepEqual(toEvents(list, clusters, now, places, 3).map((e) => e.id), ['https://b.example/1', 'https://a.example/1']);
+  assert.deepEqual(toEvents(list, clusters, now, [], 3).map((e) => e.id), ['https://a.example/1']);
 });
 
 test('keeps the first time seen, takes a changed headline, and drops old articles', () => {
@@ -60,4 +78,8 @@ test('leaves out sport and lifestyle, and keeps politics and health policy', () 
 test('an event that was written about stays whole when its articles are split', () => {
   assert.deepEqual(rejoin([[0, 1, 5], [2, 3], [4]], [[0, 1, 2]]), [[0, 1, 5, 2], [3], [4]]);
   assert.deepEqual(rejoin([[0, 1], [2]], [[2], []]), [[0, 1], [2]]);
+});
+
+test('a dropped article leaves its event, and stays in another one', () => {
+  assert.deepEqual(separate([[0, 1, 2], [3, 4]], [{ kept: [0, 1], dropped: [2, 4] }]), [[0, 1], [2], [3, 4]]);
 });
