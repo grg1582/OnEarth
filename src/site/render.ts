@@ -533,8 +533,7 @@ function codeForm(label: string, before = ''): string {
  * Everyone can see it, so it explains the site without showing an event.
  */
 export function loginPage(): string {
-  return `<main class="login welcome"><div><p class="logo">${MARK}<span>תמונה מלאה<small>${SLOGAN}</small></span></p>
-<h1>אותו אירוע, מכל הצדדים</h1>
+  return `<main class="login welcome"><div><h1 class="logo">${MARK}<span>תמונה מלאה<small>${SLOGAN}</small></span></h1>
 <p>אתר חדשות שמראה זה לצד זה איך כל חלקי התקשורת בישראל מסקרים את אירועי היום.</p>
 <div class="bar">${ORDER.map(g => `<span class="c-${g}">${GROUP_NAMES[g]}</span>`).join('')}</div>
 <ul><li>כתבות מ-${SOURCES.length + LINK_ONLY.length} אתרי חדשות, במקום אחד</li>
