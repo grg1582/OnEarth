@@ -8,10 +8,18 @@ export const GROUP_NAMES: Record<Group, string> = {
   arab: 'ערבי',
 };
 
+/** A place in the coverage split. It has one more side than the summaries, between center and left. */
+export type Slot = Group | 'center-left';
+
+export const SLOT_NAMES: Record<Slot, string> = { ...GROUP_NAMES, 'center-left': 'מרכז-שמאל' };
+
 export interface Source {
   id: string;
   name: string;
+  /** The side whose summary uses this outlet. */
   group: Group;
+  /** Where the outlet is counted in the split, when that is not its group. */
+  slot?: Slot;
   lang: 'he' | 'ar';
   kind: 'rss' | 'news-sitemap' | 'panet-home';
   urls: string[];
@@ -31,10 +39,11 @@ export const SOURCES: Source[] = [
   },
   { id: 'srugim', name: 'סרוגים', group: 'right', lang: 'he', kind: 'rss', urls: ['https://www.srugim.co.il/feed'] },
   { id: 'kipa', name: 'כיפה', group: 'right', lang: 'he', kind: 'rss', urls: ['https://www.kipa.co.il/feed'] },
+  { id: 'i24', name: 'i24NEWS', group: 'right', lang: 'he', kind: 'rss', urls: ['https://www.i24news.tv/he/rss'] },
 
   { id: 'ynet', name: 'ynet', group: 'center', lang: 'he', kind: 'rss', urls: ['https://www.ynet.co.il/Integration/StoryRss2.xml'] },
   {
-    id: 'n12', name: 'N12', group: 'center', lang: 'he', kind: 'rss',
+    id: 'n12', name: 'N12', group: 'center', slot: 'center-left', lang: 'he', kind: 'rss',
     urls: [
       'https://rcs.mako.co.il/rss/news-israel.xml',
       'https://rcs.mako.co.il/rss/news-military.xml',
@@ -42,6 +51,15 @@ export const SOURCES: Source[] = [
     ],
   },
   { id: 'maariv', name: 'מעריב', group: 'center', lang: 'he', kind: 'rss', urls: ['https://www.maariv.co.il/Rss/RssChadashot'] },
+  {
+    id: 'walla', name: 'וואלה', group: 'center', lang: 'he', kind: 'rss',
+    urls: ['https://rss.walla.co.il/feed/1', 'https://rss.walla.co.il/feed/22'],
+  },
+  {
+    id: 'globes', name: 'גלובס', group: 'center', lang: 'he', kind: 'rss',
+    urls: ['https://www.globes.co.il/webservice/rss/rssfeeder.asmx/FeederNode?iID=2'],
+  },
+  { id: 'calcalist', name: 'כלכליסט', group: 'center', lang: 'he', kind: 'rss', urls: ['https://www.calcalist.co.il/Integration/StoryRss2.xml'] },
 
   { id: 'haaretz', name: 'הארץ', group: 'left', lang: 'he', kind: 'rss', urls: ['https://www.haaretz.co.il/srv/htz---all-articles'] },
   { id: 'themarker', name: 'TheMarker', group: 'left', lang: 'he', kind: 'rss', urls: ['https://www.themarker.com/srv/tm-all-articles'] },
@@ -50,6 +68,9 @@ export const SOURCES: Source[] = [
   { id: 'kikar', name: 'כיכר השבת', group: 'haredi', lang: 'he', kind: 'rss', urls: ['https://www.kikar.co.il/feed'] },
   { id: 'jdn', name: 'JDN', group: 'haredi', lang: 'he', kind: 'rss', urls: ['https://www.jdn.co.il/feed/'] },
   { id: 'kolhai', name: 'קול חי', group: 'haredi', lang: 'he', kind: 'rss', urls: ['https://www.93fm.co.il/feed/'] },
+  // Carries the same articles as Behadrei Haredim, whose own site refuses automated reading.
+  { id: 'kore', name: 'כל רגע', group: 'haredi', lang: 'he', kind: 'rss', urls: ['https://www.kore.co.il/feed'] },
+  { id: 'hamechadesh', name: 'המחדש', group: 'haredi', lang: 'he', kind: 'rss', urls: ['https://hm-news.co.il/feed/'] },
 
   {
     id: 'arab48', name: 'ערב 48', group: 'arab', lang: 'ar', kind: 'rss',
@@ -57,18 +78,26 @@ export const SOURCES: Source[] = [
   },
   { id: 'panet', name: 'פאנט', group: 'arab', lang: 'ar', kind: 'panet-home', urls: ['https://panet.com/'] },
   { id: 'kularab', name: 'כל אל-ערב', group: 'arab', lang: 'ar', kind: 'news-sitemap', urls: ['https://kul-alarab.com/sitemap-news.xml'] },
+  { id: 'ashams', name: 'א-שמס', group: 'arab', lang: 'ar', kind: 'rss', urls: ['https://www.ashams.com/rss'] },
+  // The site asks robots to wait ten minutes between requests, so it is read once per run.
+  { id: 'sonara', name: 'א-סנארה', group: 'arab', lang: 'ar', kind: 'rss', urls: ['https://www.sonara.net/feed'] },
 ];
 
 /**
- * Outlets that refused automated reading when last checked.
- * `npm run check-sources` tries them again.
+ * Outlets that cannot be read automatically: their sites refuse it, or have no feed. Their articles
+ * appear only as a headline and a link, which come from a search engine and not from their sites,
+ * so the summaries do not use them. `npm run check-sources` tries the feeds again.
  */
-export const WAITING: Source[] = [
-  { id: 'now14', name: 'ערוץ 14', group: 'right', lang: 'he', kind: 'rss', urls: ['https://www.now14.co.il/feed/'] },
-  { id: 'kan', name: 'כאן חדשות', group: 'center', lang: 'he', kind: 'rss', urls: ['https://www.kan.org.il/rss'] },
+export const LINK_ONLY: Source[] = [
+  { id: 'now14', name: 'ערוץ 14', group: 'right', lang: 'he', kind: 'rss', urls: ['https://www.c14.co.il/feed/'] },
+  { id: 'inn', name: 'ערוץ 7', group: 'right', lang: 'he', kind: 'rss', urls: ['https://www.inn.co.il/rss.xml'] },
+  { id: 'kan', name: 'כאן 11', group: 'center', lang: 'he', kind: 'rss', urls: ['https://www.kan.org.il/rss'] },
+  { id: 'reshet13', name: 'חדשות 13', group: 'center', slot: 'center-left', lang: 'he', kind: 'rss', urls: [] },
   { id: 'davar', name: 'דבר', group: 'left', lang: 'he', kind: 'rss', urls: ['https://www.davar1.co.il/feed/'] },
   { id: 'zman', name: 'זמן ישראל', group: 'left', lang: 'he', kind: 'rss', urls: ['https://www.zman.co.il/feed/'] },
-  { id: 'bhol', name: 'בחדרי חרדים', group: 'haredi', lang: 'he', kind: 'rss', urls: ['https://www.bhol.co.il/rss'] },
-  // Readable from some networks, but not from GitHub's.
+];
+
+/** Outlets that are not shown yet. Haredim 10 is readable from some networks, but not from GitHub's. */
+export const WAITING: Source[] = [
   { id: 'haredim10', name: 'חרדים 10', group: 'haredi', lang: 'he', kind: 'rss', urls: ['https://www.ch10.co.il/feed/'] },
 ];

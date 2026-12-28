@@ -50,15 +50,32 @@ test('the split counts articles, and its percentages add up to 100', () => {
   assert.deepEqual(percentages([1, 1, 1, 0, 0]), [34, 33, 33, 0, 0]);
   assert.deepEqual(percentages([0, 0]), [0, 0]);
   const e = event({ sides: {
-    center: { points: [], cards: [card(), card(), card({ sourceId: 'n12' })] },
+    center: { points: [], cards: [card(), card(), card({ sourceId: 'maariv' })] },
     left: { points: [], cards: [card({ sourceId: 'haaretz' })] },
   } });
   const html = eventPage(e, href);
   assert.ok(html.includes('75% מהכתבות הן מהמרכז'));
-  assert.equal(html.match(/<li class="none">/g)?.length, 3);
+  assert.equal(html.match(/<li class="none">/g)?.length, 4);
   // In the list below the lead: the leading side's share, and the number of outlets.
   assert.ok(home([event(), e], href).includes('75% מרכז, 3 מקורות'));
   assert.ok(!home([e, event()], href).includes('50% '), 'a tie names no leading side');
+});
+
+test('N12 is counted as center-left in the split, while its summary stays with the center', () => {
+  const e = event({ sides: { center: { points: ['נקודה'], cards: [card(), card({ sourceId: 'n12' }), card({ sourceId: 'n12' })] } } });
+  const html = eventPage(e, href);
+  assert.ok(html.includes('67% מהכתבות הן מהמרכז-שמאל'));
+  assert.match(html, /data-show="center-left" aria-pressed="false">מרכז-שמאל <small>2</);
+  assert.equal(html.match(/data-group="center-left" data-source="n12"/g)?.length, 2);
+  assert.equal(html.match(/role="tab" /g)?.length, 5);
+});
+
+test('an outlet that cannot be read is marked as a headline and a link', () => {
+  const linked = card({ sourceId: 'now14', title: 'כותרת מהחיפוש', publishedAt: undefined });
+  const html = eventPage(event({ sides: { right: { points: [], cards: [linked] }, center: { points: [], cards: [card()] } } }), href);
+  assert.ok(html.includes('<strong>ערוץ 14</strong>'));
+  assert.equal(html.match(/כותרת וקישור בלבד/g)?.length, 1);
+  assert.ok(html.indexOf('כותרת מהחיפוש') > html.lastIndexOf('<h3>כותרת</h3>'), 'an article with no known time comes last');
 });
 
 test('a picture is always shown with its author and licence', () => {

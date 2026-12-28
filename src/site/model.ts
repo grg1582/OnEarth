@@ -8,7 +8,8 @@ export interface Card {
   title: string;
   intro: string;
   translated: boolean;
-  publishedAt: string;
+  /** Absent when only a headline and a link are known. */
+  publishedAt?: string;
 }
 
 export interface Side {

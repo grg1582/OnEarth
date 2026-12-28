@@ -1,6 +1,7 @@
 :root { color-scheme: light; --ink: #111; --soft: #595959; --line: #d9d9d9; --fill: #ececec; }
 .c-right { --side: #5aa9e6; }
 .c-center { --side: #cbcbcb; }
+.c-center-left { --side: #f5b5ae; }
 .c-left { --side: #ee6055; }
 .c-haredi { --side: #bda6d6; }
 .c-arab { --side: #f7a43a; }
@@ -76,9 +77,11 @@ h1, h2 { line-height: 1.2; font-weight: 700; text-wrap: balance; }
 .split > p { margin-block: 6px 14px; }
 .bar { display: flex; gap: 2px; font-size: 14px; }
 .bar span { flex: 1 1 0; min-width: 38px; display: flex; flex-wrap: wrap; place-content: center; column-gap: 4px; padding-block: 6px; background: var(--side); line-height: 1.25; }
-.columns { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; text-align: center; font-size: 14px; }
-.columns div { height: 188px; margin-bottom: 6px; border-radius: 28px; background: #e2e2e2; }
+.columns { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; text-align: center; font-size: 14px; }
+.columns li { display: grid; grid-template-rows: 1fr 3em; line-height: 1.5; }
+.columns div { min-height: 188px; margin-bottom: 6px; border-radius: 28px; background: #e2e2e2; }
 .columns div p { display: flex; flex-direction: column; align-items: center; gap: 8px; padding-block: 6px; border-radius: 28px; background: var(--side); }
+.columns .src { width: min(48px, calc(100% - 2px)); height: auto; aspect-ratio: 1; }
 .columns .none p { display: none; }
 .columns .none { color: #6b6b6b; }
 .src { flex: none; display: grid; place-items: center; width: 48px; height: 48px; overflow: hidden; border-radius: 50%; border: 1px solid var(--line); background: #fff center / cover no-repeat; font-size: 12px; font-weight: 700; line-height: 1.05; text-align: center; }
@@ -115,8 +118,8 @@ h1, h2 { line-height: 1.2; font-weight: 700; text-wrap: balance; }
   .events li > a { gap: 14px; }
   .events h2 { font-size: 20px; }
   .events img { width: 104px; height: 104px; }
-  .filter { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .filter button { padding: 6px 0; line-height: 1.3; }
+  .filter { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .filter button { padding: 6px 0; font-size: 15px; line-height: 1.2; white-space: normal; }
   .filter small { display: block; width: fit-content; margin-inline: auto; }
 }
 @media (min-width: 1000px) {

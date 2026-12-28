@@ -24,8 +24,9 @@ The first `cluster` run downloads a language model of about 280 MB into `.cache/
 ## How it works
 
 - `src/sources.ts` lists the outlets and the group of each one. The groups are an editorial choice, not a measurement.
-- Only the headline, the short text from the feed, the link and the time are kept. Full articles are never read.
-- Requests name this project in the User-Agent. Outlets behind a bot check are left out, not worked around.
+- Only the headline, the short text from the feed, the link and the time are kept. Full articles are not read, except by hand on sites whose terms allow it.
+- Requests name this project in the User-Agent. A bot check is never worked around: those outlets are in `LINK_ONLY`, and appear only as a headline and a link that a search engine gives.
+- The coverage split has one more side than the summaries, center-left. A source's `slot` puts it there.
 - `src/topic.ts` leaves out sport, celebrity news and lifestyle.
 - `src/cluster.ts` joins articles on one event by the similarity of their text, across Hebrew and Arabic.
 - `src/site/render.ts` makes the pages. Every side gets the same space, and the summary that opens first changes between events.
