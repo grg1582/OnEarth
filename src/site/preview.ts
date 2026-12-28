@@ -38,7 +38,7 @@ ${view('login', loginPage(), false)}
 ${view('home', home(events, href))}
 ${events.map(e => view(e.slug, eventPage(e, href))).join('\n')}
 ${view('about', aboutPage(href, email))}
-${view('ratings', ratingsPage())}
+${view('ratings', ratingsPage(href))}
 <script type="module">
 ${await script(['tabs.js', 'articles.js', 'coverage.js', 'line.js'])}
 const views = [...document.querySelectorAll('[data-view]')];

@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { fontFaces, script, stylesheet } from './assets.ts';
 import type { EventView } from './model.ts';
 import { aboutPage, esc, eventPage, footer, header, home, loginPage, MARK_ICON, missingPage, ratingsPage, SLOGAN, statsLoginPage, statsPage, type Href } from './render.ts';
@@ -34,7 +35,8 @@ export async function buildSite(events: EventView[], options: { email: string; i
 
   const css = [await fontFaces((name, body) => add('f', name, 'font/woff2', body)), await stylesheet(), options.iconCss].join('\n');
   const style = add('f', 'style.css', 'text/css; charset=utf-8', css);
-  const code = add('f', 'site.js', 'text/javascript; charset=utf-8', await script(['tabs.js', 'articles.js', 'coverage.js', 'line.js', 'report.js']));
+  const code = add('f', 'site.js', 'text/javascript; charset=utf-8', await script(['tabs.js', 'articles.js', 'coverage.js', 'line.js', 'report.js', 'back.js']));
+  const theme = add('f', 'theme.js', 'text/javascript; charset=utf-8', await readFile(new URL('theme.js', import.meta.url)));
   const icon = add('f', 'icon.svg', 'image/svg+xml', MARK_ICON);
 
   const shown = events.map((e): EventView => {
@@ -56,6 +58,7 @@ export async function buildSite(events: EventView[], options: { email: string; i
 <meta name="theme-color" content="#f3f3f3">
 <link rel="icon" href="${icon}" type="image/svg+xml">
 <link rel="stylesheet" href="${style}">
+<script src="${theme}"></script>
 <script type="module" src="${code}"></script>
 </head><body data-here="">
 ${body}
@@ -69,7 +72,7 @@ ${body}
     pages: [
       ...shown.map(e => ({ ...full(siteHref(e.slug), `${e.title} | ${name}`, eventPage(e, siteHref), EVENT_DAYS), title: e.title })),
       full('/about', `אודות ויצירת קשר | ${name}`, aboutPage(siteHref, options.email)),
-      full('/ratings', `איך האתרים מסווגים | ${name}`, ratingsPage()),
+      full('/ratings', `איך האתרים מסווגים | ${name}`, ratingsPage(siteHref)),
       full('/404', `העמוד לא נמצא | ${name}`, missingPage(siteHref)),
       page('/login', name, loginPage()),
       page('/stats-login', `נתוני שימוש | ${name}`, statsLoginPage()),

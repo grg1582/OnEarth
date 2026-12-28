@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Card, EventView } from '../src/site/model.ts';
 import { nearestCity } from '../src/site/cities.ts';
-import { aboutPage, eventPage, footer, home, openingGroup, percentages } from '../src/site/render.ts';
+import { stylesheet } from '../src/site/assets.ts';
+import { aboutPage, eventPage, footer, home, openingGroup, percentages, ratingsPage } from '../src/site/render.ts';
 import { BY_POPULARITY, LINK_ONLY, SOURCES } from '../src/sources.ts';
 import { hebrewDate, hebrewNumber, sunset } from '../src/site/today.js';
 
@@ -148,4 +149,14 @@ test('a reader is matched to the nearest city', () => {
   assert.equal(nearestCity(32.7, 35.29)?.name, 'נצרת');
   assert.equal(nearestCity(31.78, 35.2)?.name, 'ירושלים');
   assert.equal(nearestCity(51.5, -0.1), undefined);
+});
+
+test('the dark colours are the same by choice and by device', async () => {
+  const lists = [...(await stylesheet()).matchAll(/color-scheme: dark;[^}]+/g)].map(m => m[0].trim());
+  assert.equal(lists.length, 2);
+  assert.equal(lists[0], lists[1]);
+});
+
+test('the pages of explanations have a link back', () => {
+  for (const html of [ratingsPage(href), aboutPage(href, 'desk@example.com')]) assert.match(html, /<a class="back" href="[^"]+" data-back>/);
 });

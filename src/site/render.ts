@@ -73,16 +73,18 @@ export function openingGroup(event: EventView): Group | undefined {
 
 export const SLOGAN = 'לקרוא, להשוות, להחליט לבד';
 
-/** A picture frame around one subject. It is black, so that it favours no side's colour. */
+/** A picture frame around one subject. It is black or white, so that it favours no side's colour. */
 const MARK = '<svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M1.3 7.5V1.3H7.5M16.5 1.3H22.7V7.5M22.7 16.5V22.7H16.5M7.5 22.7H1.3V16.5"/><circle cx="12" cy="12" r="5.2"/></svg>';
 
 /** The same mark as a browser tab's icon, where the page's styles do not apply. */
 export const MARK_ICON = MARK.replace('class="mark"', 'xmlns="http://www.w3.org/2000/svg"')
-  .replace('<path ', '<path fill="none" stroke="#111" stroke-width="2.6" ').replace('<circle ', '<circle fill="#111" ');
+  .replace('<path ', '<style>path{fill:none;stroke:#111;stroke-width:2.6}circle{fill:#111}@media(prefers-color-scheme:dark){path{stroke:#fff}circle{fill:#fff}}</style><path ');
+
+const THEME_BUTTON = `<button class="theme" type="button" aria-label="מצב כהה" title="מצב כהה או בהיר"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="moon" d="M20 14.2A8.2 8.2 0 0 1 9.8 4 8.2 8.2 0 1 0 20 14.2Z"/><g class="sun"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2M12 19.4v2M2.6 12h2M19.4 12h2M5.4 5.4l1.4 1.4M17.2 17.2l1.4 1.4M5.4 18.6l1.4-1.4M17.2 6.8l1.4-1.4"/></g></svg></button>`;
 
 export function header(href: Href): string {
   return `<div class="today"><div class="wrap"><p><span data-hebrew-date></span> <span data-gregorian-date></span></p>
-<p><span data-city></span><b data-temperature></b></p></div></div>
+<p><span data-city></span><b data-temperature></b></p>${THEME_BUTTON}</div></div>
 <header class="top"><div class="wrap">
 <a class="logo" href="${href('home')}">${MARK}<span>תמונה מלאה<small>${SLOGAN}</small></span></a>
 <a href="${href('ratings')}">איך האתרים מסווגים</a>
@@ -297,9 +299,13 @@ ${articles(event, open)}
 
 const FRONT_NAMES = new Intl.ListFormat('he').format(FRONT_PAGES.map(p => outletName(p.sourceId)));
 
+function back(href: Href): string {
+  return `<a class="back" href="${href('home')}" data-back><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>חזרה לאתר</a>`;
+}
+
 /** The address comes from a setting, because this code is public. */
 export function aboutPage(href: Href, email: string): string {
-  return `<main class="wrap page about"><h1>אודות תמונה מלאה</h1>
+  return `<main class="wrap page about">${back(href)}<h1>אודות תמונה מלאה</h1>
 <p class="lead">תמונה מלאה מראה איך אותו אירוע מסופר בכל חלקי התקשורת בישראל. במקום להוסיף עוד גרסה אחת לסיפור, האתר מציג זו לצד זו את הגרסאות של הימין, המרכז, השמאל, התקשורת החרדית והתקשורת הערבית, כדי שאפשר יהיה להשוות ביניהן ולגבש דעה עצמאית.</p>
 
 <h2>למה הקמתי את האתר</h2>
@@ -329,7 +335,7 @@ export function aboutPage(href: Href, email: string): string {
 <p>את כותרות האירועים ואת הסיכומים כותבת בינה מלאכותית, על סמך הכותרות והתקצירים שהאתרים מפרסמים. לפני הפרסום כל סיכום עובר בדיקה אוטומטית מול המקורות שלו, וסיכום שלא תואם להם, או שמעתיק מהם משפטים, אינו מתפרסם. הבדיקה מקטינה את הסיכון לטעות אבל לא מבטלת אותו, ולכן בכל עמוד אירוע אפשר לדווח על טעות.</p>
 
 <h2>פרטיות</h2>
-<p>האתר לא מבקש שם או כתובת מייל, ולא שומר מי קרא מה. הדפדפן זוכר שהוקלד קוד כניסה, ובאילו ימים בחודש האחרון האתר נפתח בו. כך אפשר לספור כמה אנשים חוזרים לאתר בלי לדעת מי הם. האתר סופר גם כמה פעמים נפתח כל אירוע, בלי לשמור מי פתח אותו.</p>
+<p>האתר לא מבקש שם או כתובת מייל, ולא שומר מי קרא מה. הדפדפן זוכר שהוקלד קוד כניסה, אם נבחר מצב כהה או בהיר, ובאילו ימים בחודש האחרון האתר נפתח בו. כך אפשר לספור כמה אנשים חוזרים לאתר בלי לדעת מי הם. האתר סופר גם כמה פעמים נפתח כל אירוע, בלי לשמור מי פתח אותו.</p>
 <p>העיר שבראש העמוד היא הערכה לפי החיבור לאינטרנט. היא משמשת רק להצגת התאריך העברי ומזג האוויר, ולא נשמרת. מדיווח על טעות נשמרים הטקסט, העמוד והשעה בלבד.</p>
 
 <h2>יצירת קשר</h2>
@@ -341,9 +347,9 @@ export function aboutPage(href: Href, email: string): string {
 <p class="email"><a href="mailto:${esc(email)}" dir="ltr">${esc(email)}</a></p></main>`;
 }
 
-export function ratingsPage(): string {
+export function ratingsPage(href: Href): string {
   const groups = SLOTS.map(slot => `<section><h3>${SLOT_NAMES[slot]}</h3><p>${[...SOURCES, ...LINK_ONLY].filter(s => slotOf(s) === slot).sort((a, b) => byPopularity(a.id, b.id)).map(s => esc(s.name)).join(', ')}</p></section>`).join('\n');
-  return `<main class="wrap page"><h1>איך האתרים מסווגים</h1>
+  return `<main class="wrap page">${back(href)}<h1>איך האתרים מסווגים</h1>
 <p>כל אתר חדשות שייך לקבוצה אחת קבועה. הסיווג מתאר את קו המערכת של האתר או את הקהל שהוא פונה אליו. הוא לא ציון על איכות או על אמינות, והוא לא נקבע לפי כתבה בודדת.</p>
 <p>הסיווג הוא החלטה של העורכים ולא מדידה. מי שחושב שנפלה טעות יכול לערער, ואם סיווג ישתנה, ייכתב כאן מה השתנה ולמה.</p>
 <div class="groups">${groups}</div>
