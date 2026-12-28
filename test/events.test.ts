@@ -42,10 +42,14 @@ test('a place on a home page counts less as the report and the event get older',
   const now = new Date('2026-12-28T12:00:00Z');
   const event = (publishedAt: string, front: Record<string, number>) => ({ articles: [article({ publishedAt })], front });
   const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
-  near(score(event(now.toISOString(), { ynet: 1 }), now), 1 + 1 / 5);
-  near(score(event('2026-12-28T08:00:00.000Z', { ynet: 1 }), now), (1 + 1 / 5) / 2 * 0.5 ** (4 / 12));
+  const center = 3; // home pages that are read on this side
+  near(score(event(now.toISOString(), { ynet: 1 }), now), 2 / center + 1 / 5);
+  near(score(event('2026-12-28T08:00:00.000Z', { ynet: 1 }), now), (2 / center + 1 / 5) / 2 * 0.5 ** (4 / 12));
   // The feed of an outlet can lack the story that its home page shows.
-  near(score(event(now.toISOString(), { n12: 2 }), now), 1 / 2 + 1 / 5);
+  near(score(event(now.toISOString(), { n12: 2 }), now), 2 / center / 2 + 1 / 5);
+  // Every side weighs the same: all three home pages of the center give as much as the only one of the left.
+  near(score(event(now.toISOString(), { ynet: 1, maariv: 1, n12: 1 }), now), 2 + 1 / 5);
+  near(score(event(now.toISOString(), { haaretz: 1 }), now), 2 + 1 / 5);
   // Three outlets have reported on it since the morning, and each has a new report from this minute.
   const sources = ['ynet', 'haaretz', 'kipa'];
   const morning = sources.map((sourceId, i) => article({ url: `m${i}`, sourceId, publishedAt: '2026-12-28T00:00:00.000Z' }));

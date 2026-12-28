@@ -1,6 +1,6 @@
 import type { Article } from './article.ts';
-import { storyKey, type FrontStory } from './front-pages.ts';
-import type { Group } from './sources.ts';
+import { FRONT_PAGES, storyKey, type FrontStory } from './front-pages.ts';
+import { SOURCES, type Group } from './sources.ts';
 
 /** Two groups of articles join when their average similarity is at least this. */
 export const THRESHOLD = 0.5;
@@ -98,8 +98,14 @@ export function separate(clusters: number[][], written: { kept: number[]; droppe
 const RANK_HOURS = 24;
 /** After this time an outlet's report counts half as much, and after twice the time a quarter. */
 const HALF_LIFE_HOURS = 4;
-/** This many outlets with a report from this minute weigh as much as the main story of one home page. */
-const OUTLETS_PER_MAIN_STORY = 5;
+/** What an event gets from one side when it is the main story of all the home pages of that side. */
+const SIDE_POINTS = 2;
+/** The outlets whose home pages are read, by side. */
+const FRONT_SIDES = [...new Set(SOURCES.map((s) => s.group))]
+  .map((group) => SOURCES.filter((s) => s.group === group && FRONT_PAGES.some((p) => p.sourceId === s.id)).map((s) => s.id))
+  .filter((ids) => ids.length);
+/** What an event gets from an outlet that has a report from this minute. */
+const OUTLET_POINTS = 0.2;
 /** After this time an event stands half as high, however many reports still come in about it. */
 const EVENT_HALF_LIFE_HOURS = 12;
 /** An event is as old as the first report of this outlet, counted in the order in which they came. */
@@ -133,8 +139,9 @@ export function placeStories(
 }
 
 /**
- * How high an event stands on the site. The main story of a home page gives it 1, the second 1/2, the third 1/3, and so
- * on, and every outlet that reported on it gives a little more. Each of these fades with the age of that outlet's last
+ * How high an event stands on the site. The main story of a home page counts as 1, the second as 1/2, the third as 1/3, and
+ * so on. The average is taken within each side, and every side weighs the same, however many of its home pages are read.
+ * Every outlet that reported on the event gives a little more. Each of these fades with the age of that outlet's last
  * report, and the whole with the age of the event, so that a story from the morning does not lead the site all day because
  * of its follow-ups.
  */
@@ -150,8 +157,9 @@ export function score(event: Pick<Event, 'articles' | 'front'>, now: Date): numb
   // An outlet can show a story at the top that its feed does not have. The event's last report then gives the time.
   const left = (since: number, halfLife: number) => 0.5 ** (Math.max(0, now.getTime() - since) / 3_600_000 / halfLife);
   const fresh = (sourceId: string) => left(latest.get(sourceId) ?? newest, HALF_LIFE_HOURS);
-  const front = Object.entries(event.front).reduce((sum, [sourceId, place]) => sum + fresh(sourceId) / place, 0);
-  const outlets = [...latest.keys()].reduce((sum, sourceId) => sum + fresh(sourceId), 0) / OUTLETS_PER_MAIN_STORY;
+  const place = (sourceId: string) => (event.front[sourceId] ? fresh(sourceId) / event.front[sourceId] : 0);
+  const front = FRONT_SIDES.reduce((sum, ids) => sum + ids.reduce((n, id) => n + place(id), 0) / ids.length, 0) * SIDE_POINTS;
+  const outlets = [...latest.keys()].reduce((sum, sourceId) => sum + fresh(sourceId), 0) * OUTLET_POINTS;
   const start = [...first.values()].sort((a, b) => a - b).slice(0, OUTLETS_TO_START).at(-1)!;
   return (front + outlets) * left(start, EVENT_HALF_LIFE_HOURS);
 }
