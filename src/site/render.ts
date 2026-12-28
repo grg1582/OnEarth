@@ -1,5 +1,4 @@
 import { GROUP_NAMES, SOURCES, type Group } from '../sources.ts';
-import { CITIES } from './cities.ts';
 import type { Card, EventView } from './model.ts';
 
 /** Right to left on the screen, so that "right" is on the right. The order says nothing about importance. */
@@ -45,9 +44,8 @@ export function openingGroup(event: EventView): Group | undefined {
 }
 
 export function header(href: Href): string {
-  const cities = CITIES.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
   return `<div class="today"><div class="wrap"><p><span data-hebrew-date></span> <span data-gregorian-date></span></p>
-<p><select aria-label="העיר שלך" data-city>${cities}</select><b data-temperature></b></p></div></div>
+<p><span data-city></span><b data-temperature></b></p></div></div>
 <header class="top"><div class="wrap">
 <a class="logo" href="${href('home')}"><i aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></i>תמונה מלאה</a>
 <a href="${href('ratings')}">איך אנחנו מסווגים</a>

@@ -1,6 +1,6 @@
 export interface City { id: string; name: string; lat: number; lon: number }
 
-/** The reader is matched to the nearest one, and can choose another. */
+/** The reader is matched to the nearest one. */
 export const CITIES: City[] = [
   { id: 'jerusalem', name: 'ירושלים', lat: 31.77, lon: 35.21 },
   { id: 'tel-aviv', name: 'תל אביב', lat: 32.08, lon: 34.78 },

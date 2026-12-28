@@ -29,7 +29,9 @@ const view = (name: string, body: string, chrome = true) =>
 
 const css = await readFile(here('style.css'), 'utf8');
 const today = (await readFile(here('today.js'), 'utf8')).replaceAll('export function', 'function');
-const weather = JSON.stringify({ cities: CITIES, temperatures: await temperatures() });
+// The preview cannot tell where the reader is, so it always shows Tel Aviv.
+const city = CITIES.find(c => c.id === 'tel-aviv')!;
+const weather = JSON.stringify({ city, temperature: (await temperatures())[city.id] });
 const tabs = await readFile(here('tabs.js'), 'utf8');
 
 const html = `<!DOCTYPE html>
@@ -42,7 +44,7 @@ ${await fonts()}
 ${css}
 .try{padding:10px 18px;background:#ececec;font-size:14px;text-align:center}
 </style></head><body>
-<p class="try">תצוגה לתכנון, עם חדשות מ-28 בדצמבר. כל קוד כניסה יעבוד. המעלות נמדדו בזמן הכנת התצוגה.</p>
+<p class="try">תצוגה לתכנון, עם חדשות מ-28 בדצמבר. כל קוד כניסה יעבוד. העיר והמעלות הן לדוגמה.</p>
 ${view('login', loginPage(), false)}
 ${view('home', home(events, href))}
 ${events.map(e => view(e.slug, eventPage(e, href))).join('\n')}
@@ -51,25 +53,13 @@ ${view('ratings', ratingsPage())}
 {
 ${tabs}
 ${today}
-const { cities, temperatures } = ${weather};
-const showToday = id => {
-  const city = cities.find(c => c.id === id) ?? cities[0];
-  const now = new Date();
-  const put = (name, text) => { for (const el of document.querySelectorAll(name)) el.textContent = text; };
-  put('[data-hebrew-date]', hebrewDate(now, city.lat, city.lon));
-  put('[data-gregorian-date]', gregorianDate(now));
-  put('[data-temperature]', city.id in temperatures ? temperatures[city.id] + '°' : '');
-  for (const el of document.querySelectorAll('[data-city]')) el.value = city.id;
-};
-let saved;
-try { saved = localStorage.getItem('city'); } catch {}
-showToday(saved ?? 'tel-aviv');
-for (const el of document.querySelectorAll('[data-city]')) {
-  el.addEventListener('change', () => {
-    try { localStorage.setItem('city', el.value); } catch {}
-    showToday(el.value);
-  });
-}
+const { city, temperature } = ${weather};
+const now = new Date();
+const put = (name, text) => { for (const el of document.querySelectorAll(name)) el.textContent = text; };
+put('[data-hebrew-date]', hebrewDate(now, city.lat, city.lon));
+put('[data-gregorian-date]', gregorianDate(now));
+put('[data-city]', city.name);
+put('[data-temperature]', temperature === undefined ? '' : temperature + '°');
 const views = [...document.querySelectorAll('[data-view]')];
 const route = () => {
   const name = location.hash.slice(1);
