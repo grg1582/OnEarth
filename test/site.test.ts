@@ -173,11 +173,11 @@ test('the timeline has the newest event first, under the date of its day', () =>
 });
 
 test('the comparison is a tab of its own, and keeps one order of the sides', () => {
-  assert.ok(!eventPage(event(), href).includes('השוואת AI'));
+  assert.ok(!eventPage(event(), href).includes('השוואת הטיות'));
   const differences = [{ subject: 'הסיבה', views: [{ sides: ['left' as const], text: 'ב' }, { sides: ['arab' as const, 'right' as const], text: '<u>' }] }];
   const html = eventPage(event({ comparison: { overview: ['נקודה ראשונה'], differences } }), href);
   assert.equal(html.match(/role="tabpanel"/g)?.length, 3);
-  assert.match(html, /aria-controls="a-all" aria-selected="false"[^>]*>השוואת AI/);
+  assert.match(html, /aria-controls="a-all" aria-selected="false"[^>]*>השוואת הטיות/);
   const panel = html.slice(html.indexOf('id="a-all"'), html.indexOf('data-report'));
   assert.deepEqual([...panel.matchAll(/class="side c-(\w+)"/g)].map(m => m[1]), ['right', 'arab', 'left']);
   assert.ok(panel.includes('נקודה ראשונה') && !panel.includes('<u>'));

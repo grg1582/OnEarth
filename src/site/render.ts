@@ -353,7 +353,7 @@ export function eventPage(event: EventView, href: Href): string {
   const tabs = ORDER.map(g => event.sides[g]?.cards.length
     ? `<button type="button" role="tab" class="c-${g}" data-side="${g}" id="${id(g)}-tab" aria-controls="${id(g)}" aria-selected="${g === open}" tabindex="${g === open ? 0 : -1}">${GROUP_NAMES[g]}</button>`
     : `<button type="button" role="tab" aria-selected="false" aria-label="${GROUP_NAMES[g]}, אין סיקור" disabled>${GROUP_NAMES[g]}</button>`).join('')
-    + (event.comparison ? `<button type="button" role="tab" class="all" id="${event.slug}-all-tab" aria-controls="${event.slug}-all" aria-selected="false" tabindex="-1">השוואת AI</button>` : '');
+    + (event.comparison ? `<button type="button" role="tab" class="all" id="${event.slug}-all-tab" aria-controls="${event.slug}-all" aria-selected="false" tabindex="-1">השוואת הטיות</button>` : '');
 
   const panels = covered.map(g => {
     const { points, cards } = event.sides[g]!;
