@@ -17,6 +17,17 @@ export interface Side {
   cards: Card[];
 }
 
+/** A freely licensed picture of the subject, not of the event itself. */
+export interface Picture {
+  src: string;
+  alt: string;
+  author: string;
+  license: string;
+  licenseUrl: string;
+  /** The page the picture comes from. */
+  page: string;
+}
+
 export interface EventView {
   /** ASCII, used in the page address. */
   slug: string;
@@ -25,6 +36,7 @@ export interface EventView {
   /** Facts that do not depend on one side's account. */
   facts: string;
   updatedAt: string;
+  picture?: Picture;
   /** A group with no coverage is absent. */
   sides: Partial<Record<Group, Side>>;
 }

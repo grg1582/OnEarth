@@ -46,11 +46,7 @@ test('text from outlets cannot add markup or script links', () => {
   assert.ok(!/<script|<img|<u>|javascript:/.test(html));
 });
 
-test('the home page does not show the sides', () => {
-  assert.ok(!home([event()], href).includes('שמאל'));
-});
-
-test('the split counts outlets, and its percentages add up to 100', () => {
+test('the split counts articles, and its percentages add up to 100', () => {
   assert.deepEqual(percentages([1, 1, 1, 0, 0]), [34, 33, 33, 0, 0]);
   assert.deepEqual(percentages([0, 0]), [0, 0]);
   const e = event({ sides: {
@@ -58,8 +54,19 @@ test('the split counts outlets, and its percentages add up to 100', () => {
     left: { points: [], cards: [card({ sourceId: 'haaretz' })] },
   } });
   const html = eventPage(e, href);
-  assert.ok(html.includes('67% מהמקורות שסיקרו הם מהמרכז'));
+  assert.ok(html.includes('75% מהכתבות הן מהמרכז'));
   assert.equal(html.match(/<li class="none">/g)?.length, 3);
+  // In the list below the lead: the leading side's share, and the number of outlets.
+  assert.ok(home([event(), e], href).includes('75% מרכז, 3 מקורות'));
+  assert.ok(!home([e, event()], href).includes('50% '), 'a tie names no leading side');
+});
+
+test('a picture is always shown with its author and licence', () => {
+  const picture = { src: '/p.jpg', alt: 'נמל', author: 'Dana', license: 'CC BY 4.0', licenseUrl: 'https://example.com/l', page: 'https://example.com/p' };
+  const html = home([event({ picture }), event({ picture })], href);
+  assert.equal(html.match(/<img /g)?.length, 2);
+  assert.equal(html.match(/Dana, Wikimedia Commons/g)?.length, 3);
+  assert.ok(!home([event(), event()], href).includes('<img'));
 });
 
 test('the article tabs show how many articles each side has', () => {

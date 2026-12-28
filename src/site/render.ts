@@ -1,5 +1,5 @@
 import { GROUP_NAMES, SOURCES, type Group } from '../sources.ts';
-import type { Card, EventView } from './model.ts';
+import type { Card, EventView, Picture } from './model.ts';
 
 /** Right to left on the screen, so that "right" is on the right. The order says nothing about importance. */
 export const ORDER: Group[] = ['right', 'center', 'left', 'haredi', 'arab'];
@@ -60,18 +60,32 @@ export function footer(href: Href): string {
 </div></footer>`;
 }
 
-/** The list says nothing about sides. The split is shown only inside an event. */
+function credit(p: Picture): string {
+  return `תמונת ארכיון: <a href="${safeUrl(p.page)}">${esc(p.author)}, Wikimedia Commons</a>, ברישיון <a href="${safeUrl(p.licenseUrl)}">${esc(p.license)}</a>`;
+}
+
+function picture(p: Picture | undefined): string {
+  return p ? `<img src="${esc(p.src)}" alt="${esc(p.alt)}">` : '';
+}
+
 export function home(events: EventView[], href: Href): string {
   const items = events.map((e, i) => {
-    const total = coveredGroups(e).reduce((n, g) => n + e.sides[g]!.cards.length, 0);
-    return `<li${i === 0 ? ' class="lead"' : ''}><a href="${href(e.slug)}">
+    const { share, leader } = shares(e);
+    if (i === 0) {
+      return `<li class="lead"><a href="${href(e.slug)}">${picture(e.picture)}
+<div><h2>${esc(e.title)}</h2>${bar(share)}</div></a>
+${e.picture ? `<details class="credit"><summary aria-label="פרטי התמונה">i</summary><p>${credit(e.picture)}</p></details>` : ''}</li>`;
+    }
+    const sources = countSources(e);
+    return `<li><a href="${href(e.slug)}"><div>
 <p class="meta">${esc(e.topic)}, ${time(e.updatedAt)}</p>
 <h2>${esc(e.title)}</h2>
-<p class="facts">${esc(e.facts)}</p>
-<p class="meta">${countArticles(total)}</p>
-</a></li>`;
+<p class="coverage">${miniBar(share)}${leader ? `${share[leader]}% ${GROUP_NAMES[leader]}, ` : ''}${sources === 1 ? 'מקור אחד' : `${sources} מקורות`}</p>
+</div>${picture(e.picture)}</a></li>`;
   }).join('\n');
-  return `<main class="wrap home"><h1>אותו אירוע, חמש נקודות מבט</h1><ol class="events">${items}</ol></main>`;
+  const pictures = events.flatMap(e => e.picture ? [`<li>${esc(e.picture.alt)}. ${credit(e.picture)}</li>`] : []);
+  return `<main class="wrap home"><h1>אותו אירוע, חמש נקודות מבט</h1><ol class="events">${items}</ol>
+${pictures.length ? `<details class="credits"><summary>קרדיט לתמונות</summary><ul>${pictures.join('')}</ul></details>` : ''}</main>`;
 }
 
 function outletName(id: string): string {
@@ -95,24 +109,46 @@ export function percentages(counts: number[]): number[] {
   return whole;
 }
 
-const FROM: Record<Group, string> = { right: 'מהימין', center: 'מהמרכז', left: 'מהשמאל', haredi: 'חרדיים', arab: 'ערביים' };
-
-/** Which outlets covered the event, by side. Counts outlets, not articles. */
-function distribution(event: EventView): string {
-  const outlets = ORDER.map(g => [...new Set((event.sides[g]?.cards ?? []).map(c => c.sourceId))]);
-  const counts = outlets.map(o => o.length);
-  const share = percentages(counts);
+/** Each side's share of the articles on an event. `leader` is the side with the most, unless it is a tie. */
+function shares(event: EventView): { share: Record<Group, number>; leader: Group | undefined } {
+  const counts = ORDER.map(g => event.sides[g]?.cards.length ?? 0);
+  const whole = percentages(counts);
   const most = Math.max(...counts);
   const leaders = ORDER.filter((_, i) => counts[i] === most);
-  const line = leaders.length === 1
-    ? `${share[counts.indexOf(most)]}% מהמקורות שסיקרו הם ${FROM[leaders[0]!]}`
-    : leaders.length === coveredGroups(event).length
-      ? 'המקורות שסיקרו מתחלקים שווה בין הקבוצות'
-      : `הכי הרבה מקורות: ${leaders.map(g => GROUP_NAMES[g]).join(', ')}`;
-  const bar = ORDER.map((g, i) => counts[i] ? `<span class="c-${g}" style="flex-grow:${counts[i]}">${share[i]! >= 25 ? `${GROUP_NAMES[g]} ` : ''}<b>${share[i]}%</b></span>` : '').join('');
-  const columns = ORDER.map((g, i) => `<li class="${counts[i] ? `c-${g}` : 'none'}"><div><p>${outlets[i]!.map(icon).join('')}</p></div>${GROUP_NAMES[g]}</li>`).join('');
+  return {
+    share: Object.fromEntries(ORDER.map((g, i) => [g, whole[i]!])) as Record<Group, number>,
+    leader: leaders.length === 1 ? leaders[0] : undefined,
+  };
+}
+
+function countSources(event: EventView): number {
+  return new Set(coveredGroups(event).flatMap(g => event.sides[g]!.cards.map(c => c.sourceId))).size;
+}
+
+function bar(share: Record<Group, number>): string {
+  return `<div class="bar">${ORDER.filter(g => share[g]).map(g =>
+    `<span class="c-${g}" style="flex-grow:${share[g]}">${GROUP_NAMES[g]} <b>${share[g]}%</b></span>`).join('')}</div>`;
+}
+
+function miniBar(share: Record<Group, number>): string {
+  return `<span class="mini" aria-hidden="true">${ORDER.filter(g => share[g]).map(g =>
+    `<i class="c-${g}" style="flex-grow:${share[g]}"></i>`).join('')}</span>`;
+}
+
+const FROM: Record<Group, string> = {
+  right: 'מהימין', center: 'מהמרכז', left: 'מהשמאל', haredi: 'מהמגזר החרדי', arab: 'מהחברה הערבית',
+};
+
+/** The share of articles by side, and which outlets covered the event. */
+function distribution(event: EventView): string {
+  const { share, leader } = shares(event);
+  const line = leader ? `${share[leader]}% מהכתבות הן ${FROM[leader]}` : 'אין קבוצה אחת שפרסמה יותר מכולן';
+  const columns = ORDER.map(g => {
+    const outlets = [...new Set((event.sides[g]?.cards ?? []).map(c => c.sourceId))];
+    return `<li class="${outlets.length ? `c-${g}` : 'none'}"><div><p>${outlets.map(icon).join('')}</p></div>${GROUP_NAMES[g]}</li>`;
+  }).join('');
   return `<section class="split"><h2>פילוח הסיקור</h2><p>${line}</p>
-<div class="bar">${bar}</div><ul class="columns">${columns}</ul></section>`;
+${bar(share)}<ul class="columns">${columns}</ul></section>`;
 }
 
 function card(c: Card, group: Group): string {
@@ -187,7 +223,7 @@ export function ratingsPage(): string {
 <ul><li>לכל קבוצה אותו מקום ואותו אורך סיכום.</li>
 <li>הסיכום שנפתח ראשון מתחלף מאירוע לאירוע.</li>
 <li>הצבעים בפילוח נבחרו כדי להבדיל בין הקבוצות, ולא לפי צבעי מפלגות.</li>
-<li>האחוזים בפילוח סופרים אתרים שסיקרו את האירוע, ולא כתבות.</li>
+<li>האחוזים בפילוח הם לפי מספר הכתבות. אתר שפרסם כמה כתבות על אותו אירוע נספר כמה פעמים.</li>
 <li>כשקבוצה לא סיקרה אירוע, הכפתור שלה אפור. הכוונה היא רק לאתרים שברשימה הזאת.</li></ul></main>`;
 }
 

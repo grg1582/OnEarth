@@ -40,7 +40,7 @@ const filter = await readFile(here('articles.js'), 'utf8');
 const html = `<!DOCTYPE html>
 <html lang="he" dir="rtl"><head><meta charset="utf-8">
 <title>תמונה מלאה, תצוגה ראשונה</title>
-<meta name="claude:search" content="Clickable preview of a Hebrew news comparison site, similar to Ground News. The reader enters a code, picks an event, and switches between short summaries of how five groups of Israeli outlets covered it, with the articles listed below. White, black type, phone first.">
+<meta name="claude:search" content="Clickable preview of a Hebrew news comparison site, similar to Ground News. The reader enters a code, picks an event, and switches between short summaries of how five groups of Israeli outlets covered it, with the articles listed below. The home page has a large lead picture and a list with small pictures and coverage bars.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 ${await fonts()}
@@ -48,7 +48,7 @@ ${css}
 ${await iconStyles()}
 .try{padding:10px 18px;background:#ececec;font-size:14px;text-align:center}
 </style></head><body>
-<p class="try">תצוגה לתכנון, עם חדשות מ-28 בדצמבר. כל קוד כניסה יעבוד. העיר והמעלות הן לדוגמה.</p>
+<p class="try">תצוגה לתכנון, עם חדשות מ-28 בדצמבר. כל קוד כניסה יעבוד. העיר, המעלות והתמונות הן לדוגמה.</p>
 ${view('login', loginPage(), false)}
 ${view('home', home(events, href))}
 ${events.map(e => view(e.slug, eventPage(e, href))).join('\n')}
