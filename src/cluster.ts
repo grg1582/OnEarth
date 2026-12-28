@@ -104,9 +104,11 @@ const FRONT_POINTS = 2;
 const COVERAGE_POINTS = 1;
 /** The part of these points that each side gives. The Haredi side speaks to a smaller public. */
 const SIDE_WEIGHT: Record<Group, number> = { right: 1, center: 1, left: 1, haredi: 0.5, arab: 1 };
+/** Only one home page is read on the left, so it counts for less there. */
+const LEFT_FRONT_WEIGHT = 0.7;
 /** The outlets of each side, and those whose home pages are read. */
-const SIDES = (Object.keys(SIDE_WEIGHT) as Group[]).map((group) => ({ weight: SIDE_WEIGHT[group], ids: SOURCES.filter((s) => s.group === group).map((s) => s.id) }));
-const FRONT_SIDES = SIDES.map(({ weight, ids }) => ({ weight, ids: ids.filter((id) => FRONT_PAGES.some((p) => p.sourceId === id)) })).filter((s) => s.ids.length);
+const SIDES = (Object.keys(SIDE_WEIGHT) as Group[]).map((group) => ({ group, weight: SIDE_WEIGHT[group], ids: SOURCES.filter((s) => s.group === group).map((s) => s.id) }));
+const FRONT_SIDES = SIDES.map(({ group, weight, ids }) => ({ group, weight: group === 'left' ? weight * LEFT_FRONT_WEIGHT : weight, ids: ids.filter((id) => FRONT_PAGES.some((p) => p.sourceId === id)) })).filter((s) => s.ids.length);
 /** After this time an event stands half as high, however many reports still come in about it. */
 const EVENT_HALF_LIFE_HOURS = 8;
 /** An event is as old as the first report of this outlet, counted in the order in which they came. */

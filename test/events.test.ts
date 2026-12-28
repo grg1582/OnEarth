@@ -47,9 +47,9 @@ test('a place on a home page counts less as the report and the event get older',
   near(score(event('2026-12-28T08:00:00.000Z', { ynet: 1 }), now), (2 / center + 1 / 5) / 2 * 0.5 ** (4 / 8));
   // The feed of an outlet can lack the story that its home page shows.
   near(score(event(now.toISOString(), { n12: 2 }), now), 2 / center / 2 + 1 / 5);
-  // A side with more outlets does not weigh more: all three home pages of the center give as much as the only one of the left.
+  // A side with more outlets does not weigh more: all three home pages of the center give 2 together.
   near(score(event(now.toISOString(), { ynet: 1, maariv: 1, n12: 1 }), now), 2 + 1 / 5);
-  near(score(event(now.toISOString(), { haaretz: 1 }), now), 2 + 1 / 5);
+  near(score(event(now.toISOString(), { haaretz: 1 }), now), 2 * 0.7 + 1 / 5);
   near(score(event(now.toISOString(), { kikar: 1, kore: 1 }), now), 1 + 1 / 5);
   // Three outlets have reported on it since the morning, and each has a new report from this minute.
   const sources = ['ynet', 'haaretz', 'kipa'];
