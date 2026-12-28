@@ -212,18 +212,16 @@ function card(c: Card, slot: Slot): string {
   const meta = [
     c.publishedAt ? time(c.publishedAt) : '',
     c.translated ? 'תורגם מערבית' : '',
-    c.publishedAt ? '' : 'כותרת וקישור בלבד',
+    c.publishedAt ? '' : 'לא נכללה בסיכום',
   ].filter(Boolean).join(', ');
   return `<li data-group="${slot}" data-source="${esc(c.sourceId)}"><a href="${safeUrl(c.url)}" target="_blank" rel="noopener">
 <p class="by">${icon(c.sourceId)}<strong>${esc(outletName(c.sourceId))}</strong><span class="side c-${slot}">${SLOT_NAMES[slot]}</span></p>
 <h3>${esc(c.title)}</h3>
-${c.intro ? `<p>${esc(c.intro)}</p>` : ''}
 <p class="meta">${meta}</p></a></li>`;
 }
 
-/** All the articles, newest first, with a tab for each side, a search field and a filter by outlet. */
 /**
- * The full list takes one article from each side in turn, so that no side fills the top of it. It starts
+ * All the articles, with a tab for each side, a search field and a filter by outlet. The full list takes one article from each side in turn, so that no side fills the top of it. It starts
  * with the side whose summary is open. Showing one side leaves that side's own order.
  */
 function articles(event: EventView, open: Group | undefined): string {
@@ -244,7 +242,8 @@ function articles(event: EventView, open: Group | undefined): string {
 <div class="filter"><button type="button" data-show="" aria-pressed="true">הכל</button>${tabs}</div></div>
 <div id="${slug}-search" class="extra" hidden><input type="search" aria-label="חיפוש בכתבות" placeholder="חיפוש בכתבות" data-search></div>
 <div id="${slug}-outlets" class="extra outlets" hidden>${outlets.map(o => `<button type="button" data-outlet="${esc(o)}" aria-pressed="false">${esc(outletName(o))}</button>`).join('')}</div>
-<ul class="cards">${all.map(({ c, slot }) => card(c, slot)).join('\n')}</ul><p class="empty" hidden>אין כתבות שמתאימות לסינון.</p></section>`;
+<ul class="cards">${all.map(({ c, slot }) => card(c, slot)).join('\n')}</ul><p class="empty" hidden>אין כתבות שמתאימות לסינון.</p>
+<button type="button" class="more-articles" data-more hidden>עוד כתבות</button></section>`;
 }
 
 export function eventPage(event: EventView, href: Href): string {
@@ -269,7 +268,7 @@ export function eventPage(event: EventView, href: Href): string {
 <h1>${esc(event.title)}</h1>
 <div class="sides"><div class="tabs" role="tablist" aria-label="סיכום לפי קבוצה">${tabs}</div>
 ${panels}
-<p class="note">סיכום בבינה מלאכותית, מתוך הפרסומים של כל קבוצה. כתבות שמופיעות רק ככותרת וקישור לא נכללו בו.</p></div>
+<p class="note">סיכום בבינה מלאכותית, מתוך הפרסומים של כל קבוצה. כתבה שלא נכללה בו מסומנת ברשימת הכתבות.</p></div>
 <details class="report"><summary>דיווח על טעות</summary>
 <form data-report="${esc(event.slug)}"><label for="${event.slug}-text">מה לא נכון בעמוד?</label>
 <textarea id="${event.slug}-text" name="text" rows="3" maxlength="1000" required></textarea>
@@ -294,7 +293,7 @@ export function aboutPage(href: Href, email: string): string {
 <li><strong>קיבוץ.</strong> כתבות על אותו אירוע מרוכזות בעמוד אחד, תחת כותרת שמתארת מה קרה בלי לנקוט עמדה.</li>
 <li><strong>סיכום.</strong> לכל קבוצה נכתב סיכום קצר של מה שפורסם בה. הניסוח הוא שלנו, בלי ציטוטים מהכתבות, אבל המונחים הם אלה שמקובלים באותה קבוצה. כך אפשר לראות לא רק מה כל צד מספר, אלא גם איך הוא מספר את זה.</li>
 <li><strong>השוואה.</strong> פילוח הסיקור מראה אילו אתרים כתבו על האירוע וכמה כתבות פרסמה כל קבוצה. גם שתיקה היא מידע: קבוצה שלא מצאנו בה סיקור מופיעה באפור.</li>
-<li><strong>קריאה במקור.</strong> בהמשך העמוד מופיעות הכתבות עצמן, עם שם האתר וקישור. הסיכום הוא נקודת פתיחה, ולא תחליף לקריאת הכתבה המלאה.</li></ol>
+<li><strong>קריאה במקור.</strong> בהמשך העמוד מופיעות כותרות הכתבות, עם שם האתר וקישור לכתבה המלאה. הסיכום הוא נקודת פתיחה, ולא תחליף לקריאה במקור.</li></ol>
 
 <h2>העקרונות שלנו</h2>
 <ul><li><strong>עצמאות.</strong> האתר אינו שייך למפלגה, לגוף פוליטי או לכלי תקשורת. אין בו פרסומות, והוא אינו מקבל תרומות.</li>
@@ -327,7 +326,7 @@ export function ratingsPage(): string {
 <div class="groups">${groups}</div>
 <p>בכל קבוצה האתרים והכתבות מסודרים מהאתר הנצפה ביותר בישראל לפחות נצפה, לפי הדירוג של <a href="https://www.similarweb.com/">Similarweb</a> מהחודשים ספטמבר עד נובמבר 2026. המיקום של i24NEWS הוא הערכה, כי אין לו שם דירוג לישראל.</p>
 <p>קבוצת מרכז-שמאל מופיעה בפילוח הסיקור וברשימת הכתבות. בסיכומים היא חלק מהמרכז.</p>
-<p>את ${LINK_ONLY.map(s => esc(s.name)).join(', ')} אי אפשר לקרוא באופן אוטומטי. מהם מופיעים רק כותרת וקישור, והם לא נכללים בסיכומים. כך גם הכתבות הפוליטיות של N12.</p>
+<p>את ${LINK_ONLY.map(s => esc(s.name)).join(', ')} אי אפשר לקרוא באופן אוטומטי. הכתבות שלהם מופיעות ברשימת הכתבות, אבל לא נכללות בסיכומים. כך גם הכתבות הפוליטיות של N12.</p>
 <h2>איך שומרים על איזון</h2>
 <ul><li>לכל קבוצה אותו מקום בעמוד. סיכום קצר יותר אומר שמצאנו פחות מידע אצלה.</li>
 <li>הסיכום שנפתח ראשון מתחלף מאירוע לאירוע.</li>

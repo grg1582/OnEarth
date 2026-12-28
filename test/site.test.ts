@@ -7,7 +7,7 @@ import { BY_POPULARITY, LINK_ONLY, SOURCES } from '../src/sources.ts';
 import { hebrewDate, hebrewNumber, sunset } from '../src/site/today.js';
 
 const card = (over: Partial<Card> = {}): Card => ({
-  sourceId: 'ynet', url: 'https://example.com/a', title: 'כותרת', intro: '', translated: false,
+  sourceId: 'ynet', url: 'https://example.com/a', title: 'כותרת', translated: false,
   publishedAt: '2026-12-28T10:00:00.000Z', ...over,
 });
 const event = (over: Partial<EventView> = {}): EventView => ({
@@ -84,11 +84,11 @@ test('the coverage details count each outlet once', () => {
   assert.ok(html.includes('<dt>פילוח הסיקור</dt><dd><span>75% מרכז</span></dd>'));
 });
 
-test('an outlet that cannot be read is marked as a headline and a link', () => {
+test('an article from an outlet that cannot be read is marked as left out of the summary', () => {
   const linked = card({ sourceId: 'now14', title: 'כותרת מהחיפוש', publishedAt: undefined });
   const html = eventPage(event({ sides: { right: { points: [], cards: [linked] }, center: { points: [], cards: [card()] } } }), href);
   assert.ok(html.includes('<strong>ערוץ 14</strong>'));
-  assert.equal(html.match(/כותרת וקישור בלבד/g)?.length, 1);
+  assert.equal(html.match(/לא נכללה בסיכום/g)?.length, 1);
 });
 
 test('each side starts with its most popular outlet, and the full list takes the sides in turn', () => {

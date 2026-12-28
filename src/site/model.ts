@@ -1,14 +1,13 @@
 import type { Group } from '../sources.ts';
 
-/** One article card, as shown on an event page. */
+/** One article card, as shown on an event page: a headline and a link, and never the outlet's own text. */
 export interface Card {
   sourceId: string;
   url: string;
   /** In Hebrew. For an Arabic outlet this is a translation, and `translated` is true. */
   title: string;
-  intro: string;
   translated: boolean;
-  /** Absent when only a headline and a link are known. */
+  /** Absent when the outlet cannot be read, and so is left out of the summary. */
   publishedAt?: string;
 }
 

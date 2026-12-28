@@ -26,8 +26,8 @@ The first `cluster` run downloads a language model of about 280 MB into `.cache/
 ## How it works
 
 - `src/sources.ts` lists the outlets and the group of each one. The groups are an editorial choice, not a measurement.
-- Only the headline, the short text from the feed, the link and the time are kept. Full articles are not read, except by hand on sites whose terms allow it.
-- Requests name this project in the User-Agent. A bot check is never worked around: those outlets are in `LINK_ONLY`, and appear only as a headline and a link that a search engine gives.
+- Only the headline, the short text from the feed, the link and the time are kept. The site shows only the headline, the outlet's name and the link, never the short text. Full articles are not read, except by hand on sites whose terms allow it.
+- Requests name this project in the User-Agent. A bot check is never worked around: those outlets are in `LINK_ONLY`. Their headlines and links come from a search engine, and they are left out of the summaries.
 - The coverage split has one more side than the summaries, center-left. A source's `slot` puts it there.
 - `BY_POPULARITY` in the same file is a fixed order, from the most to the least visited site. Each side's articles follow it. The full list takes the sides in turn.
 - `src/topic.ts` leaves out sport, celebrity news and lifestyle.

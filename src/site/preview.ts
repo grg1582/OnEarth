@@ -3,6 +3,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { readJson } from '../store.ts';
 import { iconStyles } from './icons.ts';
+import type { Article } from '../article.ts';
 import type { EventView } from './model.ts';
 import { CITIES } from './cities.ts';
 import { aboutPage, eventPage, footer, header, home, loginPage, ratingsPage } from './render.ts';
@@ -28,8 +29,12 @@ const email = process.env.CONTACT_EMAIL;
 if (!email) throw new Error('Set CONTACT_EMAIL, the address on the About page, in .env');
 
 const events = await readJson<EventView[]>('data/preview.json', []);
+const collected = new Map((await readJson<Article[]>('data/articles.json', [])).map(a => [a.url, a]));
 for (const e of events) {
-  const texts = Object.values(e.sides).flatMap(s => s.cards.flatMap(c => [c.title, c.intro]));
+  const texts = Object.values(e.sides).flatMap(s => s.cards.flatMap(c => {
+    const a = collected.get(c.url);
+    return a ? [c.title, a.title, a.excerpt] : [c.title];
+  }));
   for (const p of Object.values(e.sides).flatMap(s => s.points)) {
     if (hasQuotation(p) || copiedWords(p, texts)) throw new Error(`${e.slug}: a summary quotes or copies an outlet: ${p}`);
   }
