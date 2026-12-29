@@ -1,8 +1,8 @@
 name: Watch
 # Starts an update of the site when the news needs one. See src/check-update.ts.
 on:
+  # GitHub starts these hours late or not at all, so each run starts the next one. This only starts the chain again.
   schedule:
-    # Not at the full hour, when GitHub is busiest and starts late.
     - cron: '4-54/10 * * * *'
   workflow_dispatch:
     inputs:
@@ -18,6 +18,8 @@ jobs:
   watch:
     runs-on: ubuntu-latest
     timeout-minutes: 8
+    outputs:
+      ended: ${{ steps.end.outputs.at }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -50,3 +52,26 @@ jobs:
         with:
           path: data/fired.json
           key: fired-${{ github.run_id }}
+      - id: end
+        if: always()
+        run: echo "at=$(date +%s)" >> "$GITHUB_OUTPUT"
+  # The wait timer of this environment (Settings, Environments) holds the job back without using a machine.
+  next:
+    needs: watch
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    environment: ten-minutes
+    permissions:
+      actions: write
+    steps:
+      - run: |
+          waited=$(( $(date +%s) - ${ENDED:-$(date +%s)} ))
+          if [ "$waited" -lt 300 ]; then
+            echo "The environment has no wait timer, so no other run is started."
+            exit 0
+          fi
+          gh workflow run watch.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ENDED: ${{ needs.watch.outputs.ended }}
