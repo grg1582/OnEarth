@@ -1,10 +1,12 @@
 # An update of the site
 
-A scheduled task follows these steps ten times a day. Whoever does the writing is called the editor here.
+A scheduled task follows these steps ten times a day, and also when `src/check-update.ts` finds two new events for the top of the home page. That check runs every ten minutes on GitHub, without AI. Whoever does the writing is called the editor here.
 
 ## Steps
 
 The state folder is `/mnt/project-files/site-state/`. It keeps what the next update needs, because each update starts on a new machine.
+
+Two updates must not run at once. Before anything else, read `lock.txt` in the state folder. When its time is less than 25 minutes ago, another update is running: change nothing, and end quietly. Otherwise write the time of now into it (`date -u +%FT%TZ`). Delete it at the end, also when the update failed.
 
 1. Check out the branch that the task names, and run `npm ci`. Copy `articles.json` and `edits.json` from the state folder into `data/`, and `env` to `.env`. The Cloudflare token in it is a placeholder: the environment adds the real one to each request.
 2. `npm run collect`, `npm run cluster`, `npm run brief`. The order of the events comes from the outlets' home pages. If `collect` prints that a home page could not be read, go on without it. If fewer than four could be read, say so in the message at the end, because the site that changed needs a new rule in `src/front-pages.ts`.

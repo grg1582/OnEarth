@@ -19,6 +19,7 @@
     "inbox": "node src/inbox.ts",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
+    "check-update": "node src/check-update.ts",
     "check-sources": "node src/check-sources.ts",
     "test": "node --test test/*.test.ts",
     "typecheck": "tsc --noEmit"

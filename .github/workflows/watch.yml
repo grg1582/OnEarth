@@ -1,0 +1,45 @@
+name: Watch
+# Starts an update of the site when the news needs one. See src/check-update.ts.
+on:
+  schedule:
+    # Not at the full hour, when GitHub is busiest and starts late.
+    - cron: '4-54/10 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: watch
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/cache@v4
+        with:
+          path: .cache/models
+          key: models-${{ hashFiles('src/embed.ts') }}
+      # When the last update was started. It has nothing else in it, because forks can read this cache.
+      - uses: actions/cache/restore@v4
+        with:
+          path: data/fired.json
+          key: fired-${{ github.run_id }}
+          restore-keys: fired-
+      - run: npm run collect
+      - run: npm run cluster > /dev/null
+      - id: check
+        run: npm run -s check-update
+        env:
+          SITE_URL: https://news.tmuna-mlea.workers.dev
+          FIRE_URL: ${{ secrets.FIRE_URL }}
+          FIRE_TOKEN: ${{ secrets.FIRE_TOKEN }}
+      - if: hashFiles('data/fired.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: data/fired.json
+          key: fired-${{ github.run_id }}
