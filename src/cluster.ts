@@ -197,12 +197,6 @@ export function score(event: Pick<Event, 'articles' | 'front'>, now: Date, linke
   return points * left(start, EVENT_HALF_LIFE_HOURS);
 }
 
-/** The part of the sides that cover an event, on their home pages or in their articles. `linked` are articles that a search found. */
-export function diversity(event: Pick<Event, 'articles' | 'front'>, linked: Found[] = []): number {
-  const covering = ALL_SIDES.filter(({ group, ids }) => linked.some((l) => ids.includes(l.sourceId)) || event.articles.some((a) => a.group === group) || ids.some((id) => event.front[id]));
-  return covering.length / SIDES.length;
-}
-
 /** Some outlets publish one article at two addresses. */
 function withoutRepeats(articles: Article[]): Article[] {
   const seen = new Set<string>();
@@ -229,7 +223,7 @@ export function toEvents(articles: Article[], clusters: number[][], now: Date, p
         front: places[n] ?? {},
       };
       const outlets = new Set([...list.filter((a) => Date.parse(a.publishedAt) >= recent).map((a) => a.sourceId), ...Object.keys(event.front), ...(linked[n] ?? []).map((l) => l.sourceId)]);
-      return { event, outlets: outlets.size, score: score(event, now, linked[n]) * diversity(event, linked[n]) };
+      return { event, outlets: outlets.size, score: score(event, now, linked[n]) };
     })
     .filter(({ outlets }) => outlets >= minSources)
     .sort((a, b) => b.score - a.score)

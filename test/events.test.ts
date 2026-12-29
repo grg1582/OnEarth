@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { articleId, type Article } from '../src/article.ts';
-import { cluster, diversity, findEvents, join, placeStories, rejoin, score, separate, toEvents } from '../src/cluster.ts';
+import { cluster, findEvents, join, placeStories, rejoin, score, separate, toEvents } from '../src/cluster.ts';
 import { parseOpening } from '../src/front-pages.ts';
 import { mergeArticles } from '../src/store.ts';
 import { isInScope } from '../src/topic.ts';
@@ -132,11 +132,12 @@ test('the article of a story that the editor placed moves into the event', () =>
   assert.deepEqual(join([[0, 1], [2]], 1, 0), [[0, 1], [2]]);
 });
 
-test('an event that more sides cover stands higher', () => {
-  const both = [article({ sourceId: 'ynet', group: 'center' }), article({ url: 'k', sourceId: 'kipa', group: 'right' })];
-  assert.equal(diversity({ articles: both, front: {} }), 2 / 5);
-  assert.equal(diversity({ articles: both, front: { haaretz: 3, ynet: 1 } }, [{ sourceId: 'panet' }, { sourceId: 'now14' }]), 4 / 5);
+test('a missing side does not lower an event', () => {
   const at = (n: number, group: 'center' | 'left' | 'right', sourceId: string) => article({ url: `https://${n}.example/a`, group, sourceId });
-  const list = [at(1, 'center', 'ynet'), at(2, 'center', 'maariv'), at(3, 'center', 'globes'), at(4, 'center', 'ynet'), at(5, 'left', 'haaretz'), at(6, 'right', 'kipa')];
-  assert.equal(toEvents(list, [[0, 1, 2], [3, 4, 5]], new Date(list[0]!.publishedAt), [], 2)[0]!.groups.length, 3);
+  const list = [
+    at(1, 'center', 'ynet'), at(2, 'left', 'haaretz'), at(3, 'right', 'kipa'),
+    at(4, 'center', 'ynet'), at(5, 'center', 'maariv'), at(6, 'center', 'globes'), at(7, 'center', 'n12'),
+  ];
+  // One of five outlets, one of three and one small one on the right are less than four of five in one side.
+  assert.equal(toEvents(list, [[0, 1, 2], [3, 4, 5, 6]], new Date(list[0]!.publishedAt), [], 2)[0]!.groups.length, 1);
 });
