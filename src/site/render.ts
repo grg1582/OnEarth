@@ -234,20 +234,28 @@ function icon(id: string): string {
   return `<span class="src src-${esc(id)}" role="img" aria-label="${name}" title="${name}">${name}</span>`;
 }
 
-/** Whole percentages. Equal counts always get equal percentages, so the total can be 99 or 101. */
-export function percentages(counts: number[]): number[] {
-  const total = counts.reduce((a, b) => a + b, 0);
-  return counts.map(n => (n ? Math.max(1, Math.round((n * 100) / total)) : 0));
+/** Whole percentages. Equal parts always get equal percentages, so the total can be 99 or 101. */
+export function percentages(parts: number[]): number[] {
+  const total = parts.reduce((a, b) => a + b, 0);
+  return parts.map(n => (n ? Math.max(1, Math.round((n * 100) / total)) : 0));
 }
 
-/** Each side's share of the articles on an event. `leaders` are the sides with the most: more than one in a tie. */
+/** What each side counts in the coverage split. The rest is divided evenly between the right, the center and the left. */
+const SHARE_WEIGHT: Record<Group, number> = { right: 65 / 3, center: 65 / 3, left: 65 / 3, haredi: 15, arab: 20 };
+
+/** What outlets of one side add to the split: the part that they are of all the side's outlets, times the side's weight. */
+function reach(group: Group, sourceIds: string[]): number {
+  const all = [...OUTLETS.values()].filter(s => s.group === group).length;
+  return (new Set(sourceIds).size / all) * SHARE_WEIGHT[group];
+}
+
+/** Each side's share of the coverage. `leaders` are the sides with the most: more than one in a tie. */
 function shares(event: EventView): { share: Record<Group, number>; leaders: Group[] } {
-  const counts = ORDER.map(g => event.sides[g]?.cards.length ?? 0);
-  const whole = percentages(counts);
-  const most = Math.max(...counts);
+  const whole = percentages(ORDER.map(g => reach(g, (event.sides[g]?.cards ?? []).map(c => c.sourceId))));
+  const most = Math.max(...whole);
   return {
     share: Object.fromEntries(ORDER.map((g, i) => [g, whole[i]!])) as Record<Group, number>,
-    leaders: most ? ORDER.filter((_, i) => counts[i] === most) : [],
+    leaders: most ? ORDER.filter((_, i) => whole[i] === most) : [],
   };
 }
 
@@ -293,7 +301,7 @@ function column(ids: string[]): string {
 }
 
 /**
- * Beside the summary: how many outlets covered the event, and how the articles are split between the sides.
+ * Beside the summary: how many outlets covered the event, and how the coverage is split between the sides.
  * Only the split itself shows center-right and center-left apart. On a phone it starts as one bar with the five
  * sides, and coverage.js opens the rest.
  */
@@ -302,7 +310,7 @@ function coverage(event: EventView, href: Href): string {
   const cards = ORDER.flatMap(group => cardsOf(event, group).map(c => ({ id: c.sourceId, group, slot: slotOf(OUTLETS.get(c.sourceId)!) })));
   const outlets = (at: typeof cards) => [...new Set(at.map(c => c.id))];
   const inSlot = SLOTS.map(slot => cards.filter(c => c.slot === slot));
-  const slotShare = percentages(inSlot.map(at => at.length));
+  const slotShare = percentages(inSlot.map(at => (at[0] ? reach(at[0].group, at.map(c => c.id)) : 0)));
   const rows: [string, string | number][] = [
     ['סך כל מקורות החדשות', countSources(event)],
     ...ORDER.map((g): [string, number] => [GROUP_NAMES[g], outlets(cards.filter(c => c.group === g)).length]),
@@ -310,7 +318,7 @@ function coverage(event: EventView, href: Href): string {
     ['פילוח הסיקור', leading(share, leaders)],
   ];
   const from = list(leaders.map(s => FROM[s]));
-  const line = leaders.length === 1 ? `${share[leaders[0]!]}% מהכתבות הן ${from}` : `הכי הרבה כתבות הן ${from}, במידה שווה`;
+  const line = leaders.length === 1 ? `הסיקור הרחב ביותר הוא ${from}, ${share[leaders[0]!]}%` : `הסיקור הרחב ביותר הוא ${from}, במידה שווה`;
   const segments = SLOTS.map((s, i) => slotShare[i]
     ? `<span class="c-${s}" style="flex-grow:${slotShare[i]}" title="${SLOT_NAMES[s]}">${slotShare[i]}%</span>` : '').join('');
   const columns = SLOTS.map((s, i) =>
@@ -363,7 +371,7 @@ function articles(event: EventView, open: Group | undefined): string {
 <button type="button" class="more-articles" data-more hidden>עוד כתבות</button></section>`;
 }
 
-/** How much each side wrote, in words. It is counted and not written by the editor, so it is always up to date. */
+/** How wide each side's coverage is, in words. It is counted and not written by the editor, so it is always up to date. */
 function amounts(event: EventView): string {
   const { share, leaders } = shares(event);
   const covered = coveredGroups(event);
@@ -374,7 +382,7 @@ function amounts(event: EventView): string {
   const most = share[leaders[0]!];
   return `נמצאו ${count}. ${least === most
     ? `לכל הצדדים שסיקרו יש אותו חלק, ${most}%.`
-    : `הכי הרבה ${names(leaders)} (${most}%), והכי מעט ${names(covered.filter(g => share[g] === least))} (${least}%).`}${missing.length ? ` לא נמצא סיקור ${names(missing)}.` : ''}`;
+    : `הסיקור הרחב ביותר הוא ${names(leaders)} (${most}%), והמצומצם ביותר ${names(covered.filter(g => share[g] === least))} (${least}%).`}${missing.length ? ` לא נמצא סיקור ${names(missing)}.` : ''}`;
 }
 
 function comparison(event: EventView, { overview, shared, differences }: Comparison): string {
@@ -452,7 +460,7 @@ export function aboutPage(href: Href, email: string): string {
 <li><h3>קיבוץ</h3><p>כתבות על אותו אירוע מרוכזות בעמוד אחד, תחת כותרת שמתארת מה קרה בלי לנקוט עמדה.</p></li>
 <li><h3>סדר</h3><p>בעמוד הראשי הסדר נקבע לפי ארבעה דברים: כמה גבוה האירוע מופיע בעמודי הבית של ${FRONT_NAMES}, כמה מהאתרים בכל צד כתבו עליו, כמה מחמשת הצדדים סיקרו אותו, וכמה האירוע והדיווחים עליו חדשים. לכל צד אותו משקל, מלבד הצד החרדי, שמקבל חצי, כי הקהל שלו קטן יותר. בתוך הימין, אתר נצפה יותר מקבל משקל גבוה יותר. האירוע הראשון הוא תמיד אירוע שיש עליו כתבות מימין, ממרכז ומשמאל. בציר הזמן אותם אירועים מסודרים לפי השעה שבה אתר שלישי דיווח עליהם.</p></li>
 <li><h3>סיכום</h3><p>לכל קבוצה נכתב סיכום קצר של מה שפורסם בה. הניסוח הוא שלי, בלי ציטוטים מהכתבות, אבל המונחים הם אלה שמקובלים באותה קבוצה. כך אפשר לראות לא רק מה כל צד מספר, אלא גם איך הוא מספר את זה.</p></li>
-<li><h3>השוואה</h3><p>פילוח הסיקור מראה אילו אתרים כתבו על האירוע וכמה כתבות פרסמה כל קבוצה. גם שתיקה היא מידע: קבוצה שלא נמצא בה סיקור מופיעה באפור. ליד חמשת הסיכומים נמצאת לשונית של השוואה, שמראה מה משותף לצדדים ובמה הם נבדלים, לפי הסיכומים, הכותרות והיקף הסיקור.</p></li>
+<li><h3>השוואה</h3><p>פילוח הסיקור מראה אילו אתרים כתבו על האירוע, ומה החלק של כל צד בסיקור. גם שתיקה היא מידע: קבוצה שלא נמצא בה סיקור מופיעה באפור. ליד חמשת הסיכומים נמצאת לשונית של השוואה, שמראה מה משותף לצדדים ובמה הם נבדלים, לפי הסיכומים, הכותרות והיקף הסיקור.</p></li>
 <li><h3>קריאה במקור</h3><p>בהמשך העמוד מופיעות כותרות הכתבות, עם שם האתר וקישור לכתבה המלאה. הסיכום הוא נקודת פתיחה, ולא תחליף לקריאה במקור.</p></li></ol>
 </section>
 
@@ -511,7 +519,7 @@ export function ratingsPage(href: Href): string {
 <li><h3>פתיחה במרכז</h3><p>כל אירוע נפתח בסיכום של המרכז. כשאין שם סיכום נפתחת קבוצה אחרת, שמתחלפת מאירוע לאירוע.</p></li>
 <li><h3>כתבה מכל קבוצה בתורה</h3><p>ברשימה של כל הכתבות מופיעה כתבה אחת מכל קבוצה בכל פעם, כדי שאף צד לא ימלא את ראש הרשימה.</p></li>
 <li><h3>צבעים</h3><p>הצבעים נועדו רק להבדיל בין הקבוצות, ואינם מייצגים מפלגות.</p></li>
-<li><h3>אחוזים</h3><p>האחוזים בפילוח הם לפי מספר הכתבות. אתר שפרסם כמה כתבות על אותו אירוע נספר כמה פעמים.</p></li>
+<li><h3>אחוזים</h3><p>האחוזים מראים איזה חלק מהאתרים של כל צד סיקר את האירוע, ולא כמה כתבות פורסמו. לכל צד יש משקל קבוע: הערבי 20%, החרדי 15%, ו-65% מחולקים שווה בשווה בין הימין, המרכז והשמאל. האחוזים שמוצגים מחושבים מתוך הצדדים שסיקרו, ולכן הסכום שלהם הוא 100, עד כדי עיגול.</p></li>
 <li><h3>כפתור אפור</h3><p>כשקבוצה לא סיקרה אירוע, הכפתור שלה אפור. הכוונה היא רק לאתרים שברשימה הזאת.</p></li></ul></section></main>`;
 }
 
