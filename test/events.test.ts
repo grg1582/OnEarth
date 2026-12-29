@@ -68,10 +68,10 @@ test('an article that a search found counts like one that was read', () => {
   const now = new Date('2026-12-28T12:00:00Z');
   const event = { articles: [article({ sourceId: 'haaretz', publishedAt: now.toISOString() })], front: {} };
   const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
-  // Before a search, one of the three outlets of the left that can be read. After it, of all seven.
+  // Before a search, one of the three outlets of the left that can be read. After it, of all six.
   near(score(event, now), 1 / 3);
-  near(score(event, now, []), 1 / 7);
-  near(score(event, now, [{ sourceId: 'davar', at: now.toISOString() }, { sourceId: 'zman', at: '2026-12-28T08:00:00.000Z' }]), 2.5 / 7);
+  near(score(event, now, []), 1 / 6);
+  near(score(event, now, [{ sourceId: 'davar', at: now.toISOString() }, { sourceId: 'zman', at: '2026-12-28T08:00:00.000Z' }]), 2.5 / 6);
 });
 
 test('an event that popular outlets show first comes before one with more coverage', () => {

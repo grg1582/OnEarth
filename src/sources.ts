@@ -99,7 +99,7 @@ export const LINK_ONLY: Source[] = [
   { id: 'now14', name: 'ערוץ 14', group: 'right', lang: 'he', kind: 'rss', urls: ['https://www.c14.co.il/feed/'] },
   { id: 'inn', name: 'ערוץ 7', group: 'right', lang: 'he', kind: 'rss', urls: ['https://www.inn.co.il/rss.xml'] },
   { id: 'kan', name: 'כאן 11', group: 'center', lang: 'he', kind: 'rss', urls: ['https://www.kan.org.il/rss'] },
-  { id: 'reshet13', name: 'חדשות 13', group: 'left', slot: 'center-left', lang: 'he', kind: 'rss', urls: [] },
+  { id: 'reshet13', name: 'חדשות 13', group: 'center', lang: 'he', kind: 'rss', urls: [] },
   { id: 'davar', name: 'דבר', group: 'left', lang: 'he', kind: 'rss', urls: ['https://www.davar1.co.il/feed/'] },
   { id: 'zman', name: 'זמן ישראל', group: 'left', slot: 'center-left', lang: 'he', kind: 'rss', urls: ['https://www.zman.co.il/feed/'] },
   { id: 'the7eye', name: 'העין השביעית', group: 'left', lang: 'he', kind: 'rss', urls: [] },
