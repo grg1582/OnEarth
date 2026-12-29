@@ -1,4 +1,5 @@
 import { articleId, type Article } from './article.ts';
+import { closeness, level, MAX_TAKEN, taken } from './closeness.ts';
 import type { Event } from './cluster.ts';
 import type { Card, Comparison, EventView, Picture, Side } from './site/model.ts';
 import { LINK_HOSTS, LINK_ONLY, SOURCES, type Group } from './sources.ts';
@@ -213,6 +214,29 @@ export function untranslated(event: Event, edit: Edit): Article[] {
 /** The sides that have articles and no summary. A side with only a headline gets a summary of one point from it. */
 export function unsummarised(event: Event, edit: Edit): Group[] {
   return [...new Set([...sourcesOf(event, edit).values()].map(s => s.group))].filter(g => !edit.points[g]?.length);
+}
+
+/**
+ * Sentences that follow an outlet's wording with small changes, and summaries that have much of one text. Only
+ * `save-edits` asks for it, so that a page that is already on the site does not lose a summary because of it.
+ */
+export function tooClose(event: Event, edit: Edit): string[] {
+  const texts = [
+    ...kept(event, edit).flatMap(a => [a.title, a.excerpt]), ...Object.values(edit.hebrew ?? {}), ...(edit.links ?? []).map(l => l.title),
+  ];
+  const { overview = [], shared, differences = [] } = edit.comparison ?? {};
+  const parts: [string, string[]][] = [
+    ['title', [edit.title]],
+    ...Object.entries(edit.points).map(([group, points]): [string, string[]] => [group, points.map(p => p.text)]),
+    ['comparison', [...overview, ...shared ? [shared] : [], ...differences.flatMap(d => d.views)].map(v => v.text)],
+  ];
+  return parts.flatMap(([part, own]) => [
+    ...own.flatMap(text => {
+      const source = texts.find(t => level(closeness(text, t)) === 'high');
+      return source ? [`${part}: too close to an article, write it in another way: ${text}\n    the article: ${source}`] : [];
+    }),
+    ...texts.filter(t => taken(own, t) >= MAX_TAKEN).map(t => `${part}: together these have too much of one article: ${t}`),
+  ]);
 }
 
 export function toView(event: Event, edit: Edit): EventView {

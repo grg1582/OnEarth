@@ -3,7 +3,7 @@
 // from the last run. In `from`, an article of `links` can be named by its address.
 import { articleId } from './article.ts';
 import type { Event } from './cluster.ts';
-import { findFor, problems, unsummarised, untranslated, type Edit, type Edits } from './edit.ts';
+import { findFor, problems, tooClose, unsummarised, untranslated, type Edit, type Edits } from './edit.ts';
 import type { FrontStory } from './front-pages.ts';
 import { EDITS_FILE, EVENTS_FILE, FRONT_FILE, NO_EDITS, readJson, writeJson } from './store.ts';
 
@@ -51,6 +51,10 @@ for (const { number, also = [], ...fields } of draft.events) {
   for (const p of problems(event, edit)) {
     failed++;
     console.log(`${edit.slug}, ${p.part ?? 'event'}: ${p.text}`);
+  }
+  for (const text of tooClose(event, edit)) {
+    failed++;
+    console.log(`${edit.slug}, ${text}`);
   }
   for (const group of unsummarised(event, edit)) {
     failed++;

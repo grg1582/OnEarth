@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { articleId, type Article } from '../src/article.ts';
 import type { Event } from '../src/cluster.ts';
 import type { Group } from '../src/sources.ts';
-import { findFor, problems, toView, unsummarised, untranslated, withLead, type Edit } from '../src/edit.ts';
+import { findFor, problems, tooClose, toView, unsummarised, untranslated, withLead, type Edit } from '../src/edit.ts';
 
 const article = (over: Partial<Article>): Article => ({
   url: 'https://x.example/right', sourceId: 'kipa', group: 'right', lang: 'he', title: 'השר הודיע על רפורמה במחירי הדיור',
@@ -116,4 +116,13 @@ test('the first event has articles from the right, the center and the left', () 
   const order = (...views: [string, Group[]][]) => withLead(views.map(v => view(...v))).map(v => v.slug);
   assert.deepEqual(order(['a', ['center', 'left', 'arab']], ['b', ['right']], ['c', ['right', 'center', 'left']], ['d', ['right', 'center', 'left', 'haredi']]), ['c', 'a', 'b', 'd']);
   assert.deepEqual(order(['a', ['center']], ['b', ['right']]), ['a', 'b']);
+});
+
+test('a sentence that only changes a few words of an article is too close, and stays on a page that has it', () => {
+  const long = article({ excerpt: 'הממשלה אישרה אתמול את תקציב המדינה לשנת 2027 אחרי דיון של עשר שעות, למרות ההתנגדות של שר האוצר' });
+  const about: Event = { ...event, articles: [long] };
+  const near = edit({ points: { right: [{ text: 'הממשלה אישרה השבוע את התקציב לשנת 2027 אחרי דיון ארוך של עשר שעות.', from: [id(long)] }] } });
+  assert.match(tooClose(about, near)[0]!, /^right: too close/);
+  assert.equal(toView(about, near).sides.right!.points.length, 1);
+  assert.deepEqual(tooClose(about, edit({ points: { right: [{ text: 'התקציב עבר, ושר האוצר התנגד.', from: [id(long)] }] } })), []);
 });
