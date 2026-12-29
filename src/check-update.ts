@@ -14,8 +14,8 @@ const TOP = 5;
 const NEW_EVENTS = 1;
 /** Time for a started update to finish, and for the site to stay as it is. */
 const MIN_MINUTES = 30;
-/** The fixed updates, in Israel's time. Change them together with the scheduled tasks. */
-const FIXED = ['00:00', '06:30', '08:00', '10:30', '13:00', '16:00', '17:00', '19:00', '20:30', '22:00'];
+/** The fixed updates, in Israel's time, in case the check stops. Change them together with the scheduled tasks. */
+const FIXED = ['08:00', '22:00'];
 /** Not so soon before a fixed update, because that one will bring the new events too. */
 const MINUTES_BEFORE_FIXED = 15;
 const FIRED_FILE = 'data/fired.json';

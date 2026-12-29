@@ -18,8 +18,8 @@ test('an update does not start near another one', () => {
   assert.equal(wait('09:50', '08:42'), undefined);
   assert.match(wait('09:00', '08:42')!, /updated a short time ago/);
   assert.match(wait('09:50', '08:42', '09:30')!, /started a short time ago/);
-  assert.match(wait('10:46', '08:42')!, /13:00 is about to start/);
-  assert.match(wait('11:10', '08:42')!, /13:00 is running/);
-  assert.equal(wait('11:45', '11:12'), undefined);
-  assert.match(wait('21:50', '20:12')!, /00:00 is about to start/);
+  assert.match(wait('19:46', '18:42')!, /22:00 is about to start/);
+  assert.match(wait('20:10', '18:42')!, /22:00 is running/);
+  assert.equal(wait('20:45', '20:12'), undefined);
+  assert.match(wait('05:50', '03:12')!, /08:00 is about to start/);
 });

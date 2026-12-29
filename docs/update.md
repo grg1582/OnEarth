@@ -1,6 +1,6 @@
 # An update of the site
 
-A scheduled task follows these steps ten times a day, and also when `src/check-update.ts` finds a new event for the top of the home page. That check runs every ten minutes on GitHub, without AI. Whoever does the writing is called the editor here.
+A scheduled task follows these steps when `src/check-update.ts` finds a new event for the top of the home page, and at 08:00 and 22:00 in any case. That check runs every ten minutes on GitHub, without AI. Whoever does the writing is called the editor here.
 
 ## Steps
 
