@@ -416,7 +416,7 @@ export function eventPage(event: EventView, href: Href): string {
 <p class="note">${read
         ? 'סיכום בבינה מלאכותית, מתוך הפרסומים של כל קבוצה. כתבה שלא נכללה בו מסומנת ברשימת הכתבות.'
         : 'סיכום בבינה מלאכותית לפי הכותרות בלבד, כי את הכתבות של הקבוצה באירוע הזה אי אפשר לקרוא באופן אוטומטי.'}${source
-        ? ` הסיכום מבוסס על כתבה אחת: <a href="${safeUrl(source.url)}" target="_blank" rel="noopener">לכתבה המלאה ב-${esc(outletName(source.sourceId))}</a>.` : ''}</p>`
+        ? ` הסיכום מבוסס על כתבה אחת. <a href="${safeUrl(source.url)}" target="_blank" rel="noopener">הכתבה המלאה: ${esc(outletName(source.sourceId))}</a>` : ''}</p>`
       : '<p>אין כרגע סיכום לקבוצה הזאת. הכותרות שלה מופיעות בהמשך העמוד.</p>';
     return `<div role="tabpanel" id="${id(g)}" aria-labelledby="${id(g)}-tab"${g === open ? '' : ' hidden'}>${body}</div>`;
   }).join('\n');
