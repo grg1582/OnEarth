@@ -64,7 +64,7 @@ export function taken(own: string[], source: string): number {
  * A short sentence of names and facts shares many words with any report of them, so it needs more to count.
  */
 export function level({ run, order, words: n }: Closeness): Level {
-  if (run >= 7 || (n >= 12 && order >= 0.7)) return 'high';
+  if (run >= 7 || (n >= 12 && order >= 0.7) || (n >= 8 && order >= 0.85)) return 'high';
   if (run >= 5 || (n >= 6 && order >= 0.6)) return 'medium';
   return 'low';
 }

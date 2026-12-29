@@ -11,7 +11,7 @@ import { EVENTS_FILE, readJson, writeJson } from './store.ts';
 
 /** The top of the home page: the large event and the four below it. */
 const TOP = 5;
-const NEW_EVENTS = 2;
+const NEW_EVENTS = 1;
 /** Time for a started update to finish, and for the site to stay as it is. */
 const MIN_MINUTES = 30;
 /** The fixed updates, in Israel's time. Change them together with the scheduled tasks. */
