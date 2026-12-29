@@ -9,6 +9,7 @@ const shortDay = format({ day: 'numeric', month: 'numeric' });
 const longDay = format({ weekday: 'long', day: 'numeric', month: 'long' });
 const monthName = format({ month: 'long' });
 const monthYear = format({ month: 'long', year: 'numeric' });
+const reportTime = new Intl.DateTimeFormat('he-IL', { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 const count = (n: number, one: string, many: string) => (n === 1 ? one : `${n.toLocaleString('he-IL')} ${many}`);
 const PAGE_NAMES: Record<Page, string> = {
   home: 'עמוד הבית', event: 'עמודי אירועים', timeline: 'ציר זמן', archive: 'ארכיון', about: 'אודות', ratings: 'מפת התקשורת',
@@ -32,8 +33,30 @@ const lines = (bars: { name: string; label: string; n: number }[]) => {
 
 const readers = (n: number) => (n ? count(n, 'קורא אחד', 'קוראים') : 'אין קוראים');
 
+export interface Report {
+  at: string;
+  slug: string;
+  text: string;
+  /** The event's title, while its page is stored. */
+  title?: string;
+  /** What the check of the report found, once it was checked. */
+  found?: string;
+}
+export interface Reports { total: number; waiting: number; newest: Report[] }
+
+/** Readers' reports of mistakes. Everything in them is shown as text only. */
+function reportList(reports: Reports | undefined): string {
+  if (!reports) return '<p>אי אפשר לקרוא את הדיווחים כרגע. כדאי לרענן את העמוד בעוד דקה.</p>';
+  if (!reports.total) return '<p>עוד לא נשלחו דיווחים.</p>';
+  const { total, waiting, newest } = reports;
+  return `<p class="meta">${count(total, 'דיווח אחד', 'דיווחים')} מהקוראים, ${waiting ? `${waiting === total ? 'כולם ממתינים' : count(waiting, 'אחד ממתין', 'ממתינים')} לבדיקה` : 'וכולם נבדקו'}.${total > newest.length ? ` כאן מופיעים ${newest.length.toLocaleString('he-IL')} האחרונים.` : ''}</p>
+<ol class="reports">${newest.map(r => `<li><p class="meta">${reportTime.format(new Date(r.at))}, ${r.title ? `<a href="/e/${esc(r.slug)}">${esc(r.title)}</a>` : `<bdi>${esc(r.slug)}</bdi> (העמוד כבר לא באתר)`}</p>
+<p class="said" dir="auto">${esc(r.text)}</p>
+<p class="meta">${r.found === undefined ? 'ממתין לבדיקה' : `נבדק. <bdi>${esc(r.found)}</bdi>`}</p></li>`).join('')}</ol>`;
+}
+
 /** The private page with the site's own counts, for `day` and the time before it. */
-export function statsBody(summary: Summary, day: string): string {
+export function statsBody(summary: Summary, day: string, reports?: Reports): string {
   const byDay = new Map(summary.days.map(d => [d.day, d]));
   const before = (n: number) => new Date(Date.parse(day) - n * 86_400_000).toISOString().slice(0, 10);
   const stayed = (at: string, from = 2, to = STREAK_DAYS) =>
@@ -86,7 +109,8 @@ ${tile(`קוראים שונים ב${monthName(month.month)}`, month.readers)}
 ${tile('מתוכם קוראים קבועים', month.regular, `נכנסו לפחות ב-${REGULAR_DAYS} ימים שונים בחודש`)}
 ${tile('נכנסו גם אתמול וגם היום', summary.partsSince ? today.stayed : '-', summary.partsSince ? `קוראים של אתמול שחזרו היום: ${ofBefore(days.length - 1)}` : 'יוצג אחרי הכניסה הבאה של קורא')}
 ${tile('פתיחות של אירועים היום', today.opens, `אתמול: ${yesterday.opens.toLocaleString('he-IL')}`)}
-${tile('אירועים לקורא ביום', weekReaders ? decimal(sum(week, 'opens') / weekReaders) : '-', 'ממוצע של 7 הימים האחרונים')}</dl>
+${tile('אירועים לקורא ביום', weekReaders ? decimal(sum(week, 'opens') / weekReaders) : '-', 'ממוצע של 7 הימים האחרונים')}
+${tile('דיווחים שממתינים לבדיקה', reports?.waiting ?? '-', reports ? `מתוך ${reports.total.toLocaleString('he-IL')} שנשלחו` : '')}</dl>
 
 <h2>קוראים בכל יום</h2>
 ${chart('readers', readers)}
@@ -111,6 +135,9 @@ ${days.filter(d => d.readers || d.opens).reverse().map(d => `<tr><td>${longDay(d
 ${summary.events.length ? lines(summary.events.map(e => ({
     name: `<a href="/e/${esc(e.slug)}">${esc(e.title)}</a>`, n: e.opens, label: `${opened(e.opens)}${e.today ? `, ${e.today.toLocaleString('he-IL')} היום` : ''}`,
   }))) : '<p>עוד לא נפתחו אירועים.</p>'}
+
+<h2>דיווחים על טעויות</h2>
+${reportList(reports)}
 
 <h2>איך קוראים באתר</h2>
 ${summary.partsSince ? `<p class="meta">${CHART_DAYS} הימים האחרונים. הנתונים האלה נספרים מ${longDay(summary.partsSince)}.</p>

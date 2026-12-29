@@ -1,7 +1,7 @@
 // The site itself: asks for the entry code, serves the stored pages, keeps reports, and counts readers.
 import type { Count, Page, Summary } from './counter.ts';
 import { sign, verify } from './entry.ts';
-import { statsBody } from './stats.ts';
+import { statsBody, type Report, type Reports } from './stats.ts';
 
 export { Counter } from './counter.ts';
 
@@ -9,7 +9,8 @@ export { Counter } from './counter.ts';
 export interface Store {
   getWithMetadata(key: string, type: 'stream'): Promise<{ value: ReadableStream | null; metadata: unknown }>;
   put(key: string, value: string): Promise<void>;
-  list(options: { prefix: string; limit: number }): Promise<{ keys: unknown[] }>;
+  /** In the order of the names, up to 1,000 at a time. `cursor` continues an earlier answer. */
+  list(options: { prefix: string; limit?: number; cursor?: string }): Promise<{ keys: { name: string }[]; cursor?: string }>;
 }
 
 export interface Env {
@@ -30,6 +31,8 @@ const STATS_DAYS = 365;
 /** The browser keeps the days on which it opened the site for this long, which is more than any month. */
 const VISIT_DAYS = 35;
 const REPORTS_PER_DAY = 100;
+/** How many reports `/stats` shows. */
+const REPORTS_SHOWN = 50;
 
 const HEADERS = {
   'Content-Security-Policy': "default-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
@@ -128,6 +131,46 @@ async function report(request: Request, env: Env, now: Date): Promise<Response> 
   return text('Saved', 201);
 }
 
+async function names(env: Env, prefix: string): Promise<string[]> {
+  const found: string[] = [];
+  let cursor: string | undefined;
+  do {
+    const part = await env.SITE.list({ prefix, ...(cursor && { cursor }) });
+    found.push(...part.keys.map(k => k.name));
+    cursor = part.cursor;
+  } while (cursor);
+  return found;
+}
+
+/** The newest reports, with what `npm run inbox -- done` wrote about them under `checked:`. */
+async function reports(env: Env): Promise<Reports> {
+  const [all, checked] = await Promise.all([names(env, 'report:'), names(env, 'checked:')]);
+  const done = new Set(checked);
+  const read = async (key: string) => {
+    const { value } = await env.SITE.getWithMetadata(key, 'stream');
+    return value ? new Response(value).text() : undefined;
+  };
+  const titles = new Map<string, Promise<string | undefined>>();
+  const title = async (slug: string) => {
+    const { value, metadata } = await env.SITE.getWithMetadata(`file:/e/${slug}`, 'stream');
+    await value?.cancel();
+    return (metadata as Meta | null)?.title;
+  };
+  // The names start with the day, so the newest days are last.
+  const newest = await Promise.all(all.slice(-REPORTS_SHOWN).map(async (key): Promise<Report | undefined> => {
+    const [saved, found] = await Promise.all([read(key), done.has(`checked:${key}`) ? read(`checked:${key}`) : undefined]);
+    if (!saved) return undefined;
+    const { at, slug, text } = JSON.parse(saved) as { at: string; slug: string; text: string };
+    if (!titles.has(slug)) titles.set(slug, title(slug));
+    return { at, slug, text, title: await titles.get(slug), found };
+  }));
+  return {
+    total: all.length,
+    waiting: all.filter(key => !done.has(`checked:${key}`)).length,
+    newest: newest.filter(r => r !== undefined).sort((a, b) => b.at.localeCompare(a.at)),
+  };
+}
+
 async function respond(request: Request, env: Env, context: Context): Promise<Response> {
   const now = new Date();
   const { pathname } = new URL(request.url);
@@ -142,8 +185,11 @@ async function respond(request: Request, env: Env, context: Context): Promise<Re
     if (!isOwner) return askForCode(request, env, now, { page: '/stats-login', name: 'stats', code: env.STATS_CODE, days: STATS_DAYS });
     if (!read) return redirect(request);
     const day = israelDay(now);
-    const summary = await (await counter(env).fetch(`https://counter/?day=${day}`)).json() as Summary;
-    return await stored(env, '/stats', 200, html => html.replace('<!--stats-->', () => statsBody(summary, day))) ?? text('Not found', 404);
+    const [summary, sent] = await Promise.all([
+      counter(env).fetch(`https://counter/?day=${day}`).then(res => res.json() as Promise<Summary>),
+      reports(env).catch(() => undefined),
+    ]);
+    return await stored(env, '/stats', 200, html => html.replace('<!--stats-->', () => statsBody(summary, day, sent))) ?? text('Not found', 404);
   }
 
   if (!await verify(env.ENTRY_CODE, cookie(request, 'entry'), now)) {

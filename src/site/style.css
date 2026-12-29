@@ -362,6 +362,10 @@ form button { min-height: 48px; margin-top: 12px; padding: 0 28px; border: 0; ba
 .stats table { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: 16px; }
 .stats th, .stats td { padding: 8px 0; border-bottom: 1px solid var(--line); text-align: start; }
 .stats .opened { margin: 0; padding: 0; list-style: none; }
+.stats .reports { margin: 8px 0 0; padding: 0; list-style: none; }
+.reports li { padding-block: 12px; border-bottom: 1px solid var(--line); }
+.reports p { margin: 0; }
+.reports .said { margin-block: 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .opened li { padding-block: 10px; }
 .stats h3 { margin: 26px 0 0; font-size: 18px; }
 .opened div { display: grid; grid-template-columns: 1fr 140px; align-items: center; gap: 10px; margin-top: 6px; font-size: 14px; }
