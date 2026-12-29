@@ -1,5 +1,5 @@
 // The site itself: asks for the entry code, serves the stored pages, keeps reports, and counts readers.
-import type { Count, Summary } from './counter.ts';
+import type { Count, Page, Summary } from './counter.ts';
 import { sign, verify } from './entry.ts';
 import { statsBody } from './stats.ts';
 
@@ -39,6 +39,8 @@ const HEADERS = {
 };
 
 const israelDay = (now: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(now);
+const israelHour = (now: Date) => Number(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Jerusalem', hour: 'numeric', hourCycle: 'h23' }).format(now));
+const PAGES: Record<string, Page> = { '/': 'home', '/timeline': 'timeline', '/archive': 'archive', '/about': 'about', '/ratings': 'ratings' };
 const text = (body: string, status: number) => new Response(body, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
 const setCookie = (name: string, value: string, days: number) =>
   `${name}=${value}; Path=/; Max-Age=${days * DAY}; HttpOnly; Secure; SameSite=Lax`;
@@ -65,22 +67,28 @@ const counter = (env: Env) => env.COUNTER.get(env.COUNTER.idFromName('site'));
 
 /**
  * Counts readers and opened events, without knowing who the readers are. The browser keeps the days on which it
- * opened the site, and only their number is used, on the first page of each day. Returns the cookie to set then.
+ * opened the site, and only their number is used, on the first page of each day. Of the browser's own description only
+ * "a phone or a computer" is used. Returns the cookie to set then.
  */
-function visit(request: Request, env: Env, context: Context, now: Date, event: Count['event']): string | undefined {
+function visit(request: Request, env: Env, context: Context, now: Date, page: Page | undefined, event: Count['event']): string | undefined {
   const day = israelDay(now);
   const today = Date.parse(day) / (DAY * 1000);
   const before = cookie(request, 'days').split('.').map(Number).filter(d => Number.isInteger(d) && d > today - VISIT_DAYS && d <= today);
   const days = [...new Set([...before, today])];
   const isFirst = !before.includes(today);
   const thisMonth = (d: number) => new Date(d * DAY * 1000).toISOString().startsWith(day.slice(0, 7));
-  const count: Count = { day, ...(isFirst && { monthDays: days.filter(thisMonth).length }), ...(event && { event }) };
-  if (isFirst || event) {
+  const count: Count = { day, ...(isFirst && { monthDays: days.filter(thisMonth).length }), ...(event && { event }),
+    ...(page && { view: { page, hour: israelHour(now) } }),
+    ...(isFirst && { reader: { device: isPhone(request) ? 'phone' : 'computer', isNew: !before.length } }) };
+  if (isFirst || page) {
     context.waitUntil(counter(env).fetch('https://counter/', { method: 'POST', body: JSON.stringify(count) })
       .catch(() => console.warn('A visit was not counted')));
   }
   return isFirst ? setCookie('days', days.join('.'), VISIT_DAYS) : undefined;
 }
+
+/** Tablets count as phones, except an iPad, which calls itself a computer. */
+const isPhone = (request: Request) => /Mobi|Android|iPhone|iPad/i.test(request.headers.get('User-Agent') ?? '');
 
 /** Shows a page that asks for a code, and checks the code that was sent. The right one is remembered in `name`. */
 async function askForCode(request: Request, env: Env, now: Date, ask: { page: string; name: string; code: string; days: number }): Promise<Response> {
@@ -154,7 +162,7 @@ async function respond(request: Request, env: Env, context: Context): Promise<Re
   const page = await stored(env, pathname, 200, noteEvent);
   if (!page) return await stored(env, '/404', 404, noteEvent) ?? text('Not found', 404);
   // The owner's own visits would hide the readers'.
-  const days = isOwner ? undefined : visit(request, env, context, now, event);
+  const days = isOwner ? undefined : visit(request, env, context, now, event ? 'event' : PAGES[pathname], event);
   if (days) page.headers.append('Set-Cookie', days);
   return page;
 }

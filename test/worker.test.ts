@@ -139,11 +139,19 @@ test('a browser is counted once a day, and events each time they are opened', as
   for (const path of ['/e/budget', '/', '/e/nothing']) {
     assert.equal((await ask(path, { headers: { Cookie: `${Cookie}; ${days}` } })).headers.getSetCookie().length, 0);
   }
-  assert.deepEqual(await summary(), {
-    days: [{ day: today(), readers: 1 }],
+  const { parts, ...rest } = await summary() as { parts: { kind: string; name: string; n: number }[] };
+  assert.deepEqual(rest, {
+    days: [{ day: today(), readers: 1, opens: 2 }],
+    since: today(),
+    partsSince: today(),
     months: [{ month: today().slice(0, 7), readers: 1, regular: 0 }],
-    events: [{ slug: 'budget', title: 'אושר התקציב', opens: 2 }],
+    events: [{ slug: 'budget', title: 'אושר התקציב', opens: 2, today: 2 }],
   });
+  const of = (kind: string) => Object.fromEntries(parts.filter(p => p.kind === kind).map(p => [p.name, p.n]));
+  assert.deepEqual(of('page'), { event: 2, home: 1 });
+  assert.equal(Object.values(of('hour')).reduce((a, b) => a + b), 3);
+  assert.deepEqual(of('device'), { computer: 1 });
+  assert.deepEqual(of('reader'), { new: 1 });
 });
 
 test('a reader is new once a month and regular from the eighth day of it', async () => {
@@ -173,19 +181,25 @@ test('the counts open only with their own code, and the owner is not counted', a
   assert.equal((await ask('/', { headers: { Cookie: owner } })).status, 401);
   const both = { Cookie: `${reader.Cookie}; ${owner}` };
   assert.equal((await ask('/e/budget', { headers: both })).headers.getSetCookie().length, 0);
-  assert.deepEqual(await summary(), { days: [], months: [], events: [] });
+  assert.deepEqual(await summary(), { days: [], since: null, months: [], events: [], parts: [], partsSince: null });
   const page = await (await ask('/stats', { headers: both })).text();
   assert.ok(page.includes('קוראים היום') && !page.includes('<!--stats-->'));
 });
 
 test('the counts page shows every day of the last month, and event titles as text', () => {
   const html = statsBody({
-    days: [{ day: '2027-01-09', readers: 4 }, { day: '2027-01-10', readers: 2 }],
+    days: [{ day: '2027-01-09', readers: 4, opens: 6 }, { day: '2027-01-10', readers: 2, opens: 3 }],
+    since: '2027-01-08',
     months: [{ month: '2027-01', readers: 5, regular: 1 }],
-    events: [{ slug: 'a', title: '<b>x', opens: 1 }],
+    events: [{ slug: 'a', title: '<b>x', opens: 1, today: 0 }],
+    parts: [{ kind: 'hour', name: '8', n: 3 }, { kind: 'device', name: 'phone', n: 3 }, { kind: 'device', name: 'computer', n: 1 }],
+    partsSince: '2027-01-10',
   }, '2027-01-10');
-  assert.equal(html.match(/<li tabindex/g)?.length, 30);
+  assert.equal(html.match(/<li tabindex/g)?.length, 30 + 30 + 24);
   assert.match(html, /height:100%.*height:50%/s);
+  assert.ok(html.includes('3 (75%)') && html.includes('1 (25%)'));
+  // The average is of the 8th, without readers, and the 9th, with four.
+  assert.match(html, /בממוצע<\/dt><dd>2<\/dd>/);
   assert.ok(html.includes('פתיחה אחת') && !html.includes('<b>x'));
 });
 

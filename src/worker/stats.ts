@@ -1,4 +1,4 @@
-import { CHART_DAYS, EVENT_DAYS, REGULAR_DAYS, type Summary } from './counter.ts';
+import { CHART_DAYS, EVENT_DAYS, REGULAR_DAYS, type Device, type Page, type Summary } from './counter.ts';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const format = (options: Intl.DateTimeFormatOptions) => {
@@ -10,37 +10,105 @@ const longDay = format({ weekday: 'long', day: 'numeric', month: 'long' });
 const monthName = format({ month: 'long' });
 const monthYear = format({ month: 'long', year: 'numeric' });
 const count = (n: number, one: string, many: string) => (n === 1 ? one : `${n.toLocaleString('he-IL')} ${many}`);
+const PAGE_NAMES: Record<Page, string> = {
+  home: 'עמוד הבית', event: 'עמודי אירועים', timeline: 'ציר זמן', archive: 'ארכיון', about: 'אודות', ratings: 'איך האתרים מסווגים',
+};
+const DEVICE_NAMES: Record<Device, string> = { phone: 'טלפון', computer: 'מחשב' };
+const READER_NAMES = { new: 'חדשים', back: 'חוזרים' };
+const opened = (n: number) => (n ? count(n, 'פתיחה אחת', 'פתיחות') : 'אין פתיחות');
+const decimal = (n: number) => n.toLocaleString('he-IL', { maximumFractionDigits: 1 });
+
+/** Columns, each with a label that shows on hover and focus. */
+const columns = (bars: { name: string; label: string; n: number }[]) => {
+  const most = Math.max(1, ...bars.map(b => b.n));
+  return `<ol class="chart">${bars.map(b => `<li tabindex="0" aria-label="${b.name}: ${b.label}"><i style="height:${(b.n * 100) / most}%"></i><span><bdi>${b.name}</bdi>: ${b.label}</span></li>`).join('')}</ol>`;
+};
+/** Lines with a bar each. The names are HTML. */
+const lines = (bars: { name: string; label: string; n: number }[]) => {
+  const most = Math.max(1, ...bars.map(b => b.n));
+  return `<ol class="opened">${bars.map(b => `<li>${b.name}
+<div><p><i style="width:${(b.n * 100) / most}%"></i></p><span>${b.label}</span></div></li>`).join('')}</ol>`;
+};
+
 const readers = (n: number) => (n ? count(n, 'קורא אחד', 'קוראים') : 'אין קוראים');
 
 /** The private page with the site's own counts, for `day` and the time before it. */
 export function statsBody(summary: Summary, day: string): string {
-  const byDay = new Map(summary.days.map(d => [d.day, d.readers]));
+  const byDay = new Map(summary.days.map(d => [d.day, d]));
+  const before = (n: number) => new Date(Date.parse(day) - n * 86_400_000).toISOString().slice(0, 10);
   const days = Array.from({ length: CHART_DAYS }, (_, i) => {
-    const at = new Date(Date.parse(day) - (CHART_DAYS - 1 - i) * 86_400_000).toISOString().slice(0, 10);
-    return { day: at, readers: byDay.get(at) ?? 0 };
+    const at = before(CHART_DAYS - 1 - i);
+    return { day: at, readers: byDay.get(at)?.readers ?? 0, opens: byDay.get(at)?.opens ?? 0 };
   });
-  const most = Math.max(1, ...days.map(d => d.readers));
+  const today = days.at(-1)!;
+  const yesterday = days.at(-2)!;
   const month = summary.months.find(m => m.month === day.slice(0, 7)) ?? { month: day.slice(0, 7), readers: 0, regular: 0 };
-  const tile = (name: string, value: number, note = '') =>
+  const tile = (name: string, value: string | number, note = '') =>
     `<div><dt>${name}</dt><dd>${value.toLocaleString('he-IL')}</dd>${note && `<dd class="meta">${note}</dd>`}</div>`;
-  const top = Math.max(1, ...summary.events.map(e => e.opens));
+  const sum = (list: typeof days, of: 'readers' | 'opens') => list.reduce((n, d) => n + d[of], 0);
 
-  return `<p class="meta">${longDay(day)}</p>
-<dl class="tiles">${tile('קוראים היום', days.at(-1)!.readers)}
+  // Today is not over, so the averages are of the full days before it, from the first day that was counted.
+  const { since } = summary;
+  const full = days.filter(d => since && d.day >= since && d.day >= before(7) && d.day < day);
+  const average = full.length ? sum(full, 'readers') / full.length : 0;
+  const earlier = since && since <= before(14) ? sum(days.filter(d => d.day >= before(14) && d.day < before(7)), 'readers') / 7 : undefined;
+  const week = days.slice(-7);
+  const weekReaders = sum(week, 'readers');
+
+  const part = (kind: string) => new Map(summary.parts.filter(p => p.kind === kind).map(p => [p.name, p.n]));
+  const views = part('page');
+  const hours = part('hour');
+  const shares = (kind: string, names: Record<string, string>) => {
+    const found = part(kind);
+    const total = Math.max(1, [...found.values()].reduce((a, b) => a + b, 0));
+    return lines(Object.entries(names).map(([key, name]) => {
+      const n = found.get(key) ?? 0;
+      return { name, n, label: `${n.toLocaleString('he-IL')} (${Math.round((n * 100) / total)}%)` };
+    }));
+  };
+  const axis = (from: string, to: string) => `<p class="axis meta"><span>${from}</span><span>${to}</span></p>`;
+  const chart = (of: 'readers' | 'opens', label: (n: number) => string) => `<p class="meta">${CHART_DAYS} הימים האחרונים. הקו העליון הוא ${label(Math.max(1, ...days.map(d => d[of])))}.</p>
+${columns(days.map(d => ({ name: longDay(d.day), n: d[of], label: label(d[of]) })))}
+${axis(shortDay(days[0]!.day), 'היום')}`;
+
+  return `<p class="meta">${longDay(day)}${since ? `. הספירה התחילה ב${longDay(since)}` : ''}</p>
+<dl class="tiles">${tile('קוראים היום', today.readers, `אתמול: ${yesterday.readers.toLocaleString('he-IL')}`)}
+${tile('קוראים ביום, בממוצע', full.length ? decimal(average) : '-', full.length ? `${full.length === 1 ? 'לפי אתמול' : `${full.length} הימים שלפני היום`}${earlier === undefined ? '' : `. בשבוע שלפני כן: ${decimal(earlier)}`}` : 'יוצג אחרי יום מלא אחד')}
 ${tile(`קוראים שונים ב${monthName(month.month)}`, month.readers)}
-${tile('מתוכם קוראים קבועים', month.regular, `נכנסו לפחות ב-${REGULAR_DAYS} ימים שונים בחודש`)}</dl>
+${tile('מתוכם קוראים קבועים', month.regular, `נכנסו לפחות ב-${REGULAR_DAYS} ימים שונים בחודש`)}
+${tile('פתיחות של אירועים היום', today.opens, `אתמול: ${yesterday.opens.toLocaleString('he-IL')}`)}
+${tile('אירועים לקורא ביום', weekReaders ? decimal(sum(week, 'opens') / weekReaders) : '-', 'ממוצע של 7 הימים האחרונים')}</dl>
 
 <h2>קוראים בכל יום</h2>
-<p class="meta">${CHART_DAYS} הימים האחרונים. הקו העליון הוא ${readers(most)}.</p>
-<ol class="chart">${days.map(d => `<li tabindex="0" aria-label="${longDay(d.day)}: ${readers(d.readers)}"><i style="height:${(d.readers * 100) / most}%"></i><span><bdi>${shortDay(d.day)}</bdi>: ${readers(d.readers)}</span></li>`).join('')}</ol>
-<p class="axis meta"><span>${shortDay(days[0]!.day)}</span><span>היום</span></p>
-<details><summary>אותם נתונים בטבלה</summary><table><tr><th>יום</th><th>קוראים</th></tr>
-${days.filter(d => d.readers).reverse().map(d => `<tr><td>${longDay(d.day)}</td><td>${d.readers}</td></tr>`).join('')}</table></details>
+${chart('readers', readers)}
+
+<h2>פתיחות של אירועים בכל יום</h2>
+${chart('opens', opened)}
+<details><summary>שני הגרפים בטבלה</summary><table><tr><th>יום</th><th>קוראים</th><th>פתיחות</th></tr>
+${days.filter(d => d.readers || d.opens).reverse().map(d => `<tr><td>${longDay(d.day)}</td><td>${d.readers}</td><td>${d.opens}</td></tr>`).join('')}</table></details>
 
 <h2>האירועים שנפתחו הכי הרבה</h2>
 <p class="meta">${EVENT_DAYS} הימים האחרונים</p>
-${summary.events.length ? `<ol class="opened">${summary.events.map(e => `<li><a href="/e/${esc(e.slug)}">${esc(e.title)}</a>
-<div><p><i style="width:${(e.opens * 100) / top}%"></i></p><span>${count(e.opens, 'פתיחה אחת', 'פתיחות')}</span></div></li>`).join('')}</ol>` : '<p>עוד לא נפתחו אירועים.</p>'}
+${summary.events.length ? lines(summary.events.map(e => ({
+    name: `<a href="/e/${esc(e.slug)}">${esc(e.title)}</a>`, n: e.opens, label: `${opened(e.opens)}${e.today ? `, ${e.today.toLocaleString('he-IL')} היום` : ''}`,
+  }))) : '<p>עוד לא נפתחו אירועים.</p>'}
+
+<h2>איך קוראים באתר</h2>
+${summary.partsSince ? `<p class="meta">${CHART_DAYS} הימים האחרונים. הנתונים האלה נספרים מ${longDay(summary.partsSince)}.</p>
+<h3>באיזו שעה</h3>
+<p class="meta">פתיחות של עמודים לפי שעה בישראל. הקו העליון הוא ${opened(Math.max(1, ...hours.values()))}.</p>
+${columns(Array.from({ length: 24 }, (_, h) => ({ name: `${h}:00`, n: hours.get(String(h)) ?? 0, label: opened(hours.get(String(h)) ?? 0) })))}
+${axis('0:00', '23:00')}
+<details><summary>השעות בטבלה</summary><table><tr><th>שעה</th><th>פתיחות</th></tr>
+${Array.from({ length: 24 }, (_, h) => h).filter(h => hours.get(String(h))).map(h => `<tr><td>${h}:00</td><td>${hours.get(String(h))}</td></tr>`).join('')}</table></details>
+<h3>אילו עמודים</h3>
+${lines(Object.entries(PAGE_NAMES).map(([key, name]) => ({ name, n: views.get(key) ?? 0, label: opened(views.get(key) ?? 0) })).sort((a, b) => b.n - a.n))}
+<h3>טלפון או מחשב</h3>
+<p class="meta">כל קורא נספר פעם אחת ביום</p>
+${shares('device', DEVICE_NAMES)}
+<h3>חדשים או חוזרים</h3>
+<p class="meta">חדש הוא מי שלא נכנס ב-35 הימים שלפני כן. כל קורא נספר פעם אחת ביום.</p>
+${shares('reader', READER_NAMES)}` : '<p>שעות, עמודים, סוג המכשיר וקוראים חדשים יופיעו כאן אחרי הכניסה הבאה של קורא.</p>'}
 
 <h2>לפי חודש</h2>
 <table><tr><th>חודש</th><th>קוראים שונים</th><th>קבועים</th></tr>

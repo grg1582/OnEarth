@@ -363,7 +363,8 @@ form button { min-height: 48px; margin-top: 12px; padding: 0 28px; border: 0; ba
 .stats th, .stats td { padding: 8px 0; border-bottom: 1px solid var(--line); text-align: start; }
 .stats .opened { margin: 0; padding: 0; list-style: none; }
 .opened li { padding-block: 10px; }
-.opened div { display: grid; grid-template-columns: 1fr 96px; align-items: center; gap: 10px; margin-top: 6px; font-size: 14px; }
+.stats h3 { margin: 26px 0 0; font-size: 18px; }
+.opened div { display: grid; grid-template-columns: 1fr 140px; align-items: center; gap: 10px; margin-top: 6px; font-size: 14px; }
 .opened i { height: 10px; border-radius: 4px 0 0 4px; }
 
 footer { margin-top: 40px; padding-block: 6px 14px; border-top: 1px solid var(--line); font-size: 16px; }

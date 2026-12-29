@@ -14,13 +14,27 @@ export interface Count {
   monthDays?: number;
   /** The event that was opened. */
   event?: { slug: string; title: string };
+  /** The page that was opened, and the hour in Israel, from 0 to 23. */
+  view?: { page: Page; hour: number };
+  /** On a reader's first page of the day. */
+  reader?: { device: Device; isNew: boolean };
 }
 
+export type Page = 'home' | 'event' | 'timeline' | 'archive' | 'about' | 'ratings';
+export type Device = 'phone' | 'computer';
+
 export interface Summary {
-  days: { day: string; readers: number }[];
+  days: { day: string; readers: number; opens: number }[];
+  /** The first day that has a count, or null. */
+  since: string | null;
   /** The newest first. */
   months: { month: string; readers: number; regular: number }[];
-  events: { slug: string; title: string; opens: number }[];
+  /** `today` is the part of `opens` from today. */
+  events: { slug: string; title: string; opens: number; today: number }[];
+  /** Sums of the days of the chart, by kind ("page", "hour", "device", "reader") and name. */
+  parts: { kind: string; name: string; n: number }[];
+  /** The first day that has parts, or null. They were added later than the other counts. */
+  partsSince: string | null;
 }
 
 /** A regular reader opened the site on this many days of the month. */
@@ -40,6 +54,7 @@ export class Counter {
       'months (month TEXT PRIMARY KEY, readers INTEGER NOT NULL, regular INTEGER NOT NULL)',
       'titles (slug TEXT PRIMARY KEY, title TEXT NOT NULL)',
       'opens (day TEXT, slug TEXT, opens INTEGER NOT NULL, PRIMARY KEY (day, slug))',
+      'parts (day TEXT, kind TEXT, name TEXT, n INTEGER NOT NULL, PRIMARY KEY (day, kind, name)) WITHOUT ROWID',
     ]) this.#sql.exec(`CREATE TABLE IF NOT EXISTS ${table}`);
   }
 
@@ -52,7 +67,15 @@ export class Counter {
     return Response.json(this.#summary(new URL(request.url).searchParams.get('day')!));
   }
 
-  #add({ day, monthDays, event }: Count): void {
+  #add({ day, monthDays, event, view, reader }: Count): void {
+    // Each part is a sum of its own. They are never kept together, so that a visit cannot be put together from them.
+    const parts = [
+      ...view ? [['page', view.page], ['hour', String(view.hour)]] as const : [],
+      ...reader ? [['device', reader.device], ['reader', reader.isNew ? 'new' : 'back']] as const : [],
+    ];
+    for (const [kind, name] of parts) {
+      this.#sql.exec('INSERT INTO parts VALUES (?, ?, ?, 1) ON CONFLICT DO UPDATE SET n = n + 1', day, kind, name);
+    }
     if (monthDays) {
       this.#sql.exec('INSERT INTO days VALUES (?, 1) ON CONFLICT DO UPDATE SET readers = readers + 1', day);
       // Within a month a reader's number of days only grows, so each reader is new once and becomes regular once.
@@ -68,11 +91,19 @@ export class Counter {
 
   #summary(day: string): Summary {
     const rows = (query: string, ...values: (string | number)[]) => this.#sql.exec(query, ...values).toArray() as unknown[];
+    const first = (table: 'days' | 'parts') => (rows(`SELECT MIN(day) AS day FROM ${table}`)[0] as { day: string | null }).day;
+    const start = daysBefore(day, CHART_DAYS);
     return {
-      days: rows('SELECT day, readers FROM days WHERE day > ? ORDER BY day', daysBefore(day, CHART_DAYS)),
+      days: rows(`SELECT day, SUM(readers) AS readers, SUM(opens) AS opens FROM (
+        SELECT day, readers, 0 AS opens FROM days WHERE day > ? UNION ALL SELECT day, 0, opens FROM opens WHERE day > ?
+        ) GROUP BY day ORDER BY day`, start, start),
+      since: first('days'),
       months: rows('SELECT month, readers, regular FROM months ORDER BY month DESC LIMIT 12'),
-      events: rows(`SELECT slug, title, SUM(opens) AS opens FROM opens JOIN titles USING (slug)
-        WHERE day > ? GROUP BY slug ORDER BY SUM(opens) DESC, slug LIMIT 10`, daysBefore(day, EVENT_DAYS)),
+      events: rows(`SELECT slug, title, SUM(opens) AS opens, SUM(CASE WHEN day = ? THEN opens ELSE 0 END) AS today
+        FROM opens JOIN titles USING (slug)
+        WHERE day > ? GROUP BY slug ORDER BY SUM(opens) DESC, slug LIMIT 10`, day, daysBefore(day, EVENT_DAYS)),
+      parts: rows('SELECT kind, name, SUM(n) AS n FROM parts WHERE day > ? GROUP BY kind, name', start),
+      partsSince: first('parts'),
     } as Summary;
   }
 }
