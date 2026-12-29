@@ -16,8 +16,6 @@ export interface Card {
 export interface Side {
   /** What this side's outlets report, in their own terms. Empty when there is no approved summary. */
   points: string[];
-  /** The address of the article, when the summary rests on one. */
-  only?: string;
   cards: Card[];
 }
 

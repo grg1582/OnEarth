@@ -146,7 +146,6 @@ h1, h2 { line-height: 1.2; font-weight: 700; text-wrap: balance; }
 .sides [role=tabpanel] { padding-top: 18px; min-height: 150px; }
 .sides ul { margin: 0; padding-inline-start: 20px; }
 .sides li { margin-bottom: 10px; }
-.note { padding-block: 2px 8px; font-size: 14px; color: var(--soft); }
 .comparison { margin-block: 16px 8px; padding: 12px 16px 2px; border-radius: 6px; background: var(--card); }
 .comparison dl { margin: 0 0 8px; }
 .comparison dl div { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 12px; padding-block: 7px; }

@@ -38,7 +38,7 @@ The first `cluster` run downloads a language model of about 280 MB into `.cache/
 
 - `src/sources.ts` lists the outlets and the group of each one. The groups are an editorial choice, not a measurement.
 - Only the headline, the short text from the feed, the link and the time are kept. The site shows only the headline, the outlet's name and the link, never the short text. Full articles are not read, except by hand on sites whose terms allow it.
-- Requests name this project in the User-Agent. A bot check is never worked around: those outlets are in `LINK_ONLY`. Their headlines and links come from a search engine, and only the headline can be used in a summary. A side that has nothing else gets a short summary from its headlines, and the page says so.
+- Requests name this project in the User-Agent. A bot check is never worked around: those outlets are in `LINK_ONLY`. Their headlines and links come from a search engine, and only the headline can be used in a summary. A side that has nothing else gets a short summary from its headlines.
 - The coverage split has two more columns, center-right and center-left. A source's `slot` puts it there. Everywhere else they count as right and left.
 - The percentages of an event are the part of each side's outlets that reported on it, times the side's weight (`SHARE_WEIGHT` in `src/site/render.ts`): 20 for the Arab side, 15 for the Haredi side, and a third of the other 65 for each of the right, the center and the left. They are then brought to 100. The outlets with links only count as outlets of their side.
 - `BY_POPULARITY` in the same file is a fixed order, from the most to the least visited site. Each side's articles follow it, and an outlet repeats only after the others had a turn. The full list takes the sides in turn, starting with the side whose summary is open.
@@ -50,7 +50,7 @@ The first `cluster` run downloads a language model of about 280 MB into `.cache/
 - `src/edit.ts` holds what the editor writes about an event and the checks on it. Every point of a summary names the articles it comes from. A point with a number that they do not have, a quotation, copied wording or an outlet's name removes that side's summary.
 - The same file checks the comparison of the sides, which has a tab of its own. Its overview names the articles that it rests on, from every side. The rest is written from the summaries, so each number must be in the summary of every side it is given to. `src/site/render.ts` adds how much each side published. When a summary changes or fails its check, the comparison is not shown until it is written again.
 - `src/check-closeness.ts` reads the live pages four times a day, in a scheduled task, and compares every title, summary and comparison with the headlines and feed texts of the event's articles. It also finds sentences whose words were only changed a little, and a whole summary that has much of one text. The limits are in `src/closeness.ts`. They are our own choice, not a rule of law. `save-edits` uses the same limits, so such a sentence is written again before it is published.
-- A side's summary that rests on one article is one sentence, and the page links to that article (`tooLong` in `src/edit.ts`).
+- A side's summary that rests on one article is one sentence (`tooLong` in `src/edit.ts`).
 - `src/summary-check.ts` finds quotations and copied wording in a summary. Summaries are always in our own words.
 - `src/site/render.ts` makes the pages. Every side gets the same space, and every event opens with the center's summary.
 

@@ -275,11 +275,7 @@ export function toView(event: Event, edit: Edit): EventView {
   }
   for (const [group, points] of Object.entries(edit.points)) {
     const side = sides[group as Group];
-    if (!side || failed.has(group as Group)) continue;
-    side.points = points.map(p => p.text);
-    const only = onlySource(points);
-    const card = only && side.cards.find(c => articleId(c.url) === only);
-    if (card) side.only = card.url;
+    if (side && !failed.has(group as Group)) side.points = points.map(p => p.text);
   }
   return {
     slug: edit.slug, title: edit.title, topic: edit.topic, sides,

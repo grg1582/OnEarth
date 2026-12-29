@@ -127,16 +127,13 @@ test('a sentence that only changes a few words of an article is too close, and s
   assert.deepEqual(tooClose(about, edit({ points: { right: [{ text: 'התקציב עבר, ושר האוצר התנגד.', from: [id(long)] }] } })), []);
 });
 
-test('a summary that rests on one article is one sentence, and the page links to the article', () => {
+test('a summary that rests on one article is one sentence', () => {
   const other = article({ url: 'https://x.example/right2' });
-  const both: Event = { ...event, articles: [right, other] };
   const written = (...points: [string, Article[]][]) => edit({ points: { right: points.map(([text, from]) => ({ text, from: from.map(id) })) } });
   const one = written(['השר מבטיח 40 אלף דירות.', [right]]);
   assert.deepEqual(tooLong(one), []);
-  assert.equal(toView(both, one).sides.right!.only, right.url);
   assert.deepEqual(tooLong(written(['השר מבטיח דירות. הן ייבנו עד 2028.', [right]])), ['right']);
   assert.deepEqual(tooLong(written(['השר מבטיח דירות.', [right]], ['הן ייבנו עד 2028.', [right]])), ['right']);
   const two = written(['השר מבטיח דירות.', [right]], ['הן ייבנו עד 2028.', [other]]);
   assert.deepEqual(tooLong(two), []);
-  assert.equal(toView(both, two).sides.right!.only, undefined);
 });
