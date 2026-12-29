@@ -545,7 +545,7 @@ ${codeForm('קוד הכניסה שקיבלת', '<p>האתר פתוח כרגע ל
 export function statsLoginPage(): string {
   return `<main class="login">${codeForm('קוד הנתונים', `${MARK}
 <h1>תמונה מלאה</h1><p class="slogan">${SLOGAN}</p>
-<p>העמוד הזה מציג את נתוני השימוש באתר, ופתוח רק לעורכים.</p>`)}</main>`;
+<p>העמוד הזה מציג את נתוני השימוש באתר, ופתוח רק לעורך.</p>`)}</main>`;
 }
 
 /** The Worker adds the counts. */
