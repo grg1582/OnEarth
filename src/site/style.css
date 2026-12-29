@@ -221,6 +221,7 @@ h1, h2 { line-height: 1.2; font-weight: 700; text-wrap: balance; }
 .filter button:disabled small { background: none; }
 .filter small { display: inline-block; min-width: 22px; padding: 0 6px; border-radius: 12px; background: var(--fill); color: var(--ink); font-size: 13px; font-weight: 400; }
 .filter button:focus-visible { outline-offset: -3px; }
+.made { padding-top: 12px; }
 .extra { padding-top: 14px; }
 .outlets { display: flex; flex-wrap: wrap; gap: 8px; }
 .outlets button { min-height: 44px; padding: 0 14px; border: 1px solid var(--ink); background: var(--paper); color: var(--ink); font: inherit; font-size: 15px; cursor: pointer; }

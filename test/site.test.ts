@@ -127,6 +127,11 @@ test('a picture is always shown with its author and licence', () => {
   assert.ok(!home([event(), event()], href).includes('<img'));
 });
 
+test('the article list says that the summaries were written by AI, when there are any', () => {
+  assert.equal(eventPage(event(), href).match(/נכתבו בבינה מלאכותית/g)?.length, 1);
+  assert.ok(!eventPage(event({ sides: { left: { points: [], cards: [card({ sourceId: 'haaretz' })] } } }), href).includes('בינה מלאכותית'));
+});
+
 test('the article tabs show how many articles each side has', () => {
   const html = eventPage(event(), href);
   assert.match(html, /data-show="center" aria-pressed="false">מרכז <small>1</);
