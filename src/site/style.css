@@ -48,8 +48,12 @@ h1, h2 { line-height: 1.2; font-weight: 700; text-wrap: balance; }
 @media (max-width: 640px) {
   .top .wrap { gap: 10px; padding-block: 8px; }
   .top nav { flex-direction: column; gap: 6px; }
-  .top nav a { min-height: 38px; padding: 0 11px 0 13px; gap: 6px; font-size: 13.5px; }
-  .top nav svg { width: 16px; }
+  .top nav a { position: relative; min-height: 27px; padding: 0 9px 0 10px; gap: 5px; font-size: 12px; font-weight: 500; }
+  /* A finger gets the space around a small button too. */
+  .top nav a::after { content: ""; position: absolute; inset: -3px -8px; }
+  .top nav a:first-child::after { top: -8px; }
+  .top nav a:last-child::after { bottom: -8px; }
+  .top nav svg { width: 13px; }
 }
 @media (max-width: 370px) {
   .top nav svg { display: none; }
