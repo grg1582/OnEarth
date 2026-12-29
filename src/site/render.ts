@@ -366,7 +366,7 @@ function articles(event: EventView, open: Group | undefined): string {
 <div class="tools"><button type="button" data-toggle="${slug}-search" aria-expanded="false" aria-controls="${slug}-search" aria-label="חיפוש בכתבות"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button>
 <button type="button" data-toggle="${slug}-outlets" aria-expanded="false" aria-controls="${slug}-outlets" aria-label="סינון לפי ערוץ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18M6 12h12M9 17h6"/></svg></button></div>
 <div class="filter"><button type="button" data-show="" aria-pressed="true">הכל</button>${tabs}</div></div>
-${ORDER.some(g => event.sides[g]?.points.length) ? '<p class="meta made">הסיכומים נכתבו בבינה מלאכותית, על בסיס הכתבות האלה.</p>\n' : ''}<div id="${slug}-search" class="extra" hidden><input type="search" aria-label="חיפוש בכתבות" placeholder="חיפוש בכתבות" data-search></div>
+${ORDER.some(g => event.sides[g]?.points.length) ? '<p class="meta made">הסיכומים נכתבו בבינה מלאכותית, על בסיס כותרות ותקצירים של כתבות מהרשימה.</p>\n' : ''}<div id="${slug}-search" class="extra" hidden><input type="search" aria-label="חיפוש בכתבות" placeholder="חיפוש בכתבות" data-search></div>
 <div id="${slug}-outlets" class="extra outlets" hidden>${outlets.map(o => `<button type="button" data-outlet="${esc(o)}" aria-pressed="false">${esc(outletName(o))}</button>`).join('')}</div>
 <ul class="cards">${all.map(({ c, group }) => card(c, group)).join('\n')}</ul><p class="empty" hidden>אין כתבות שמתאימות לסינון.</p>
 <button type="button" class="more-articles" data-more hidden>עוד כתבות</button></section>`;
