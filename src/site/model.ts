@@ -48,6 +48,8 @@ export interface Picture {
   page: string;
   /** Where the subject is. Without it, the middle of the picture. */
   focus?: Focus;
+  /** Only a part of the file is shown. */
+  part?: boolean;
   /** The large cuts of the home page's first picture, made when the site is built. */
   lead?: { wide: string; tall: string };
 }

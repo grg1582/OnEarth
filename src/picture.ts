@@ -4,6 +4,8 @@
 // `npm run picture -- add <slug> <File:name> <alt text in Hebrew>` puts one in data/edits.json, with its author and
 // licence, and writes data/picture-<slug>.webp to look at. It refuses a picture that another event has.
 // `npm run picture -- focus <slug> <x> <y>` says where the middle of its subject is, in percent from the left and the top.
+// `npm run picture -- part <slug> <left> <top> <width> <height>` keeps only a part of the file, in percent of it, such as
+// a flag without the people beside it. Run it after "add" and before "focus", which then counts from the part.
 // `npm run picture -- refresh` fetches again the pictures that were stored at a lower quality.
 import { writeFile } from 'node:fs/promises';
 import sharp from 'sharp';
@@ -22,6 +24,7 @@ interface Info {
   width: number;
   height: number;
   thumburl: string;
+  url: string;
   descriptionurl: string;
   extmetadata: Record<string, { value: string } | undefined>;
 }
@@ -44,11 +47,21 @@ async function query(params: Record<string, string>): Promise<{ title: string; i
 
 const plain = (html = '') => html.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 
+interface Part { left: number; top: number; width: number; height: number }
+
 /** The picture as a data URL, no wider than WIDTH. Commons sends a file that is smaller than that as it is. */
-async function download(info: Info): Promise<string> {
-  const res = await fetch(info.thumburl, { headers: HEADERS });
+async function download(info: Info, part?: Part): Promise<string> {
+  const res = await fetch(part ? info.url : info.thumburl, { headers: HEADERS });
   if (!res.ok) throw new Error(`The picture answered ${res.status}`);
-  const webp = await sharp(Buffer.from(await res.arrayBuffer())).rotate()
+  let picture = sharp(await sharp(Buffer.from(await res.arrayBuffer())).rotate().toBuffer());
+  if (part) {
+    const { width, height } = await picture.metadata();
+    picture = picture.extract({
+      left: Math.round(width * part.left / 100), top: Math.round(height * part.top / 100),
+      width: Math.floor(width * part.width / 100), height: Math.floor(height * part.height / 100),
+    });
+  }
+  const webp = await picture
     .resize({ width: WIDTH, withoutEnlargement: true }).webp({ quality: 88 }).toBuffer();
   return `data:image/webp;base64,${webp.toString('base64')}`;
 }
@@ -100,10 +113,25 @@ if (command === 'search' || command === 'category') {
     if (!edit.picture) throw new Error(`${slug} has no picture`);
     edit.picture.focus = { x: x!, y: y! };
   });
+} else if (command === 'part') {
+  const [slug, ...numbers] = args;
+  const [left, top, width, height] = numbers.map(Number) as [number, number, number, number];
+  if (numbers.length !== 4 || !(left >= 0 && top >= 0 && width > 0 && height > 0 && left + width <= 100 && top + height <= 100)) {
+    throw new Error('Usage: part <slug> <left> <top> <width> <height>, in percent of the file');
+  }
+  await change(slug, async edit => {
+    if (!edit.picture) throw new Error(`${slug} has no picture`);
+    const title = decodeURIComponent(edit.picture.page.split('/wiki/')[1] ?? '');
+    const info = (await query({ titles: title }))[0]?.imageinfo?.[0];
+    if (!info) throw new Error(`Commons has no ${title}`);
+    const { focus: _, ...picture } = edit.picture;
+    edit.picture = { ...picture, src: await download(info, { left, top, width, height }), part: true };
+    await writeFile(`data/picture-${slug}.webp`, bytes(edit.picture.src));
+  });
 } else if (command === 'refresh') {
   const edits = await readJson<Edits>(EDITS_FILE, NO_EDITS);
   for (const { slug, picture } of edits.events) {
-    if (!picture) continue;
+    if (!picture || picture.part) continue;
     const { width } = await sharp(bytes(picture.src)).metadata();
     const title = decodeURIComponent(picture.page.split('/wiki/')[1] ?? '');
     const info = (await query({ titles: title }))[0]?.imageinfo?.[0];
@@ -113,5 +141,5 @@ if (command === 'search' || command === 'category') {
   }
   await writeJson(EDITS_FILE, edits);
 } else {
-  throw new Error('Usage: search <words>, add <slug> <File:name> <alt text>, focus <slug> <x> <y>, or refresh');
+  throw new Error('Usage: search <words>, add <slug> <File:name> <alt text>, part <slug> <left> <top> <width> <height>, focus <slug> <x> <y>, or refresh');
 }
