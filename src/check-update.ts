@@ -1,7 +1,7 @@
 // Says whether the site needs an update before the next fixed one, and starts it. It runs every ten minutes on GitHub
 // (.github/workflows/watch.yml), after `collect` and `cluster`, without AI. An update starts when at least NEW_EVENTS of the
 // first TOP events of the outlets' news are stories that the editor has not seen yet. The site says which ones the editor has
-// seen, in KNOWN_PATH. Without FIRE_URL and FIRE_TOKEN it only prints its answer.
+// seen, in KNOWN_PATH. Without FIRE_TOKEN it only prints its answer.
 import { pathToFileURL } from 'node:url';
 import { articleId } from './article.ts';
 import type { Event } from './cluster.ts';
@@ -47,7 +47,8 @@ async function main(): Promise<void> {
   const known = await res.json() as Known;
   const found = newEvents(await readJson<Event[]>(EVENTS_FILE, []), known);
   console.log(`Last update: ${known.at}. New events in the first ${TOP}: ${found.length}`);
-  for (const e of found) console.log(`- ${e.sourceIds.length} outlets: ${e.articles[0]!.title}`);
+  // Without headlines, because the log of a public repository is public.
+  for (const e of found) console.log(`- ${e.sourceIds.length} outlets, ${e.groups.length} sides`);
   if (found.length < NEW_EVENTS) return console.log('No update is needed.');
   const { at: firedAt } = await readJson<{ at?: string }>(FIRED_FILE, {});
   const now = new Date();
@@ -59,7 +60,7 @@ async function main(): Promise<void> {
     method: 'POST', body: '{}', signal: AbortSignal.timeout(30_000),
     headers: { authorization: `Bearer ${FIRE_TOKEN}`, 'anthropic-beta': 'experimental-cc-routine-2026-04-01', 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
   });
-  // The answer names a private session, and the log of a public repository is public.
+  // The answer names a private session, so it stays out of the log too.
   if (!fired.ok) throw new Error(`The update could not be started: ${fired.status}`);
   await writeJson(FIRED_FILE, { at: now.toISOString() });
   console.log('An update was started.');

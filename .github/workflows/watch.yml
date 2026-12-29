@@ -36,7 +36,8 @@ jobs:
         run: npm run -s check-update
         env:
           SITE_URL: https://news.tmuna-mlea.workers.dev
-          FIRE_URL: ${{ secrets.FIRE_URL }}
+          # The scheduled task that updates the site. It starts only with the token.
+          FIRE_URL: https://api.anthropic.com/v1/claude_code/routines/trig_012evwH9erqyEcFSFhtJjGyx/fire
           FIRE_TOKEN: ${{ secrets.FIRE_TOKEN }}
       - if: hashFiles('data/fired.json') != ''
         uses: actions/cache/save@v4
