@@ -15,6 +15,7 @@ npm ci
 npm run collect        # reads the outlets into data/articles.json (last 48 hours)
 npm run cluster        # groups the articles into data/events.json and prints the main events
 npm run check-sources  # shows which outlets can be read, including those that are waiting
+npm run check-closeness  # measures how close the texts on the live site are to the outlets' texts
 npm run brief          # writes data/brief.md, what the editor reads before writing
 npm run save-edits     # adds data/draft.json, what the editor wrote, to data/edits.json and checks it
 npm run picture        # finds a free picture on Wikimedia Commons and adds it with its credit
@@ -48,6 +49,7 @@ The first `cluster` run downloads a language model of about 280 MB into `.cache/
 - `docs/update.md` is what the scheduled task does on each run.
 - `src/edit.ts` holds what the editor writes about an event and the checks on it. Every point of a summary names the articles it comes from. A point with a number that they do not have, a quotation, copied wording or an outlet's name removes that side's summary.
 - The same file checks the comparison of the sides, which has a tab of its own. Its overview names the articles that it rests on, from every side. The rest is written from the summaries, so each number must be in the summary of every side it is given to. `src/site/render.ts` adds how much each side published. When a summary changes or fails its check, the comparison is not shown until it is written again.
+- `src/check-closeness.ts` reads the live pages four times a day, in a scheduled task, and compares every title, summary and comparison with the headlines and feed texts of the event's articles. It also finds sentences whose words were only changed a little, and a whole summary that has much of one text. The limits are in `src/closeness.ts`. They are our own choice, not a rule of law.
 - `src/summary-check.ts` finds quotations and copied wording in a summary. Summaries are always in our own words.
 - `src/site/render.ts` makes the pages. Every side gets the same space, and every event opens with the center's summary.
 

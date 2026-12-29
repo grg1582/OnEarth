@@ -21,6 +21,7 @@
     "deploy": "wrangler deploy",
     "check-update": "node src/check-update.ts",
     "check-sources": "node src/check-sources.ts",
+    "check-closeness": "node src/check-closeness.ts",
     "test": "node --test test/*.test.ts",
     "typecheck": "tsc --noEmit"
   },
