@@ -31,3 +31,9 @@ test('a whole summary is measured against one text', () => {
   assert.equal(taken(['התקציב עבר'], long), 0);
   assert.equal(taken([source], 'תקציב המדינה לשנת 2027'), 0);
 });
+
+test('a title that is almost an outlet\'s headline is too close, although it is short', () => {
+  const headline = 'הנאשם ברצח הרב לא יעמוד לדין - אלא יאושפז בכפייה עד 25 שנה';
+  assert.equal(level(closeness('הנאשם ברצח הרב לא יישפט, ויאושפז בכפייה עד 25 שנה', headline)), 'high');
+  assert.equal(level(closeness('אשפוז בכפייה במקום משפט לנאשם ברצח הרב', headline)), 'low');
+});
