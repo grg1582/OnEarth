@@ -12,12 +12,12 @@ import { EVENTS_FILE, readJson, writeJson } from './store.ts';
 /** The top of the home page: the large event and the four below it. */
 const TOP = 5;
 const NEW_EVENTS = 1;
-/** Time for a started update to finish, and for the site to stay as it is. */
-const MIN_MINUTES = 30;
+/** The shortest time between two updates. It also keeps the writing within the owner's quota. */
+const MIN_MINUTES = 90;
+/** Time for a fixed update to start and finish. */
+const RUN_MINUTES = 30;
 /** The fixed updates, in Israel's time, in case the check stops. Change them together with the scheduled tasks. */
 const FIXED = ['08:00', '22:00'];
-/** Not so soon before a fixed update, because that one will bring the new events too. */
-const MINUTES_BEFORE_FIXED = 15;
 const FIRED_FILE = 'data/fired.json';
 
 const minutesOf = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
@@ -43,8 +43,8 @@ export function reasonToWait(now: Date, updatedAt: string, firedAt?: string): st
   const clock = minutesOf(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit' }).format(now));
   for (const time of FIXED) {
     const until = (minutesOf(time) - clock + 1440) % 1440;
-    if (until <= MINUTES_BEFORE_FIXED) return `the update of ${time} is about to start`;
-    if (1440 - until < MIN_MINUTES && since(updatedAt) > 1440 - until) return `the update of ${time} is running`;
+    if (until < MIN_MINUTES) return `the update of ${time} comes soon`;
+    if (1440 - until < RUN_MINUTES && since(updatedAt) > 1440 - until) return `the update of ${time} is running`;
   }
   return undefined;
 }

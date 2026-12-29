@@ -1,8 +1,9 @@
 // Builds the site from data/site.json and stores it where the Worker reads it.
 // `npm run publish-site` sends it to Cloudflare. `npm run publish-site -- --local` is for `npm run dev`.
 import { spawnSync } from 'node:child_process';
+import type { Article } from '../article.ts';
 import type { Edits } from '../edit.ts';
-import { EDITS_FILE, NO_EDITS, readJson, SITE_FILE, writeJson } from '../store.ts';
+import { ARTICLES_FILE, EDITS_FILE, NO_EDITS, readJson, SITE_FILE, writeJson } from '../store.ts';
 import { buildSite, type SiteFile } from './build.ts';
 import { iconStyles } from './icons.ts';
 import type { EventView, Past } from './model.ts';
@@ -49,5 +50,5 @@ const { files, pages, archive } = await buildSite(events, { email, iconCss: awai
 const already = storedFiles();
 const added = files.map(entry).filter(e => !already.has(e.key));
 if (added.length) await store('files', added);
-await store('pages', [...pages.map(entry), { key: 'archive', value: JSON.stringify(archive) }, entry({ path: KNOWN_PATH, type: 'application/json', body: JSON.stringify(known(edits, new Date())) })]);
+await store('pages', [...pages.map(entry), { key: 'archive', value: JSON.stringify(archive) }, entry({ path: KNOWN_PATH, type: 'application/json', body: JSON.stringify(known(edits, await readJson<Article[]>(ARTICLES_FILE, []), new Date())) })]);
 console.log(`Stored ${pages.length} pages and ${added.length} new files. The archive has ${archive.length - events.length} events besides those of the home page.`);
