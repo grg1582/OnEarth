@@ -449,9 +449,9 @@ const ABOUT_PARTS = [['how', 'איך זה עובד'], ['principles', 'עקרונ
 /** The address comes from a setting, because this code is public. */
 export function aboutPage(href: Href, email: string): string {
   return `<main class="wrap page about">${back(href)}<header><h1>אודות תמונה מלאה</h1>
-<p class="lead"><span>אותו אירוע מסופר אחרת בכל צד של התקשורת.</span>
-<span>תמונה מלאה מציגה את הגרסאות זו לצד זו,</span>
-<span>כדי שתוכלו להשוות ביניהן ולגבש דעה משלכם.</span></p>
+<p class="lead"><span>חדשות מ-${SOURCES.length + LINK_ONLY.length} כלי תקשורת בישראל, במקום אחד.</span>
+<span>כל אירוע מוצג מכמה זוויות: ימין, מרכז, שמאל, חרדים וערבים.</span>
+<span>קוראים, משווים ומחליטים לבד.</span></p>
 <div class="bar" aria-hidden="true">${ORDER.map(g => `<span class="c-${g}">${GROUP_NAMES[g]}</span>`).join('')}</div>
 <nav class="jump" aria-label="בעמוד הזה">${ABOUT_PARTS.map(([id, name]) => `<a href="#${id}">${name}</a>`).join('')}</nav></header>
 
