@@ -40,7 +40,7 @@ function setUp() {
         return { value: found ? new Response(new Uint8Array(Buffer.from(found.value))).body : null, metadata: found?.metadata ?? null };
       },
       put: async (key, value) => { saved.set(key, { value }); },
-      list: async ({ prefix, limit }) => ({ keys: [...saved.keys()].filter(k => k.startsWith(prefix)).slice(0, limit) }),
+      list: async ({ prefix, limit }) => ({ keys: [...saved.keys()].filter(k => k.startsWith(prefix)).sort().slice(0, limit).map(name => ({ name })) }),
     },
   };
   const waiting: Promise<unknown>[] = [];
@@ -235,6 +235,24 @@ test('a report is saved with its text and page, and a bad or a hundred-and-first
   for (let i = 1; i < 100; i++) await send({ slug: 'budget', text: 'x' });
   assert.equal((await send({ slug: 'budget', text: 'x' })).status, 503);
   assert.equal(reports().length, 100);
+});
+
+test('the counts page shows the reports as text, and what was found', async () => {
+  const { ask, enter, entered, saved } = setUp();
+  const owner = (await enter('counts 2', '/stats')).headers.getSetCookie()[0]!.split(';')[0]!;
+  const page = async () => (await ask('/stats', { headers: { Cookie: owner } })).text();
+  assert.ok((await page()).includes('עוד לא נשלחו דיווחים'));
+  const headers = await entered();
+  await ask('/report', { method: 'POST', headers, body: JSON.stringify({ slug: 'budget', text: '<script>x</script>' }) });
+  await ask('/report', { method: 'POST', headers, body: JSON.stringify({ slug: 'gone', text: 'התאריך שגוי' }) });
+  let html = await page();
+  assert.ok(html.includes('&#60;script&#62;x') && !html.includes('<script>x'));
+  assert.ok(html.includes('<a href="/e/budget">אושר התקציב</a>') && html.includes('<bdi>gone</bdi>') && !html.includes('href="/e/gone"'));
+  assert.equal(html.match(/>ממתין לבדיקה</g)?.length, 2);
+  const [key] = [...saved].find(([k, v]) => k.startsWith('report:') && String(v.value).includes('gone'))!;
+  saved.set(`checked:${key}`, { value: 'התאריך <b>תוקן' });
+  html = await page();
+  assert.ok(html.includes('נבדק. <bdi>התאריך &#60;b&#62;תוקן</bdi>') && html.includes('2 דיווחים מהקוראים, אחד ממתין לבדיקה'));
 });
 
 test('an event that left the home page stays in the archive as long as its page', async () => {
