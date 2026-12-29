@@ -1,6 +1,6 @@
 import { articleId, type Article } from './article.ts';
 import { FRONT_PAGES, storyKey, type FrontStory } from './front-pages.ts';
-import { BY_POPULARITY, SOURCES, type Group } from './sources.ts';
+import { BY_POPULARITY, LINK_ONLY, SOURCES, type Group, type Source } from './sources.ts';
 
 /** Two groups of articles join when their average similarity is at least this. */
 export const THRESHOLD = 0.5;
@@ -101,6 +101,12 @@ export function join(clusters: number[][], article: number, target: number): num
   return clusters.map((c) => (c === home ? [...c, article] : c.filter((i) => i !== article))).filter((c) => c.length);
 }
 
+/** An article that the editor found with a search and matched to the event by its headline. `at` is about when it was published. */
+export interface Found {
+  sourceId: string;
+  at?: string;
+}
+
 /** An event is shown for its coverage in this time. */
 const RANK_HOURS = 24;
 /** After this time an outlet's report counts half as much, and after twice the time a quarter. */
@@ -113,13 +119,15 @@ const COVERAGE_POINTS = 1;
 const SIDE_WEIGHT: Record<Group, number> = { right: 1, center: 1, left: 1, haredi: 0.5, arab: 1 };
 /** In these sides an outlet counts more the more it is read. In the others all outlets count the same. */
 const BY_READERS: Group[] = ['right'];
-/** What each outlet counts within its side: of five by readers, the most read counts 5 and the least read 1. */
+/** What each outlet counts within its side: of seven by readers, the most read counts 7 and the least read 1. */
 const OUTLET_WEIGHT = new Map((Object.keys(SIDE_WEIGHT) as Group[]).flatMap((group) => {
-  const ids = SOURCES.filter((s) => s.group === group).map((s) => s.id).sort((a, b) => BY_POPULARITY.indexOf(a) - BY_POPULARITY.indexOf(b));
+  const ids = [...SOURCES, ...LINK_ONLY].filter((s) => s.group === group).map((s) => s.id).sort((a, b) => BY_POPULARITY.indexOf(a) - BY_POPULARITY.indexOf(b));
   return ids.map((id, i) => [id, BY_READERS.includes(group) ? ids.length - i : 1] as const);
 }));
-/** The outlets of each side, and those whose home pages are read. */
-const SIDES = (Object.keys(SIDE_WEIGHT) as Group[]).map((group) => ({ group, weight: SIDE_WEIGHT[group], ids: SOURCES.filter((s) => s.group === group).map((s) => s.id) }));
+const sides = (outlets: Source[]) => (Object.keys(SIDE_WEIGHT) as Group[]).map((group) => ({ group, weight: SIDE_WEIGHT[group], ids: outlets.filter((s) => s.group === group).map((s) => s.id) }));
+/** The outlets of each side that can be read, those with the ones that only a search finds, and those whose home pages are read. */
+const SIDES = sides(SOURCES);
+const ALL_SIDES = sides([...SOURCES, ...LINK_ONLY]);
 const FRONT_SIDES = SIDES.map(({ group, weight, ids }) => ({ group, weight, ids: ids.filter((id) => FRONT_PAGES.some((p) => p.sourceId === id)) })).filter((s) => s.ids.length);
 /** After this time an event stands half as high, however many reports still come in about it. */
 const EVENT_HALF_LIFE_HOURS = 8;
@@ -163,9 +171,10 @@ export function placeStories(stories: FrontStory[], found: (number | undefined)[
  * so on. The part of a side's outlets that reported on the event gives a little more. Both are averages within a side, so
  * that a side does not weigh more because it has more outlets, and OUTLET_WEIGHT is the weight in the average. An outlet's part fades with the age of its last report, and
  * the whole with the age of the event, so that a story from the morning does not lead the site all day because of its
- * follow-ups.
+ * follow-ups. `linked` are the articles that a search found. Without it nobody has searched yet, and the outlets that only a
+ * search finds are left out of the averages, so that a new event does not stand lower for it.
  */
-export function score(event: Pick<Event, 'articles' | 'front'>, now: Date): number {
+export function score(event: Pick<Event, 'articles' | 'front'>, now: Date, linked?: Found[]): number {
   const first = new Map<string, number>();
   const latest = new Map<string, number>();
   for (const a of event.articles) {
@@ -174,6 +183,7 @@ export function score(event: Pick<Event, 'articles' | 'front'>, now: Date): numb
     latest.set(a.sourceId, Math.max(latest.get(a.sourceId) ?? 0, at));
   }
   const newest = Math.max(...latest.values());
+  for (const { sourceId, at } of linked ?? []) latest.set(sourceId, Math.max(latest.get(sourceId) ?? 0, at ? Date.parse(at) : newest));
   // An outlet can show a story at the top that its feed does not have. The event's last report then gives the time.
   const left = (since: number, halfLife: number) => 0.5 ** (Math.max(0, now.getTime() - since) / 3_600_000 / halfLife);
   const fresh = (sourceId: string) => left(latest.get(sourceId) ?? newest, HALF_LIFE_HOURS);
@@ -182,14 +192,14 @@ export function score(event: Pick<Event, 'articles' | 'front'>, now: Date): numb
   const total = (ids: string[], value: (sourceId: string) => number) => ids.reduce((n, id) => n + OUTLET_WEIGHT.get(id)! * value(id), 0);
   const perSide = (sides: typeof SIDES, value: (sourceId: string) => number) =>
     sides.reduce((sum, { weight, ids }) => sum + (weight * total(ids, value)) / total(ids, () => 1), 0);
-  const points = perSide(FRONT_SIDES, place) * FRONT_POINTS + perSide(SIDES, reported) * COVERAGE_POINTS;
+  const points = perSide(FRONT_SIDES, place) * FRONT_POINTS + perSide(linked ? ALL_SIDES : SIDES, reported) * COVERAGE_POINTS;
   const start = [...first.values()].sort((a, b) => a - b).slice(0, OUTLETS_TO_START).at(-1)!;
   return points * left(start, EVENT_HALF_LIFE_HOURS);
 }
 
-/** The part of the sides that cover an event, on their home pages or in their articles. `linked` are sides with links only. */
-export function diversity(event: Pick<Event, 'articles' | 'front'>, linked: Group[] = []): number {
-  const covering = SIDES.filter(({ group, ids }) => linked.includes(group) || event.articles.some((a) => a.group === group) || ids.some((id) => event.front[id]));
+/** The part of the sides that cover an event, on their home pages or in their articles. `linked` are articles that a search found. */
+export function diversity(event: Pick<Event, 'articles' | 'front'>, linked: Found[] = []): number {
+  const covering = ALL_SIDES.filter(({ group, ids }) => linked.some((l) => ids.includes(l.sourceId)) || event.articles.some((a) => a.group === group) || ids.some((id) => event.front[id]));
   return covering.length / SIDES.length;
 }
 
@@ -206,7 +216,7 @@ function withoutRepeats(articles: Article[]): Article[] {
  * Builds events, in the order of the site, which `score` gives. An event needs `minSources` outlets in the last day, or
  * on their home pages now, because with fewer there is little to compare. `places` comes from placeStories.
  */
-export function toEvents(articles: Article[], clusters: number[][], now: Date, places: Record<string, number>[] = [], minSources = 4, linked: Group[][] = []): Event[] {
+export function toEvents(articles: Article[], clusters: number[][], now: Date, places: Record<string, number>[] = [], minSources = 4, linked: (Found[] | undefined)[] = []): Event[] {
   const recent = now.getTime() - RANK_HOURS * 3_600_000;
   return clusters
     .map((indexes, n) => {
@@ -218,8 +228,8 @@ export function toEvents(articles: Article[], clusters: number[][], now: Date, p
         groups: [...new Set(list.map((a) => a.group))],
         front: places[n] ?? {},
       };
-      const outlets = new Set([...list.filter((a) => Date.parse(a.publishedAt) >= recent).map((a) => a.sourceId), ...Object.keys(event.front)]);
-      return { event, outlets: outlets.size, score: score(event, now) * diversity(event, linked[n]) };
+      const outlets = new Set([...list.filter((a) => Date.parse(a.publishedAt) >= recent).map((a) => a.sourceId), ...Object.keys(event.front), ...(linked[n] ?? []).map((l) => l.sourceId)]);
+      return { event, outlets: outlets.size, score: score(event, now, linked[n]) * diversity(event, linked[n]) };
     })
     .filter(({ outlets }) => outlets >= minSources)
     .sort((a, b) => b.score - a.score)

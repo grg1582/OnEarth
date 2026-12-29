@@ -32,7 +32,7 @@ export interface Edit {
   /** The headline of each Arabic article, in Hebrew. */
   hebrew?: Record<string, string>;
   /** Articles that a search found, from the outlets in LINK_HOSTS. */
-  links?: { sourceId: string; url: string; title: string }[];
+  links?: { sourceId: string; url: string; title: string; /** Set by save-edits: the event's last report when the link was found. */ at?: string }[];
   points: Partial<Record<Group, Point[]>>;
   /**
    * Needed when two sides or more have a summary. It is written again whenever a summary changes. The points of its

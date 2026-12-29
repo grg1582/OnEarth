@@ -40,6 +40,10 @@ for (const { number, also = [], ...fields } of draft.events) {
   for (const point of [...Object.values(edit.points).flat(), ...edit.comparison?.overview ?? []]) {
     point.from = point.from.map(id => URL.canParse(id) ? articleId(id) : id);
   }
+  // New links join the earlier ones. One that is about something else is taken out with `dropped`.
+  const at = parts.flatMap(e => e.articles).map(a => a.publishedAt).sort().at(-1)!;
+  const links = [...before?.links ?? [], ...(fields.links ?? []).filter(l => !before?.links?.some(b => b.url === l.url)).map(l => ({ ...l, at }))];
+  edit.links = links.filter(l => !edit.dropped?.includes(articleId(l.url)));
   // The old comparison is of the old summaries.
   if (fields.points && !fields.comparison) delete edit.comparison;
   edit.hebrew = { ...before?.hebrew, ...fields.hebrew };

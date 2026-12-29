@@ -53,15 +53,25 @@ test('a place on a home page counts less as the report and the event get older',
   near(score(event(now.toISOString(), { haaretz: 1 }), now), 2 + 1 / 5);
   near(score(event(now.toISOString(), { kikar: 1, kore: 1 }), now), 1 + 1 / 5);
   // On the right the more popular home page counts more, and both together still give 2.
-  near(score(event(now.toISOString(), { walla: 1 }), now), 2 * (5 / 8) + 1 / 5);
-  near(score(event(now.toISOString(), { srugim: 1 }), now), 2 * (3 / 8) + 1 / 5);
+  near(score(event(now.toISOString(), { walla: 1 }), now), 2 * (7 / 10) + 1 / 5);
+  near(score(event(now.toISOString(), { srugim: 1 }), now), 2 * (3 / 10) + 1 / 5);
   near(score(event(now.toISOString(), { walla: 1, srugim: 1 }), now), 2 + 1 / 5);
   // Three outlets have reported on it since the morning, and each has a new report from this minute.
   const sources = ['ynet', 'haaretz', 'kipa'];
   const morning = sources.map((sourceId, i) => article({ url: `m${i}`, sourceId, publishedAt: '2026-12-28T00:00:00.000Z' }));
   const followUps = sources.map((sourceId, i) => article({ url: `f${i}`, sourceId, publishedAt: now.toISOString() }));
-  // One of five outlets in the center and one of three on the left. On the right, Kipa is fourth of five by readers.
-  near(score({ articles: [...morning, ...followUps], front: {} }, now), (1 / 5 + 1 / 3 + 2 / 15) * 0.5 ** (12 / 8));
+  // One of five outlets in the center and one of three on the left. On the right, Kipa counts 2 of 18 by readers.
+  near(score({ articles: [...morning, ...followUps], front: {} }, now), (1 / 5 + 1 / 3 + 2 / 18) * 0.5 ** (12 / 8));
+});
+
+test('an article that a search found counts like one that was read', () => {
+  const now = new Date('2026-12-28T12:00:00Z');
+  const event = { articles: [article({ sourceId: 'haaretz', publishedAt: now.toISOString() })], front: {} };
+  const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
+  // Before a search, one of the three outlets of the left that can be read. After it, of all seven.
+  near(score(event, now), 1 / 3);
+  near(score(event, now, []), 1 / 7);
+  near(score(event, now, [{ sourceId: 'davar', at: now.toISOString() }, { sourceId: 'zman', at: '2026-12-28T08:00:00.000Z' }]), 2.5 / 7);
 });
 
 test('an event that popular outlets show first comes before one with more coverage', () => {
@@ -125,7 +135,7 @@ test('the article of a story that the editor placed moves into the event', () =>
 test('an event that more sides cover stands higher', () => {
   const both = [article({ sourceId: 'ynet', group: 'center' }), article({ url: 'k', sourceId: 'kipa', group: 'right' })];
   assert.equal(diversity({ articles: both, front: {} }), 2 / 5);
-  assert.equal(diversity({ articles: both, front: { haaretz: 3, ynet: 1 } }, ['arab', 'right']), 4 / 5);
+  assert.equal(diversity({ articles: both, front: { haaretz: 3, ynet: 1 } }, [{ sourceId: 'panet' }, { sourceId: 'now14' }]), 4 / 5);
   const at = (n: number, group: 'center' | 'left' | 'right', sourceId: string) => article({ url: `https://${n}.example/a`, group, sourceId });
   const list = [at(1, 'center', 'ynet'), at(2, 'center', 'maariv'), at(3, 'center', 'globes'), at(4, 'center', 'ynet'), at(5, 'left', 'haaretz'), at(6, 'right', 'kipa')];
   assert.equal(toEvents(list, [[0, 1, 2], [3, 4, 5]], new Date(list[0]!.publishedAt), [], 2)[0]!.groups.length, 3);
