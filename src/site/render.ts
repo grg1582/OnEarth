@@ -87,12 +87,12 @@ export function header(href: Href): string {
 <header class="top"><div class="wrap">
 <a class="logo" href="${href('home')}">${MARK}<span>תמונה מלאה<small>${SLOGAN}</small></span></a>
 <nav aria-label="על האתר"><a href="${href('about')}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.4v.2"/></svg>מידע על האתר</a>
-<a href="${href('ratings')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16M12 4v16M19 4v16"/></svg>איך האתרים מסווגים</a></nav>
+<a href="${href('ratings')}">העמדה של כל אתר</a></nav>
 </div></header>`;
 }
 
 export function footer(href: Href): string {
-  return `<footer><p class="wrap"><a href="${href('about')}">אודות ויצירת קשר</a> <a href="${href('ratings')}">איך האתרים מסווגים</a></p></footer>`;
+  return `<footer><p class="wrap"><a href="${href('about')}">אודות ויצירת קשר</a> <a href="${href('ratings')}">העמדה של כל אתר</a></p></footer>`;
 }
 
 // Drawn and not written, because a letter sits at a different height in each phone's font.
@@ -327,7 +327,7 @@ function coverage(event: EventView, href: Href): string {
   return `<aside class="coverage-side" data-coverage><section class="details"><h2>פרטי הסיקור</h2>
 <dl>${rows.map(([name, value]) => `<div><dt>${name}</dt><dd>${value}</dd></div>`).join('')}</dl></section>
 <section class="split"><div class="title"><h2>פילוח הסיקור</h2>
-<a href="${href('ratings')}" aria-label="איך האתרים מסווגים"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 19 5 5M5 14V5H14"/></svg></a>
+<a href="${href('ratings')}" aria-label="העמדה של כל אתר"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 19 5 5M5 14V5H14"/></svg></a>
 <button type="button" data-open aria-expanded="false" aria-label="כל פרטי הסיקור"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16l-8 9z"/></svg></button></div><p>${line}</p>
 <div class="only-sides">${bar(share)}</div><div class="bar slots">${segments}</div><ul class="columns">${columns}</ul></section></aside>`;
 }
@@ -468,7 +468,7 @@ export function aboutPage(href: Href, email: string): string {
 <ul class="tiles"><li><h3>עצמאות</h3><p>האתר אינו שייך למפלגה, לגוף פוליטי או לכלי תקשורת. אין בו פרסומות, והוא אינו מקבל תרומות.</p></li>
 <li><h3>הוגנות</h3><p>לכל קבוצה מוקצה אותו מקום בעמוד, וכל אירוע נפתח בסיכום של המרכז.</p></li>
 <li><h3>ענייניות</h3><p>הכותרות באתר נועדו להסביר מה קרה, ולא לגרום ללחוץ.</p></li>
-<li><h3>שקיפות</h3><p>הסיווג של כל אתר גלוי לכולם, ומוסבר בעמוד <a href="${href('ratings')}">איך האתרים מסווגים</a>.</p></li>
+<li><h3>שקיפות</h3><p>הסיווג של כל אתר גלוי לכולם, ומוסבר בעמוד "<a href="${href('ratings')}">העמדה של כל אתר</a>".</p></li>
 <li><h3>תיקון טעויות</h3><p>כל דיווח על טעות נבדק. אם נפלה טעות, העמוד יתוקן.</p></li></ul>
 </section>
 
@@ -503,7 +503,7 @@ function outletGroup(slot: Slot): string {
 }
 
 export function ratingsPage(href: Href): string {
-  return `<main class="wrap page about ratings">${back(href)}<header><h1>איך האתרים מסווגים</h1>
+  return `<main class="wrap page about ratings">${back(href)}<header><h1>העמדה של כל אתר</h1>
 <p class="lead">כל אתר חדשות שייך לקבוצה אחת קבועה. הסיווג מתאר את קו המערכת של האתר או את הקהל שהוא פונה אליו. הוא לא ציון על איכות או על אמינות, והוא לא נקבע לפי כתבה בודדת.</p></header>
 <div class="groups">${SLOTS.map(outletGroup).join('\n')}</div>
 <section class="box"><h2>מי קובע את הסיווג</h2>

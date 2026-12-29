@@ -11,7 +11,7 @@ const monthName = format({ month: 'long' });
 const monthYear = format({ month: 'long', year: 'numeric' });
 const count = (n: number, one: string, many: string) => (n === 1 ? one : `${n.toLocaleString('he-IL')} ${many}`);
 const PAGE_NAMES: Record<Page, string> = {
-  home: 'עמוד הבית', event: 'עמודי אירועים', timeline: 'ציר זמן', archive: 'ארכיון', about: 'אודות', ratings: 'איך האתרים מסווגים',
+  home: 'עמוד הבית', event: 'עמודי אירועים', timeline: 'ציר זמן', archive: 'ארכיון', about: 'אודות', ratings: 'העמדה של כל אתר',
 };
 const DEVICE_NAMES: Record<Device, string> = { phone: 'טלפון', computer: 'מחשב' };
 const READER_NAMES = { new: 'חדשים', back: 'חוזרים' };
