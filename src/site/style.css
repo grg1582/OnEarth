@@ -40,7 +40,22 @@ h1, h2 { line-height: 1.2; font-weight: 700; text-wrap: balance; }
 
 .top { border-bottom: 1px solid var(--line); }
 .top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 60px; font-size: 15px; }
-.top a { padding-block: 10px; }
+.top .logo { padding-block: 10px; }
+.top nav { display: flex; gap: 8px; }
+.top nav a { display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 16px 0 18px; border-radius: 21px; background: var(--card); font-weight: 600; text-decoration: none; white-space: nowrap; }
+.top nav a:hover { background: var(--track); }
+.top nav svg { flex: none; width: 19px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+@media (max-width: 640px) {
+  .top .wrap { gap: 10px; padding-block: 8px; }
+  .top nav { flex-direction: column; gap: 6px; }
+  .top nav a { min-height: 38px; padding: 0 11px 0 13px; gap: 6px; font-size: 13.5px; }
+  .top nav svg { width: 16px; }
+}
+@media (max-width: 370px) {
+  .top nav svg { display: none; }
+  .top .logo { gap: 7px; font-size: 18px; }
+  .top .logo small { font-size: 11px; }
+}
 .logo { display: flex; align-items: center; gap: 10px; font-size: 21px; font-weight: 700; line-height: 1.2; text-decoration: none; white-space: nowrap; }
 .logo small { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; color: var(--soft); }
 .mark { width: 24px; height: 24px; flex: none; fill: var(--ink); }
@@ -257,6 +272,7 @@ form button { min-height: 48px; margin-top: 12px; padding: 0 28px; border: 0; ba
 .about h1 { font-size: clamp(28px, 7.4vw, 36px); }
 .about h2 { font-size: 24px; }
 .about .lead { margin-bottom: 20px; }
+.about .lead span { display: block; }
 .about .bar { border-radius: 18px; overflow: hidden; }
 .jump { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
 .jump a { display: grid; place-items: center; min-height: 44px; padding: 0 15px; border-radius: 22px; background: var(--card); text-decoration: none; }

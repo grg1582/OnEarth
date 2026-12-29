@@ -86,7 +86,8 @@ export function header(href: Href): string {
   return `<div class="today"><div class="wrap"><p><span data-hebrew-date></span> <span data-gregorian-date></span></p>${THEME_BUTTON}</div></div>
 <header class="top"><div class="wrap">
 <a class="logo" href="${href('home')}">${MARK}<span>תמונה מלאה<small>${SLOGAN}</small></span></a>
-<a href="${href('ratings')}">איך האתרים מסווגים</a>
+<nav aria-label="על האתר"><a href="${href('about')}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.4v.2"/></svg>מידע על האתר</a>
+<a href="${href('ratings')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16M12 4v16M19 4v16"/></svg>איך האתרים מסווגים</a></nav>
 </div></header>`;
 }
 
@@ -446,7 +447,9 @@ const ABOUT_PARTS = [['how', 'איך זה עובד'], ['principles', 'עקרונ
 /** The address comes from a setting, because this code is public. */
 export function aboutPage(href: Href, email: string): string {
   return `<main class="wrap page about">${back(href)}<header><h1>אודות תמונה מלאה</h1>
-<p class="lead">תמונה מלאה מראה איך אותו אירוע מסופר בכל חלקי התקשורת בישראל. במקום להוסיף עוד גרסה אחת לסיפור, האתר מציג זו לצד זו את הגרסאות של הימין, המרכז, השמאל, התקשורת החרדית והתקשורת הערבית, כדי שאפשר יהיה להשוות ביניהן ולגבש דעה עצמאית.</p>
+<p class="lead"><span>האתר מרכז חדשות מ-${SOURCES.length + LINK_ONLY.length} כלי תקשורת בישראל.</span>
+<span>בכל אירוע רואים איך כל צד סיקר אותו.</span>
+<span>כך אפשר להשוות בין הצדדים ולהחליט לבד.</span></p>
 <div class="bar" aria-hidden="true">${ORDER.map(g => `<span class="c-${g}">${GROUP_NAMES[g]}</span>`).join('')}</div>
 <nav class="jump" aria-label="בעמוד הזה">${ABOUT_PARTS.map(([id, name]) => `<a href="#${id}">${name}</a>`).join('')}</nav></header>
 
