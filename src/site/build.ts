@@ -1,9 +1,10 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
+import sharp from 'sharp';
 import { fontFaces, script, stylesheet } from './assets.ts';
 import type { EventView, Past } from './model.ts';
 import { cutPictures } from './pictures.ts';
-import { aboutPage, archivePage, esc, eventPage, footer, header, home, listed, loginPage, MARK_ICON, missingPage, ratingsPage, SLOGAN, statsLoginPage, statsPage, timeline, type Href } from './render.ts';
+import { aboutPage, archivePage, esc, eventPage, footer, header, home, listed, loginPage, missingPage, ratingsPage, SLOGAN, statsLoginPage, statsPage, timeline, type Href } from './render.ts';
 
 /** One stored file, as the Worker serves it. */
 export interface SiteFile {
@@ -49,7 +50,10 @@ export async function buildSite(events: EventView[], options: Options): Promise<
   const style = add('f', 'style.css', 'text/css; charset=utf-8', css);
   const code = add('f', 'site.js', 'text/javascript; charset=utf-8', await script(['tabs.js', 'articles.js', 'coverage.js', 'line.js', 'report.js', 'back.js', 'topics.js']));
   const theme = add('f', 'theme.js', 'text/javascript; charset=utf-8', await readFile(new URL('theme.js', import.meta.url)));
-  const icon = add('f', 'icon.svg', 'image/svg+xml', MARK_ICON);
+  // The tab's icon has round corners. An iPhone rounds the corners of its own icon, and takes only a PNG.
+  const drawing = await readFile(new URL('icon.svg', import.meta.url), 'utf8');
+  const icon = add('f', 'icon.svg', 'image/svg+xml', drawing.replace('<svg ', '<svg style="border-radius:20%" '));
+  const appIcon = add('f', 'app-icon.png', 'image/png', await sharp(Buffer.from(drawing), { density: 144 }).resize(180, 180).png().toBuffer());
 
   const shown = await cutPictures(events, (name, webp) => add('p', name, 'image/webp', webp));
 
@@ -67,6 +71,8 @@ export async function buildSite(events: EventView[], options: Options): Promise<
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f3f3f3">
 <link rel="icon" href="${icon}" type="image/svg+xml">
+<link rel="apple-touch-icon" href="${appIcon}">
+<meta name="apple-mobile-web-app-title" content="תמונה מלאה">
 <link rel="stylesheet" href="${style}">
 <script src="${theme}"></script>
 <script type="module" src="${code}"></script>

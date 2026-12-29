@@ -76,10 +76,6 @@ export const SLOGAN = 'לקרוא, להשוות, להחליט לבד';
 /** A picture frame around one subject. It is black or white, so that it favours no side's colour. */
 const MARK = '<svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M1.3 7.5V1.3H7.5M16.5 1.3H22.7V7.5M22.7 16.5V22.7H16.5M7.5 22.7H1.3V16.5"/><circle cx="12" cy="12" r="5.2"/></svg>';
 
-/** The same mark as a browser tab's icon, where the page's styles do not apply. */
-export const MARK_ICON = MARK.replace('class="mark"', 'xmlns="http://www.w3.org/2000/svg"')
-  .replace('<path ', '<style>path{fill:none;stroke:#111;stroke-width:2.6}circle{fill:#111}@media(prefers-color-scheme:dark){path{stroke:#fff}circle{fill:#fff}}</style><path ');
-
 const THEME_BUTTON = `<button class="theme" type="button" aria-label="מצב כהה" title="מצב כהה או בהיר"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="moon" d="M20 14.2A8.2 8.2 0 0 1 9.8 4 8.2 8.2 0 1 0 20 14.2Z"/><g class="sun"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2M12 19.4v2M2.6 12h2M19.4 12h2M5.4 5.4l1.4 1.4M17.2 17.2l1.4 1.4M5.4 18.6l1.4-1.4M17.2 6.8l1.4-1.4"/></g></svg></button>`;
 
 export function header(href: Href): string {
