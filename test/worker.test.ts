@@ -144,6 +144,7 @@ test('a browser is counted once a day, and events each time they are opened', as
     days: [{ day: today(), readers: 1, opens: 2 }],
     since: today(),
     partsSince: today(),
+    streaks: [],
     months: [{ month: today().slice(0, 7), readers: 1, regular: 0 }],
     events: [{ slug: 'budget', title: 'אושר התקציב', opens: 2, today: 2 }],
   });
@@ -166,6 +167,19 @@ test('a reader is new once a month and regular from the eighth day of it', async
   assert.equal(days[0]!.day, '2027-01-07');
 });
 
+test('a reader who also came yesterday is counted, with the days in a row', async () => {
+  const { ask, entered, summary } = setUp();
+  const { Cookie } = await entered();
+  const now = Date.parse(today()) / 864e5;
+  const before = (...ago: number[]) => ask('/', { headers: { Cookie: `${Cookie}; days=${ago.map(n => now - n).join('.')}` } });
+  await before(2);
+  await before(1);
+  await before(1, 2, 4);
+  await before(...Array.from({ length: 12 }, (_, i) => i + 1));
+  const { streaks } = await summary() as { streaks: unknown };
+  assert.deepEqual(streaks, [2, 3, 7].map(length => ({ day: today(), length, readers: 1 })));
+});
+
 test('the counts open only with their own code, and the owner is not counted', async () => {
   const { ask, enter, entered, summary } = setUp();
   const reader = await entered();
@@ -181,7 +195,7 @@ test('the counts open only with their own code, and the owner is not counted', a
   assert.equal((await ask('/', { headers: { Cookie: owner } })).status, 401);
   const both = { Cookie: `${reader.Cookie}; ${owner}` };
   assert.equal((await ask('/e/budget', { headers: both })).headers.getSetCookie().length, 0);
-  assert.deepEqual(await summary(), { days: [], since: null, months: [], events: [], parts: [], partsSince: null });
+  assert.deepEqual(await summary(), { days: [], since: null, months: [], events: [], streaks: [], parts: [], partsSince: null });
   const page = await (await ask('/stats', { headers: both })).text();
   assert.ok(page.includes('קוראים היום') && !page.includes('<!--stats-->'));
 });
@@ -194,8 +208,10 @@ test('the counts page shows every day of the last month, and event titles as tex
     events: [{ slug: 'a', title: '<b>x', opens: 1, today: 0 }],
     parts: [{ kind: 'hour', name: '8', n: 3 }, { kind: 'device', name: 'phone', n: 3 }, { kind: 'device', name: 'computer', n: 1 }],
     partsSince: '2027-01-10',
+    streaks: [{ day: '2027-01-10', length: 2, readers: 1 }],
   }, '2027-01-10');
-  assert.equal(html.match(/<li tabindex/g)?.length, 30 + 30 + 24);
+  assert.equal(html.match(/<li tabindex/g)?.length, 30 + 30 + 30 + 24);
+  assert.ok(html.includes('1 מתוך 4 (25%)'));
   assert.match(html, /height:100%.*height:50%/s);
   assert.ok(html.includes('3 (75%)') && html.includes('1 (25%)'));
   // The average is of the 8th, without readers, and the 9th, with four.

@@ -16,8 +16,8 @@ export interface Count {
   event?: { slug: string; title: string };
   /** The page that was opened, and the hour in Israel, from 0 to 23. */
   view?: { page: Page; hour: number };
-  /** On a reader's first page of the day. */
-  reader?: { device: Device; isNew: boolean };
+  /** On a reader's first page of the day. `streak` is the number of days in a row, today included. */
+  reader?: { device: Device; isNew: boolean; streak: number };
 }
 
 export type Page = 'home' | 'event' | 'timeline' | 'archive' | 'about' | 'ratings';
@@ -31,6 +31,8 @@ export interface Summary {
   months: { month: string; readers: number; regular: number }[];
   /** `today` is the part of `opens` from today. */
   events: { slug: string; title: string; opens: number; today: number }[];
+  /** Readers of each day by their days in a row, from 2 to STREAK_DAYS, which also holds the longer ones. */
+  streaks: { day: string; length: number; readers: number }[];
   /** Sums of the days of the chart, by kind ("page", "hour", "device", "reader") and name. */
   parts: { kind: string; name: string; n: number }[];
   /** The first day that has parts, or null. They were added later than the other counts. */
@@ -41,6 +43,7 @@ export interface Summary {
 export const REGULAR_DAYS = 8;
 export const CHART_DAYS = 30;
 export const EVENT_DAYS = 7;
+export const STREAK_DAYS = 7;
 
 const daysBefore = (day: string, n: number) => new Date(Date.parse(day) - n * 86_400_000).toISOString().slice(0, 10);
 
@@ -72,6 +75,7 @@ export class Counter {
     const parts = [
       ...view ? [['page', view.page], ['hour', String(view.hour)]] as const : [],
       ...reader ? [['device', reader.device], ['reader', reader.isNew ? 'new' : 'back']] as const : [],
+      ...reader && reader.streak > 1 ? [['streak', String(Math.min(reader.streak, STREAK_DAYS))]] as const : [],
     ];
     for (const [kind, name] of parts) {
       this.#sql.exec('INSERT INTO parts VALUES (?, ?, ?, 1) ON CONFLICT DO UPDATE SET n = n + 1', day, kind, name);
@@ -102,7 +106,8 @@ export class Counter {
       events: rows(`SELECT slug, title, SUM(opens) AS opens, SUM(CASE WHEN day = ? THEN opens ELSE 0 END) AS today
         FROM opens JOIN titles USING (slug)
         WHERE day > ? GROUP BY slug ORDER BY SUM(opens) DESC, slug LIMIT 10`, day, daysBefore(day, EVENT_DAYS)),
-      parts: rows('SELECT kind, name, SUM(n) AS n FROM parts WHERE day > ? GROUP BY kind, name', start),
+      streaks: rows("SELECT day, CAST(name AS INTEGER) AS length, n AS readers FROM parts WHERE kind = 'streak' AND day > ? ORDER BY day, name", start),
+      parts: rows("SELECT kind, name, SUM(n) AS n FROM parts WHERE kind <> 'streak' AND day > ? GROUP BY kind, name", start),
       partsSince: first('parts'),
     } as Summary;
   }

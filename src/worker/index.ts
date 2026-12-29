@@ -76,10 +76,12 @@ function visit(request: Request, env: Env, context: Context, now: Date, page: Pa
   const before = cookie(request, 'days').split('.').map(Number).filter(d => Number.isInteger(d) && d > today - VISIT_DAYS && d <= today);
   const days = [...new Set([...before, today])];
   const isFirst = !before.includes(today);
+  let streak = 1;
+  while (before.includes(today - streak)) streak++;
   const thisMonth = (d: number) => new Date(d * DAY * 1000).toISOString().startsWith(day.slice(0, 7));
   const count: Count = { day, ...(isFirst && { monthDays: days.filter(thisMonth).length }), ...(event && { event }),
     ...(page && { view: { page, hour: israelHour(now) } }),
-    ...(isFirst && { reader: { device: isPhone(request) ? 'phone' : 'computer', isNew: !before.length } }) };
+    ...(isFirst && { reader: { device: isPhone(request) ? 'phone' : 'computer', isNew: !before.length, streak } }) };
   if (isFirst || page) {
     context.waitUntil(counter(env).fetch('https://counter/', { method: 'POST', body: JSON.stringify(count) })
       .catch(() => console.warn('A visit was not counted')));

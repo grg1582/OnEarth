@@ -1,4 +1,4 @@
-import { CHART_DAYS, EVENT_DAYS, REGULAR_DAYS, type Device, type Page, type Summary } from './counter.ts';
+import { CHART_DAYS, EVENT_DAYS, REGULAR_DAYS, STREAK_DAYS, type Device, type Page, type Summary } from './counter.ts';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const format = (options: Intl.DateTimeFormatOptions) => {
@@ -36,9 +36,11 @@ const readers = (n: number) => (n ? count(n, 'קורא אחד', 'קוראים') 
 export function statsBody(summary: Summary, day: string): string {
   const byDay = new Map(summary.days.map(d => [d.day, d]));
   const before = (n: number) => new Date(Date.parse(day) - n * 86_400_000).toISOString().slice(0, 10);
+  const stayed = (at: string, from = 2, to = STREAK_DAYS) =>
+    summary.streaks.filter(s => s.day === at && s.length >= from && s.length <= to).reduce((n, s) => n + s.readers, 0);
   const days = Array.from({ length: CHART_DAYS }, (_, i) => {
     const at = before(CHART_DAYS - 1 - i);
-    return { day: at, readers: byDay.get(at)?.readers ?? 0, opens: byDay.get(at)?.opens ?? 0 };
+    return { day: at, readers: byDay.get(at)?.readers ?? 0, opens: byDay.get(at)?.opens ?? 0, stayed: stayed(at) };
   });
   const today = days.at(-1)!;
   const yesterday = days.at(-2)!;
@@ -52,6 +54,12 @@ export function statsBody(summary: Summary, day: string): string {
   const full = days.filter(d => since && d.day >= since && d.day >= before(7) && d.day < day);
   const average = full.length ? sum(full, 'readers') / full.length : 0;
   const earlier = since && since <= before(14) ? sum(days.filter(d => d.day >= before(14) && d.day < before(7)), 'readers') / 7 : undefined;
+  // "3 of yesterday's 8". The first day with streaks was not counted from its start.
+  const ofBefore = (i: number) => {
+    const { stayed: n } = days[i]!;
+    const all = days[i - 1]?.readers ?? 0;
+    return `${n.toLocaleString('he-IL')}${all >= n && all ? ` מתוך ${all.toLocaleString('he-IL')} (${Math.round((n * 100) / all)}%)` : ''}`;
+  };
   const week = days.slice(-7);
   const weekReaders = sum(week, 'readers');
 
@@ -76,16 +84,27 @@ ${axis(shortDay(days[0]!.day), 'היום')}`;
 ${tile('קוראים ביום, בממוצע', full.length ? decimal(average) : '-', full.length ? `${full.length === 1 ? 'לפי אתמול' : `${full.length} הימים שלפני היום`}${earlier === undefined ? '' : `. בשבוע שלפני כן: ${decimal(earlier)}`}` : 'יוצג אחרי יום מלא אחד')}
 ${tile(`קוראים שונים ב${monthName(month.month)}`, month.readers)}
 ${tile('מתוכם קוראים קבועים', month.regular, `נכנסו לפחות ב-${REGULAR_DAYS} ימים שונים בחודש`)}
+${tile('נכנסו גם אתמול וגם היום', summary.partsSince ? today.stayed : '-', summary.partsSince ? `קוראים של אתמול שחזרו היום: ${ofBefore(days.length - 1)}` : 'יוצג אחרי הכניסה הבאה של קורא')}
 ${tile('פתיחות של אירועים היום', today.opens, `אתמול: ${yesterday.opens.toLocaleString('he-IL')}`)}
 ${tile('אירועים לקורא ביום', weekReaders ? decimal(sum(week, 'opens') / weekReaders) : '-', 'ממוצע של 7 הימים האחרונים')}</dl>
 
 <h2>קוראים בכל יום</h2>
 ${chart('readers', readers)}
 
+${summary.partsSince ? `<h2>קוראים שחזרו יום אחרי יום</h2>
+<p class="meta">כמה קוראים נכנסו באותו יום וגם ביום שלפניו. נספר מ${longDay(summary.partsSince)}, והיום הזה חלקי. הקו העליון הוא ${readers(Math.max(1, ...days.map(d => d.stayed)))}.</p>
+${columns(days.map((d, i) => ({ name: longDay(d.day), n: d.stayed, label: ofBefore(i) })))}
+${axis(shortDay(days[0]!.day), 'היום')}
+<h3>כמה ימים ברצף, מבין הקוראים של היום</h3>
+${lines([['יומיים', 2, 2], [`3 עד ${STREAK_DAYS - 1} ימים`, 3, STREAK_DAYS - 1], [`${STREAK_DAYS} ימים או יותר`, STREAK_DAYS, STREAK_DAYS]].map(([name, from, to]) => {
+    const n = stayed(day, from as number, to as number);
+    return { name: name as string, n, label: readers(n) };
+  }))}` : ''}
+
 <h2>פתיחות של אירועים בכל יום</h2>
 ${chart('opens', opened)}
-<details><summary>שני הגרפים בטבלה</summary><table><tr><th>יום</th><th>קוראים</th><th>פתיחות</th></tr>
-${days.filter(d => d.readers || d.opens).reverse().map(d => `<tr><td>${longDay(d.day)}</td><td>${d.readers}</td><td>${d.opens}</td></tr>`).join('')}</table></details>
+<details><summary>הנתונים לפי יום בטבלה</summary><table><tr><th>יום</th><th>קוראים</th><th>גם ביום שלפני</th><th>פתיחות</th></tr>
+${days.filter(d => d.readers || d.opens).reverse().map(d => `<tr><td>${longDay(d.day)}</td><td>${d.readers}</td><td>${summary.partsSince && d.day >= summary.partsSince ? d.stayed : '-'}</td><td>${d.opens}</td></tr>`).join('')}</table></details>
 
 <h2>האירועים שנפתחו הכי הרבה</h2>
 <p class="meta">${EVENT_DAYS} הימים האחרונים</p>
