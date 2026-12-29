@@ -12,7 +12,7 @@ const monthYear = format({ month: 'long', year: 'numeric' });
 const reportTime = new Intl.DateTimeFormat('he-IL', { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 const count = (n: number, one: string, many: string) => (n === 1 ? one : `${n.toLocaleString('he-IL')} ${many}`);
 const PAGE_NAMES: Record<Page, string> = {
-  home: 'עמוד הבית', event: 'עמודי אירועים', timeline: 'ציר זמן', archive: 'ארכיון', about: 'אודות', ratings: 'מפת התקשורת',
+  home: 'עמוד הבית', event: 'עמודי אירועים', timeline: 'ציר זמן', archive: 'ארכיון', about: 'אודות', ratings: 'המקורות שלנו',
 };
 const DEVICE_NAMES: Record<Device, string> = { phone: 'טלפון', computer: 'מחשב' };
 const READER_NAMES = { new: 'חדשים', back: 'חוזרים' };
