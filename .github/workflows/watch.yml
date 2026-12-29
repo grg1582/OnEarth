@@ -5,6 +5,11 @@ on:
     # Not at the full hour, when GitHub is busiest and starts late.
     - cron: '4-54/10 * * * *'
   workflow_dispatch:
+    inputs:
+      force:
+        description: Start an update even when none is needed
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -39,6 +44,7 @@ jobs:
           # The scheduled task that updates the site. It starts only with the token.
           FIRE_URL: https://api.anthropic.com/v1/claude_code/routines/trig_012evwH9erqyEcFSFhtJjGyx/fire
           FIRE_TOKEN: ${{ secrets.FIRE_TOKEN }}
+          FORCE: ${{ inputs.force }}
       - if: hashFiles('data/fired.json') != ''
         uses: actions/cache/save@v4
         with:

@@ -2,6 +2,7 @@
 // (.github/workflows/watch.yml), after `collect` and `cluster`, without AI. An update starts when at least NEW_EVENTS of the
 // first TOP events of the outlets' news are stories that the editor has not seen yet. The site says which ones the editor has
 // seen, in KNOWN_PATH. Without FIRE_TOKEN it only prints its answer.
+// FORCE=true starts one in any case, to see that the token works.
 import { pathToFileURL } from 'node:url';
 import { articleId } from './article.ts';
 import type { Event } from './cluster.ts';
@@ -49,12 +50,13 @@ async function main(): Promise<void> {
   console.log(`Last update: ${known.at}. New events in the first ${TOP}: ${found.length}`);
   // Without headlines, because the log of a public repository is public.
   for (const e of found) console.log(`- ${e.sourceIds.length} outlets, ${e.groups.length} sides`);
-  if (found.length < NEW_EVENTS) return console.log('No update is needed.');
+  const { FIRE_URL, FIRE_TOKEN, FORCE } = process.env;
+  const force = FORCE === 'true';
+  if (found.length < NEW_EVENTS && !force) return console.log('No update is needed.');
   const { at: firedAt } = await readJson<{ at?: string }>(FIRED_FILE, {});
   const now = new Date();
   const wait = reasonToWait(now, known.at, firedAt);
-  if (wait) return console.log(`An update is needed, but ${wait}.`);
-  const { FIRE_URL, FIRE_TOKEN } = process.env;
+  if (wait && !force) return console.log(`An update is needed, but ${wait}.`);
   if (!FIRE_URL || !FIRE_TOKEN) return console.log('An update is needed, but FIRE_URL or FIRE_TOKEN is not set, so none was started.');
   const fired = await fetch(FIRE_URL, {
     method: 'POST', body: '{}', signal: AbortSignal.timeout(30_000),
