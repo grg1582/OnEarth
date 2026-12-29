@@ -52,12 +52,16 @@ test('a place on a home page counts less as the report and the event get older',
   near(score(event(now.toISOString(), { ynet: 1, maariv: 1, n12: 1 }), now), 2 + 1 / 5);
   near(score(event(now.toISOString(), { haaretz: 1 }), now), 2 + 1 / 5);
   near(score(event(now.toISOString(), { kikar: 1, kore: 1 }), now), 1 + 1 / 5);
+  // On the right the more popular home page counts more, and both together still give 2.
+  near(score(event(now.toISOString(), { walla: 1 }), now), 2 * (5 / 8) + 1 / 5);
+  near(score(event(now.toISOString(), { srugim: 1 }), now), 2 * (3 / 8) + 1 / 5);
+  near(score(event(now.toISOString(), { walla: 1, srugim: 1 }), now), 2 + 1 / 5);
   // Three outlets have reported on it since the morning, and each has a new report from this minute.
   const sources = ['ynet', 'haaretz', 'kipa'];
   const morning = sources.map((sourceId, i) => article({ url: `m${i}`, sourceId, publishedAt: '2026-12-28T00:00:00.000Z' }));
   const followUps = sources.map((sourceId, i) => article({ url: `f${i}`, sourceId, publishedAt: now.toISOString() }));
-  // One of five outlets on the right and in the center, and one of three on the left.
-  near(score({ articles: [...morning, ...followUps], front: {} }, now), (1 / 5 + 1 / 3 + 1 / 5) * 0.5 ** (12 / 8));
+  // One of five outlets in the center and one of three on the left. On the right, Kipa is fourth of five by readers.
+  near(score({ articles: [...morning, ...followUps], front: {} }, now), (1 / 5 + 1 / 3 + 2 / 15) * 0.5 ** (12 / 8));
 });
 
 test('an event that popular outlets show first comes before one with more coverage', () => {

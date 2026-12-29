@@ -1,6 +1,6 @@
 import { articleId, type Article } from './article.ts';
 import { FRONT_PAGES, storyKey, type FrontStory } from './front-pages.ts';
-import { SOURCES, type Group } from './sources.ts';
+import { BY_POPULARITY, SOURCES, type Group } from './sources.ts';
 
 /** Two groups of articles join when their average similarity is at least this. */
 export const THRESHOLD = 0.5;
@@ -111,6 +111,13 @@ const FRONT_POINTS = 2;
 const COVERAGE_POINTS = 1;
 /** The part of these points that each side gives. The Haredi side speaks to a smaller public. */
 const SIDE_WEIGHT: Record<Group, number> = { right: 1, center: 1, left: 1, haredi: 0.5, arab: 1 };
+/** In these sides an outlet counts more the more it is read. In the others all outlets count the same. */
+const BY_READERS: Group[] = ['right'];
+/** What each outlet counts within its side: of five by readers, the most read counts 5 and the least read 1. */
+const OUTLET_WEIGHT = new Map((Object.keys(SIDE_WEIGHT) as Group[]).flatMap((group) => {
+  const ids = SOURCES.filter((s) => s.group === group).map((s) => s.id).sort((a, b) => BY_POPULARITY.indexOf(a) - BY_POPULARITY.indexOf(b));
+  return ids.map((id, i) => [id, BY_READERS.includes(group) ? ids.length - i : 1] as const);
+}));
 /** The outlets of each side, and those whose home pages are read. */
 const SIDES = (Object.keys(SIDE_WEIGHT) as Group[]).map((group) => ({ group, weight: SIDE_WEIGHT[group], ids: SOURCES.filter((s) => s.group === group).map((s) => s.id) }));
 const FRONT_SIDES = SIDES.map(({ group, weight, ids }) => ({ group, weight, ids: ids.filter((id) => FRONT_PAGES.some((p) => p.sourceId === id)) })).filter((s) => s.ids.length);
@@ -154,7 +161,7 @@ export function placeStories(stories: FrontStory[], found: (number | undefined)[
 /**
  * How high an event stands on the site. The main story of a home page counts as 1, the second as 1/2, the third as 1/3, and
  * so on. The part of a side's outlets that reported on the event gives a little more. Both are averages within a side, so
- * that a side does not weigh more because it has more outlets. An outlet's part fades with the age of its last report, and
+ * that a side does not weigh more because it has more outlets, and OUTLET_WEIGHT is the weight in the average. An outlet's part fades with the age of its last report, and
  * the whole with the age of the event, so that a story from the morning does not lead the site all day because of its
  * follow-ups.
  */
@@ -172,8 +179,9 @@ export function score(event: Pick<Event, 'articles' | 'front'>, now: Date): numb
   const fresh = (sourceId: string) => left(latest.get(sourceId) ?? newest, HALF_LIFE_HOURS);
   const place = (sourceId: string) => (event.front[sourceId] ? fresh(sourceId) / event.front[sourceId] : 0);
   const reported = (sourceId: string) => (latest.has(sourceId) ? fresh(sourceId) : 0);
+  const total = (ids: string[], value: (sourceId: string) => number) => ids.reduce((n, id) => n + OUTLET_WEIGHT.get(id)! * value(id), 0);
   const perSide = (sides: typeof SIDES, value: (sourceId: string) => number) =>
-    sides.reduce((sum, { weight, ids }) => sum + (weight * ids.reduce((n, id) => n + value(id), 0)) / ids.length, 0);
+    sides.reduce((sum, { weight, ids }) => sum + (weight * total(ids, value)) / total(ids, () => 1), 0);
   const points = perSide(FRONT_SIDES, place) * FRONT_POINTS + perSide(SIDES, reported) * COVERAGE_POINTS;
   const start = [...first.values()].sort((a, b) => a - b).slice(0, OUTLETS_TO_START).at(-1)!;
   return points * left(start, EVENT_HALF_LIFE_HOURS);
