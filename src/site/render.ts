@@ -408,13 +408,15 @@ export function eventPage(event: EventView, href: Href): string {
     + (event.comparison ? `<button type="button" role="tab" class="all" id="${event.slug}-all-tab" aria-controls="${event.slug}-all" aria-selected="false" tabindex="-1">השוואת הטיות</button>` : '');
 
   const panels = covered.map(g => {
-    const { points, cards } = event.sides[g]!;
+    const { points, cards, only } = event.sides[g]!;
+    const source = cards.find(c => c.url === only);
     const read = cards.some(c => c.publishedAt);
     const body = points.length
       ? `<ul>${points.map(p => `<li>${esc(p)}</li>`).join('')}</ul>
 <p class="note">${read
         ? 'סיכום בבינה מלאכותית, מתוך הפרסומים של כל קבוצה. כתבה שלא נכללה בו מסומנת ברשימת הכתבות.'
-        : 'סיכום בבינה מלאכותית לפי הכותרות בלבד, כי את הכתבות של הקבוצה באירוע הזה אי אפשר לקרוא באופן אוטומטי.'}</p>`
+        : 'סיכום בבינה מלאכותית לפי הכותרות בלבד, כי את הכתבות של הקבוצה באירוע הזה אי אפשר לקרוא באופן אוטומטי.'}${source
+        ? ` הסיכום מבוסס על כתבה אחת: <a href="${safeUrl(source.url)}" target="_blank" rel="noopener">לכתבה המלאה ב-${esc(outletName(source.sourceId))}</a>.` : ''}</p>`
       : '<p>אין כרגע סיכום לקבוצה הזאת. הכותרות שלה מופיעות בהמשך העמוד.</p>';
     return `<div role="tabpanel" id="${id(g)}" aria-labelledby="${id(g)}-tab"${g === open ? '' : ' hidden'}>${body}</div>`;
   }).join('\n');

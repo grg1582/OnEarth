@@ -239,6 +239,22 @@ export function tooClose(event: Event, edit: Edit): string[] {
   ]);
 }
 
+/** The one article that a side's whole summary rests on, by its id. */
+function onlySource(points: Point[]): string | undefined {
+  const from = new Set(points.flatMap(p => p.from));
+  return from.size === 1 ? [...from][0] : undefined;
+}
+
+/**
+ * The sides whose summary rests on one article and is longer than one sentence. Such a summary could take the place of
+ * the article. Only `save-edits` and `brief` ask for it, so a page that is already on the site keeps its summary.
+ */
+export function tooLong(edit: Edit): Group[] {
+  return (Object.entries(edit.points) as [Group, Point[]][])
+    .filter(([, points]) => onlySource(points) && (points.length > 1 || /[.!?]\s+\S/.test(points[0]!.text)))
+    .map(([group]) => group);
+}
+
 export function toView(event: Event, edit: Edit): EventView {
   const failed = new Set(problems(event, edit).map(p => p.part));
   const missing = new Set(untranslated(event, edit));
@@ -259,7 +275,11 @@ export function toView(event: Event, edit: Edit): EventView {
   }
   for (const [group, points] of Object.entries(edit.points)) {
     const side = sides[group as Group];
-    if (side && !failed.has(group as Group)) side.points = points.map(p => p.text);
+    if (!side || failed.has(group as Group)) continue;
+    side.points = points.map(p => p.text);
+    const only = onlySource(points);
+    const card = only && side.cards.find(c => articleId(c.url) === only);
+    if (card) side.only = card.url;
   }
   return {
     slug: edit.slug, title: edit.title, topic: edit.topic, sides,

@@ -3,7 +3,7 @@
 import { writeFile } from 'node:fs/promises';
 import { articleId, type Article } from './article.ts';
 import type { Event } from './cluster.ts';
-import { findFor, problems, unsummarised, untranslated, type Edits } from './edit.ts';
+import { findFor, problems, tooLong, unsummarised, untranslated, type Edits } from './edit.ts';
 import { readOpenings, type FrontStory } from './front-pages.ts';
 import { GROUP_NAMES, LINK_ONLY, SOURCES, type Group } from './sources.ts';
 import { EDITS_FILE, EVENTS_FILE, NO_EDITS, OPEN_STORIES_FILE, readJson } from './store.ts';
@@ -44,6 +44,7 @@ const out = events.map((event, i) => {
   const added = event.articles.filter(a => !read.has(articleId(a.url)));
   const todo = [
     ...problems(event, edit).map(p => `- ${p.part ?? 'event'}: ${p.text}`),
+    ...tooLong(edit).map(g => `- ${g}: rests on one article, so it needs one point of one sentence`),
     ...unsummarised(event, edit).map(g => `- ${g}: no summary`),
     ...untranslated(event, edit).filter(a => read.has(articleId(a.url))).map(a => `- no Hebrew headline: ${articleId(a.url)}`),
   ];
