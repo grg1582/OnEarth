@@ -22,8 +22,15 @@ const FIRED_FILE = 'data/fired.json';
 
 const minutesOf = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
 
+/** When an update was last started, and the articles of the events that it was started for. */
+interface Fired {
+  at?: string;
+  ids?: string[];
+}
+const KEPT_IDS = 500;
+
 /** The events at the top that have no article in common with what the editor has seen. */
-export function newEvents(events: Event[], known: Known): Event[] {
+export function newEvents(events: Event[], known: Pick<Known, 'ids'>): Event[] {
   const seen = new Set(known.ids);
   return events.slice(0, TOP).filter((e) => !e.articles.some((a) => seen.has(articleId(a.url))));
 }
@@ -46,25 +53,27 @@ async function main(): Promise<void> {
   const res = await fetch(new URL(KNOWN_PATH, process.env.SITE_URL), { signal: AbortSignal.timeout(20_000) });
   if (!res.ok) throw new Error(`${KNOWN_PATH} answered ${res.status}`);
   const known = await res.json() as Known;
-  const found = newEvents(await readJson<Event[]>(EVENTS_FILE, []), known);
+  const fired = await readJson<Fired>(FIRED_FILE, {});
+  // The editor's order can differ a little, and leave out an event that is in the first ones here. It starts only one update.
+  const found = newEvents(await readJson<Event[]>(EVENTS_FILE, []), { ids: [...known.ids, ...fired.ids ?? []] });
   console.log(`Last update: ${known.at}. New events in the first ${TOP}: ${found.length}`);
   // Without headlines, because the log of a public repository is public.
   for (const e of found) console.log(`- ${e.sourceIds.length} outlets, ${e.groups.length} sides`);
   const { FIRE_URL, FIRE_TOKEN, FORCE } = process.env;
   const force = FORCE === 'true';
   if (found.length < NEW_EVENTS && !force) return console.log('No update is needed.');
-  const { at: firedAt } = await readJson<{ at?: string }>(FIRED_FILE, {});
   const now = new Date();
-  const wait = reasonToWait(now, known.at, firedAt);
+  const wait = reasonToWait(now, known.at, fired.at);
   if (wait && !force) return console.log(`An update is needed, but ${wait}.`);
   if (!FIRE_URL || !FIRE_TOKEN) return console.log('An update is needed, but FIRE_URL or FIRE_TOKEN is not set, so none was started.');
-  const fired = await fetch(FIRE_URL, {
+  const answer = await fetch(FIRE_URL, {
     method: 'POST', body: '{}', signal: AbortSignal.timeout(30_000),
     headers: { authorization: `Bearer ${FIRE_TOKEN}`, 'anthropic-beta': 'experimental-cc-routine-2026-04-01', 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
   });
   // The answer names a private session, so it stays out of the log too.
-  if (!fired.ok) throw new Error(`The update could not be started: ${fired.status}`);
-  await writeJson(FIRED_FILE, { at: now.toISOString() });
+  if (!answer.ok) throw new Error(`The update could not be started: ${answer.status}`);
+  const ids = found.flatMap((e) => e.articles.map((a) => articleId(a.url)));
+  await writeJson(FIRED_FILE, { at: now.toISOString(), ids: [...ids, ...fired.ids ?? []].slice(0, KEPT_IDS) } satisfies Fired);
   console.log('An update was started.');
 }
 

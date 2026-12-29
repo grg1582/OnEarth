@@ -31,7 +31,7 @@ jobs:
         with:
           path: .cache/models
           key: models-${{ hashFiles('src/embed.ts') }}
-      # When the last update was started. It has nothing else in it, because forks can read this cache.
+      # When the last update was started and for which articles (hashes). Forks can read this cache.
       - uses: actions/cache/restore@v4
         with:
           path: data/fired.json
