@@ -18,10 +18,14 @@ export interface Count {
   view?: { page: Page; hour: number };
   /** On a reader's first page of the day. `streak` is the number of days in a row, today included. */
   reader?: { device: Device; isNew: boolean; streak: number };
+  /** Whose entry code the browser has. */
+  code?: Code;
 }
 
 export type Page = 'home' | 'event' | 'timeline' | 'archive' | 'about' | 'ratings';
 export type Device = 'phone' | 'computer';
+/** The code of the invited readers, or the one of the outlets that look at the site. */
+export type Code = 'readers' | 'outlets';
 
 export interface Summary {
   days: { day: string; readers: number; opens: number }[];
@@ -33,10 +37,12 @@ export interface Summary {
   events: { slug: string; title: string; opens: number; today: number }[];
   /** Readers of each day by their days in a row, from 2 to STREAK_DAYS, which also holds the longer ones. */
   streaks: { day: string; length: number; readers: number }[];
-  /** Sums of the days of the chart, by kind ("page", "hour", "device", "reader") and name. */
+  /** Sums of the days of the chart, by kind ("page", "hour", "device", "reader", "code", "code-views") and name. */
   parts: { kind: string; name: string; n: number }[];
   /** The first day that has parts, or null. They were added later than the other counts. */
   partsSince: string | null;
+  /** The first day that was counted by entry code, or null. */
+  codesSince: string | null;
 }
 
 /** A regular reader opened the site on this many days of the month. */
@@ -70,11 +76,13 @@ export class Counter {
     return Response.json(this.#summary(new URL(request.url).searchParams.get('day')!));
   }
 
-  #add({ day, monthDays, event, view, reader }: Count): void {
+  #add({ day, monthDays, event, view, reader, code }: Count): void {
     // Each part is a sum of its own. They are never kept together, so that a visit cannot be put together from them.
     const parts = [
       ...view ? [['page', view.page], ['hour', String(view.hour)]] as const : [],
       ...reader ? [['device', reader.device], ['reader', reader.isNew ? 'new' : 'back']] as const : [],
+      ...code && reader ? [['code', code]] as const : [],
+      ...code && view ? [['code-views', code]] as const : [],
       ...reader && reader.streak > 1 ? [['streak', String(Math.min(reader.streak, STREAK_DAYS))]] as const : [],
     ];
     for (const [kind, name] of parts) {
@@ -109,6 +117,7 @@ export class Counter {
       streaks: rows("SELECT day, CAST(name AS INTEGER) AS length, n AS readers FROM parts WHERE kind = 'streak' AND day > ? ORDER BY day, name", start),
       parts: rows("SELECT kind, name, SUM(n) AS n FROM parts WHERE kind <> 'streak' AND day > ? GROUP BY kind, name", start),
       partsSince: first('parts'),
+      codesSince: (rows("SELECT MIN(day) AS day FROM parts WHERE kind = 'code-views'")[0] as { day: string | null }).day,
     } as Summary;
   }
 }

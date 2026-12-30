@@ -45,7 +45,9 @@ function setUp() {
   };
   const waiting: Promise<unknown>[] = [];
   const ask = async (path: string, init: RequestInit = {}) => {
-    const response = await worker.fetch(new Request(`https://site.example${path}`, init), env, { waitUntil: p => { waiting.push(p); } });
+    const headers = new Headers(init.headers);
+    if (!headers.has('User-Agent')) headers.set('User-Agent', 'Mozilla/5.0 (Windows NT 10.0) Chrome/143.0');
+    const response = await worker.fetch(new Request(`https://site.example${path}`, { ...init, headers }), env, { waitUntil: p => { waiting.push(p); } });
     await Promise.all(waiting);
     return response;
   };
@@ -90,13 +92,15 @@ test('the right code opens the page that was asked for, and is remembered for a 
 });
 
 test('the guest code opens the site, but not the counts, and removing it leaves the readers in', async () => {
-  const { ask, enter, entered, env } = setUp();
+  const { ask, enter, entered, env, summary } = setUp();
   const { Cookie: reader } = await entered();
   assert.equal((await enter('guest code 7')).status, 401);
   env.GUEST_CODE = 'Guest Code 7';
   const guest = (await enter('guest code 7')).headers.getSetCookie()[0]!.split(';')[0]!;
   const status = async (Cookie: string, path = '/') => (await ask(path, { headers: { Cookie } })).status;
   assert.deepEqual([await status(guest), await status(guest, '/stats'), await status(reader)], [200, 401, 200]);
+  const { parts } = await summary() as { parts: { kind: string; name: string; n: number }[] };
+  assert.deepEqual(parts.filter(p => p.kind === 'code').map(p => [p.name, p.n]), [['outlets', 1], ['readers', 1]]);
   delete env.GUEST_CODE;
   assert.deepEqual([await status(guest), await status(reader)], [401, 200]);
   env.GUEST_CODE = '';
@@ -158,6 +162,7 @@ test('a browser is counted once a day, and events each time they are opened', as
     days: [{ day: today(), readers: 1, opens: 2 }],
     since: today(),
     partsSince: today(),
+    codesSince: today(),
     streaks: [],
     months: [{ month: today().slice(0, 7), readers: 1, regular: 0 }],
     events: [{ slug: 'budget', title: 'אושר התקציב', opens: 2, today: 2 }],
@@ -167,6 +172,7 @@ test('a browser is counted once a day, and events each time they are opened', as
   assert.equal(Object.values(of('hour')).reduce((a, b) => a + b), 3);
   assert.deepEqual(of('device'), { computer: 1 });
   assert.deepEqual(of('reader'), { new: 1 });
+  assert.deepEqual([of('code'), of('code-views')], [{ readers: 1 }, { readers: 3 }]);
 });
 
 test('a reader is new once a month and regular from the eighth day of it', async () => {
@@ -209,9 +215,22 @@ test('the counts open only with their own code, and the owner is not counted', a
   assert.equal((await ask('/', { headers: { Cookie: owner } })).status, 401);
   const both = { Cookie: `${reader.Cookie}; ${owner}` };
   assert.equal((await ask('/e/budget', { headers: both })).headers.getSetCookie().length, 0);
-  assert.deepEqual(await summary(), { days: [], since: null, months: [], events: [], streaks: [], parts: [], partsSince: null });
+  assert.deepEqual(await summary(), { days: [], since: null, months: [], events: [], streaks: [], parts: [], partsSince: null, codesSince: null });
   const page = await (await ask('/stats', { headers: both })).text();
   assert.ok(page.includes('קוראים היום') && !page.includes('<!--stats-->'));
+});
+
+test('checks of the site are not counted', async () => {
+  const { ask, entered, summary } = setUp();
+  const { Cookie } = await entered();
+  const checks: Record<string, string>[] = [{ 'User-Agent': 'curl/8.5.0' }, { 'User-Agent': '' }, { 'User-Agent': 'Mozilla/5.0 (X11) HeadlessChrome/143.0' }, { 'X-Check': '1' }];
+  for (const check of checks) {
+    const res = await ask('/e/budget', { headers: { Cookie, ...check } });
+    assert.deepEqual([res.status, res.headers.getSetCookie().length], [200, 0]);
+  }
+  assert.equal((await summary()).days.length, 0);
+  await ask('/e/budget', { headers: { Cookie } });
+  assert.deepEqual((await summary()).days.map((d: { readers: number; opens: number }) => [d.readers, d.opens]), [[1, 1]]);
 });
 
 test('the counts page shows every day of the last month, and event titles as text', () => {
@@ -220,13 +239,16 @@ test('the counts page shows every day of the last month, and event titles as tex
     since: '2027-01-08',
     months: [{ month: '2027-01', readers: 5, regular: 1 }],
     events: [{ slug: 'a', title: '<b>x', opens: 1, today: 0 }],
-    parts: [{ kind: 'hour', name: '8', n: 3 }, { kind: 'device', name: 'phone', n: 3 }, { kind: 'device', name: 'computer', n: 1 }],
+    parts: [{ kind: 'hour', name: '8', n: 3 }, { kind: 'device', name: 'phone', n: 3 }, { kind: 'device', name: 'computer', n: 1 },
+      { kind: 'code', name: 'readers', n: 4 }, { kind: 'code', name: 'outlets', n: 1 }, { kind: 'code-views', name: 'readers', n: 9 }],
+    codesSince: '2027-01-10',
     partsSince: '2027-01-10',
     streaks: [{ day: '2027-01-10', length: 2, readers: 1 }],
   }, '2027-01-10');
   assert.equal(html.match(/<li tabindex/g)?.length, 30 + 30 + 30 + 24);
   assert.ok(html.includes('1 מתוך 4 (25%)'));
   assert.match(html, /height:100%.*height:50%/s);
+  assert.ok(html.includes('4 קוראים (80%)') && html.includes('קורא אחד (20%)') && html.includes('9 פתיחות (100%)') && html.includes('אין פתיחות'));
   assert.ok(html.includes('3 (75%)') && html.includes('1 (25%)'));
   // The average is of the 8th, without readers, and the 9th, with four.
   assert.match(html, /בממוצע<\/dt><dd>2<\/dd>/);

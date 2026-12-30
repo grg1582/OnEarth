@@ -1,5 +1,5 @@
 // The site itself: asks for the entry code, serves the stored pages, keeps reports, and counts readers.
-import type { Count, Page, Summary } from './counter.ts';
+import type { Code, Count, Page, Summary } from './counter.ts';
 import { sign, verify } from './entry.ts';
 import { statsBody, type Claim, type Report, type Reports } from './stats.ts';
 
@@ -78,7 +78,7 @@ const counter = (env: Env) => env.COUNTER.get(env.COUNTER.idFromName('site'));
  * opened the site, and only their number is used, on the first page of each day. Of the browser's own description only
  * "a phone or a computer" is used. Returns the cookie to set then.
  */
-function visit(request: Request, env: Env, context: Context, now: Date, page: Page | undefined, event: Count['event']): string | undefined {
+function visit(request: Request, env: Env, context: Context, now: Date, page: Page | undefined, event: Count['event'], code: Code): string | undefined {
   const day = israelDay(now);
   const today = Date.parse(day) / (DAY * 1000);
   const before = cookie(request, 'days').split('.').map(Number).filter(d => Number.isInteger(d) && d > today - VISIT_DAYS && d <= today);
@@ -87,7 +87,7 @@ function visit(request: Request, env: Env, context: Context, now: Date, page: Pa
   let streak = 1;
   while (before.includes(today - streak)) streak++;
   const thisMonth = (d: number) => new Date(d * DAY * 1000).toISOString().startsWith(day.slice(0, 7));
-  const count: Count = { day, ...(isFirst && { monthDays: days.filter(thisMonth).length }), ...(event && { event }),
+  const count: Count = { day, code, ...(isFirst && { monthDays: days.filter(thisMonth).length }), ...(event && { event }),
     ...(page && { view: { page, hour: israelHour(now) } }),
     ...(isFirst && { reader: { device: isPhone(request) ? 'phone' : 'computer', isNew: !before.length, streak } }) };
   if (isFirst || page) {
@@ -104,6 +104,10 @@ const isPhone = (request: Request) => /Mobi|Android|iPhone|iPad/i.test(request.h
 async function opens(codes: string[], given: string, now: Date): Promise<boolean> {
   return (await Promise.all(codes.map(code => verify(code, given, now)))).includes(true);
 }
+
+/** Whether a program opened the page and not a reader. A check with an ordinary browser says so with the header `X-Check`. */
+const isCheck = (request: Request) =>
+  request.headers.has('X-Check') || !/^Mozilla\/(?!.*Headless)/.test(request.headers.get('User-Agent') ?? '');
 
 /** Shows a page that asks for a code, and checks the code that was sent. The right one is remembered in `name`. */
 async function askForCode(request: Request, env: Env, now: Date, ask: { page: string; name: string; codes: string[]; days: number }): Promise<Response> {
@@ -237,7 +241,9 @@ async function respond(request: Request, env: Env, context: Context): Promise<Re
     return await isLimited(request, env) ? text('Too many messages', 429) : claim(request, env, now);
   }
   const codes = env.GUEST_CODE ? [env.ENTRY_CODE, env.GUEST_CODE] : [env.ENTRY_CODE];
-  if (!await opens(codes, cookie(request, 'entry'), now)) {
+  const entry = cookie(request, 'entry');
+  const isInvited = await verify(env.ENTRY_CODE, entry, now);
+  if (!isInvited && !await opens(codes, entry, now)) {
     if (pathname.startsWith('/p/') || pathname === '/report') return text('Enter the code first', 401);
     return askForCode(request, env, now, { page: '/login', name: 'entry', codes, days: ENTRY_DAYS });
   }
@@ -254,8 +260,8 @@ async function respond(request: Request, env: Env, context: Context): Promise<Re
   };
   const page = await stored(env, pathname, 200, noteEvent);
   if (!page) return await stored(env, '/404', 404, noteEvent) ?? text('Not found', 404);
-  // The owner's own visits would hide the readers'.
-  const days = isOwner ? undefined : visit(request, env, context, now, event ? 'event' : PAGES[pathname], event);
+  // The owner's own visits, and checks of the site, would hide the readers'.
+  const days = isOwner || isCheck(request) ? undefined : visit(request, env, context, now, event ? 'event' : PAGES[pathname], event, isInvited ? 'readers' : 'outlets');
   if (days) page.headers.append('Set-Cookie', days);
   return page;
 }

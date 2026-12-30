@@ -1,4 +1,4 @@
-import { CHART_DAYS, EVENT_DAYS, REGULAR_DAYS, STREAK_DAYS, type Device, type Page, type Summary } from './counter.ts';
+import { CHART_DAYS, EVENT_DAYS, REGULAR_DAYS, STREAK_DAYS, type Code, type Device, type Page, type Summary } from './counter.ts';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const format = (options: Intl.DateTimeFormatOptions) => {
@@ -15,6 +15,7 @@ const PAGE_NAMES: Record<Page, string> = {
   home: 'עמוד הבית', event: 'עמודי אירועים', timeline: 'ציר זמן', archive: 'ארכיון', about: 'אודות', ratings: 'המקורות שלנו',
 };
 const DEVICE_NAMES: Record<Device, string> = { phone: 'טלפון', computer: 'מחשב' };
+const CODE_NAMES: Record<Code, string> = { readers: 'הקוד של החברים', outlets: 'הקוד של אתרי החדשות' };
 const READER_NAMES = { new: 'חדשים', back: 'חוזרים' };
 const opened = (n: number) => (n ? count(n, 'פתיחה אחת', 'פתיחות') : 'אין פתיחות');
 const decimal = (n: number) => n.toLocaleString('he-IL', { maximumFractionDigits: 1 });
@@ -111,6 +112,14 @@ export function statsBody(summary: Summary, day: string, reports?: Reports, clai
       return { name, n, label: `${n.toLocaleString('he-IL')} (${Math.round((n * 100) / total)}%)` };
     }));
   };
+  const byCode = (kind: string, label: (n: number) => string) => {
+    const found = part(kind);
+    const total = Math.max(1, [...found.values()].reduce((a, b) => a + b, 0));
+    return lines(Object.entries(CODE_NAMES).map(([key, name]) => {
+      const n = found.get(key) ?? 0;
+      return { name, n, label: n ? `${label(n)} (${Math.round((n * 100) / total)}%)` : label(n) };
+    }));
+  };
   const axis = (from: string, to: string) => `<p class="axis meta"><span>${from}</span><span>${to}</span></p>`;
   const chart = (of: 'readers' | 'opens', label: (n: number) => string) => `<p class="meta">${CHART_DAYS} הימים האחרונים. הקו העליון הוא ${label(Math.max(1, ...days.map(d => d[of])))}.</p>
 ${columns(days.map(d => ({ name: longDay(d.day), n: d[of], label: label(d[of]) })))}
@@ -139,6 +148,14 @@ ${lines([['יומיים', 2, 2], [`3 עד ${STREAK_DAYS - 1} ימים`, 3, STREA
     const n = stayed(day, from as number, to as number);
     return { name: name as string, n, label: readers(n) };
   }))}` : ''}
+
+<h2>כניסות לפי קוד</h2>
+${summary.codesSince ? `<p class="meta">${CHART_DAYS} הימים האחרונים. נספר מ${longDay(summary.codesSince)}, והיום הזה חלקי.</p>
+<h3>קוראים</h3>
+<p class="meta">כל קורא נספר פעם אחת ביום</p>
+${byCode('code', readers)}
+<h3>פתיחות של עמודים</h3>
+${byCode('code-views', opened)}` : '<p>יוצג אחרי הכניסה הבאה של קורא.</p>'}
 
 <h2>פתיחות של אירועים בכל יום</h2>
 ${chart('opens', opened)}
