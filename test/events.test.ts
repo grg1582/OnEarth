@@ -60,18 +60,18 @@ test('a place on a home page counts less as the report and the event get older',
   const sources = ['ynet', 'haaretz', 'kipa'];
   const morning = sources.map((sourceId, i) => article({ url: `m${i}`, sourceId, publishedAt: '2026-12-28T00:00:00.000Z' }));
   const followUps = sources.map((sourceId, i) => article({ url: `f${i}`, sourceId, publishedAt: now.toISOString() }));
-  // One of five outlets in the center and one of three on the left. On the right, Kipa counts 2 of 18 by readers.
-  near(score({ articles: [...morning, ...followUps], front: {} }, now), (1 / 5 + 1 / 3 + 2 / 18) * 0.5 ** (12 / 8));
+  // One of five outlets in the center and one of four on the left. On the right, Kipa counts 2 of 18 by readers.
+  near(score({ articles: [...morning, ...followUps], front: {} }, now), (1 / 5 + 1 / 4 + 2 / 18) * 0.5 ** (12 / 8));
 });
 
 test('an article that a search found counts like one that was read', () => {
   const now = new Date('2026-12-28T12:00:00Z');
   const event = { articles: [article({ sourceId: 'haaretz', publishedAt: now.toISOString() })], front: {} };
   const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
-  // Before a search, one of the three outlets of the left that can be read. After it, of all six.
-  near(score(event, now), 1 / 3);
-  near(score(event, now, []), 1 / 6);
-  near(score(event, now, [{ sourceId: 'davar', at: now.toISOString() }, { sourceId: 'zman', at: '2026-12-28T08:00:00.000Z' }]), 2.5 / 6);
+  // Before a search, one of the four outlets of the left that can be read. After it, of all eight.
+  near(score(event, now), 1 / 4);
+  near(score(event, now, []), 1 / 8);
+  near(score(event, now, [{ sourceId: 'davar', at: now.toISOString() }, { sourceId: 'zman', at: '2026-12-28T08:00:00.000Z' }]), 2.5 / 8);
 });
 
 test('an event that popular outlets show first comes before one with more coverage', () => {

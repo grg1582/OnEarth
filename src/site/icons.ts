@@ -23,6 +23,7 @@ const ICONS: Record<string, string> = {
   reshet13: 'https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/67/d1/aa/67d1aa8b-dd89-bcb3-cbcc-96387eb2b4b8/AppIcon-0-0-1x_U007epad-0-1-0-sRGB-85-220.png/128x128bb.jpg',
   davar: 'https://play-lh.googleusercontent.com/UQUwb0bEaASZ0Qu7-yxrny61CgPv0rqp5C-fKZZ8qXiBbyiyveI5bW0gylGaRKOAB0bueJM61j49eFII0g418w=w128',
   hamakom: 'https://i0.wp.com/www.ha-makom.co.il/wp-content/uploads/2024/04/cropped-Untitled-design-4.png?fit=192%2C192&ssl=1',
+  zoha: 'https://i0.wp.com/zoha.org.il/wp-content/uploads/2020/11/%D7%96%D7%95-%D7%94%D7%93%D7%A8%D7%9A.png?fit=192%2C192&ssl=1',
   kikar: 'https://www.kikar.co.il/assets/images/logo/kikar-180.png',
   jdn: 'https://play-lh.googleusercontent.com/03JaVGQDPKYIiswsFh7JawszcGgJVlHU62GX_of1W4RmTaA0m8yenG19BSxE3oS9qsw3Bjj8NujVcj8vJBTf7zY=w128',
   kolhai: 'https://www.emess.co.il/favicon.ico',
@@ -35,7 +36,7 @@ const ICONS: Record<string, string> = {
   sonara: 'https://sonara.net/wp-content/uploads/2022/09/cropped-logo-01-192x192.png',
 };
 /** Icons whose corners or sides would be cut off by the circle. They are shown whole, on white. */
-const WHOLE = new Set(['jdn', 'kore', 'hamechadesh', 'sonara', 'hamakom', 'kolhai']);
+const WHOLE = new Set(['jdn', 'kore', 'hamechadesh', 'sonara', 'hamakom', 'kolhai', 'zoha']);
 const DIR = '.cache/icons';
 
 function imageType(b: Buffer): string | undefined {
