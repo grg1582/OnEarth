@@ -127,10 +127,15 @@ test('a picture is always shown with its author and licence', () => {
   assert.ok(!home([event(), event()], href).includes('<img'));
 });
 
-test('one line under the summaries says that AI wrote them, when there are any', () => {
-  assert.match(eventPage(event(), href), /<div class="signed"><p>.*? AI<\/p>/);
-  const bare = eventPage(event({ sides: { left: { points: [], cards: [card({ sourceId: 'haaretz' })] } } }), href);
-  assert.match(bare, /<div class="signed"><details class="report">/);
+test('under each summary stands who wrote it: AI, or the outlet itself', () => {
+  const html = eventPage(event(), href);
+  assert.match(html, /<li>נקודה<\/li><\/ul><p class="signed">.*? AI<\/p>/);
+  // The other side has no summary.
+  assert.ok(html.includes('<p class="signed"></p>'));
+  const own = { sourceId: 'kikar', url: 'https://example.com/k', text: 'תקציר <של> האתר' };
+  const quoted = eventPage(event({ sides: { haredi: { points: ['נקודה'], own, cards: [card({ sourceId: 'kikar' })] } } }), href);
+  assert.match(quoted, /<p data-quote>תקציר &#60;של&#62; האתר<\/p><p class="signed"><a href="https:\/\/example.com\/k">סוכם ע"י כיכר השבת<\/a><\/p>/);
+  assert.ok(!quoted.includes('נקודה') && !quoted.includes('בינה מלאכותית'));
 });
 
 test('the end of an event page says that the summaries were written by AI, when there are any', () => {

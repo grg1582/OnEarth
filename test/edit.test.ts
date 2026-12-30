@@ -137,3 +137,22 @@ test('a summary that rests on one article is one sentence', () => {
   const two = written(['השר מבטיח דירות.', [right]], ['הן ייבנו עד 2028.', [other]]);
   assert.deepEqual(tooLong(two), []);
 });
+
+test('a summary that rests on one article gives way to the outlet\'s own, unless it is one that is not shown', () => {
+  const text = 'השר הציג היום תוכנית חדשה לבניית דירות, ובאוצר מתנגדים לה.';
+  const own = (over: Partial<Article>, points: Edit['points'] = {}) => {
+    const a = article({ excerpt: text, ...over });
+    return toView({ ...event, articles: [a] }, edit({ points })).sides[a.group]?.own?.text;
+  };
+  assert.equal(own({}), text);
+  assert.equal(own({}, { right: [{ text: 'תוכנית דיור.', from: [id(right)] }] }), text);
+  assert.equal(own({ sourceId: 'haaretz' }), undefined);
+  assert.equal(own({ excerpt: 'קצר מדי' }), undefined);
+  assert.equal(own({ excerpt: `${text} הפוסט כותרת הופיע לראשונה ב- JDN .` }), text);
+  assert.equal(own({ excerpt: `${text} עוד משפט שנחתך באמצע…` }), text);
+  assert.equal(own({ excerpt: `${text} (בארץ)`, sourceId: 'kikar' }), text);
+  // A summary that rests on two articles stays.
+  const two = [right, article({ url: 'https://x.example/2', excerpt: text })];
+  const view = toView({ ...event, articles: two }, edit({ points: { right: [{ text: 'תוכנית דיור.', from: two.map(id) }] } }));
+  assert.equal(view.sides.right!.own, undefined);
+});

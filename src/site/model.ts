@@ -1,6 +1,6 @@
 import type { Group } from '../sources.ts';
 
-/** One article card, as shown on an event page: a headline and a link, and never the outlet's own text. */
+/** One article card, as shown on an event page: a headline and a link. */
 export interface Card {
   sourceId: string;
   url: string;
@@ -16,6 +16,8 @@ export interface Card {
 export interface Side {
   /** What this side's outlets report, in their own terms. Empty when there is no approved summary. */
   points: string[];
+  /** The outlet's own summary, word for word. It is shown instead of `points` when they rest on one article. */
+  own?: { sourceId: string; url: string; text: string };
   cards: Card[];
 }
 

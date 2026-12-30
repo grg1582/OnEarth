@@ -1,6 +1,6 @@
 import { FRONT_PAGES } from '../front-pages.ts';
 import { BY_POPULARITY, GROUP_NAMES, LINK_ONLY, SLOT_NAMES, SOURCES, type Group, type Slot, type Source } from '../sources.ts';
-import type { Card, Comparison, EventView, Listed, Past, Picture, View } from './model.ts';
+import type { Card, Comparison, EventView, Listed, Past, Picture, Side, View } from './model.ts';
 
 /** Right to left on the screen, so that "right" is on the right. The order says nothing about importance. */
 export const ORDER: Group[] = ['right', 'center', 'left', 'haredi', 'arab'];
@@ -63,7 +63,7 @@ function cardsOf(event: EventView, group: Group): Card[] {
  */
 export function openingGroup(event: EventView): Group | undefined {
   const covered = coveredGroups(event);
-  const summarised = covered.filter(g => event.sides[g]!.points.length);
+  const summarised = covered.filter(g => event.sides[g]!.points.length || event.sides[g]!.own);
   const from = summarised.length ? summarised : covered;
   if (from.includes('center')) return 'center';
   let sum = 0;
@@ -78,6 +78,22 @@ const MARK = '<svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="
 
 /** Who writes the summaries. The name says AI, because this is the first place that tells it. */
 const AI_NAME = 'תובנות מאת תמונה מלאה AI';
+const BY_AI = `<p class="signed">${MARK}${AI_NAME}</p>`;
+
+/** The line that ends an event's page. */
+function madeBy(event: EventView): string {
+  const sides = Object.values(event.sides);
+  const written = sides.some(s => s.points.length && !s.own);
+  if (!written && !event.comparison) return '';
+  const except = sides.some(s => s.own) ? ', חוץ מסיכום שכתוב לידו "סוכם ע"י" ושם האתר' : '';
+  return `<p class="meta made">${written ? 'הסיכומים נכתבו' : 'ההשוואה נכתבה'} בבינה מלאכותית, על בסיס כותרות ותקצירים של כתבות מהרשימה${written ? except : ''}.</p>`;
+}
+
+/** Who wrote a side's summary: the outlet itself, or AI. */
+function signature({ own, points }: Side): string {
+  if (own) return `<p class="signed"><a href="${safeUrl(own.url)}">סוכם ע"י ${esc(outletName(own.sourceId))}</a></p>`;
+  return points.length ? BY_AI : '<p class="signed"></p>';
+}
 
 const THEME_BUTTON = `<button class="theme" type="button" aria-label="מצב כהה" title="מצב כהה או בהיר"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="moon" d="M20 14.2A8.2 8.2 0 0 1 9.8 4 8.2 8.2 0 1 0 20 14.2Z"/><g class="sun"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2M12 19.4v2M2.6 12h2M19.4 12h2M5.4 5.4l1.4 1.4M17.2 17.2l1.4 1.4M5.4 18.6l1.4-1.4M17.2 6.8l1.4-1.4"/></g></svg></button>`;
 
@@ -369,7 +385,7 @@ function articles(event: EventView, open: Group | undefined): string {
 <div id="${slug}-outlets" class="extra outlets" hidden>${outlets.map(o => `<button type="button" data-outlet="${esc(o)}" aria-pressed="false">${esc(outletName(o))}</button>`).join('')}</div>
 <ul class="cards">${all.map(({ c, group }) => card(c, group)).join('\n')}</ul><p class="empty" hidden>אין כתבות שמתאימות לסינון.</p>
 <button type="button" class="more-articles" data-more hidden>עוד כתבות</button>
-${ORDER.some(g => event.sides[g]?.points.length) ? '<p class="meta made">הסיכומים נכתבו בבינה מלאכותית, על בסיס כותרות ותקצירים של כתבות מהרשימה.</p>' : ''}</section>`;
+${madeBy(event)}</section>`;
 }
 
 /** How wide each side's coverage is, in words. It is counted and not written by the editor, so it is always up to date. */
@@ -408,11 +424,11 @@ export function eventPage(event: EventView, href: Href): string {
     + (event.comparison ? `<button type="button" role="tab" class="all" id="${event.slug}-all-tab" aria-controls="${event.slug}-all" aria-selected="false" tabindex="-1">השוואת הטיות</button>` : '');
 
   const panels = covered.map(g => {
-    const { points } = event.sides[g]!;
-    const body = points.length
+    const { points, own } = event.sides[g]!;
+    const body = own ? `<p data-quote>${esc(own.text)}</p>` : points.length
       ? `<ul>${points.map(p => `<li>${esc(p)}</li>`).join('')}</ul>`
       : '<p>אין כרגע סיכום לקבוצה הזאת. הכותרות שלה מופיעות בהמשך העמוד.</p>';
-    return `<div role="tabpanel" id="${id(g)}" aria-labelledby="${id(g)}-tab"${g === open ? '' : ' hidden'}>${body}</div>`;
+    return `<div role="tabpanel" id="${id(g)}" aria-labelledby="${id(g)}-tab"${g === open ? '' : ' hidden'}>${body}${signature(event.sides[g]!)}</div>`;
   }).join('\n');
 
   return `<main class="wrap"><article class="event"><div class="story">${back(href)}
@@ -420,11 +436,11 @@ export function eventPage(event: EventView, href: Href): string {
 <h1>${esc(event.title)}</h1>
 <div class="sides"><div class="tabs" role="tablist" aria-label="סיכום לפי קבוצה">${tabs}</div>
 ${panels}
-${event.comparison ? `<div role="tabpanel" id="${event.slug}-all" aria-labelledby="${event.slug}-all-tab" hidden>${comparison(event, event.comparison)}</div>` : ''}</div>
-<div class="signed">${ORDER.some(g => event.sides[g]?.points.length) ? `<p>${MARK}${AI_NAME}</p>\n` : ''}<details class="report"><summary>מצאת טעות?</summary>
+${event.comparison ? `<div role="tabpanel" id="${event.slug}-all" aria-labelledby="${event.slug}-all-tab" hidden>${comparison(event, event.comparison)}${BY_AI}</div>` : ''}</div>
+<details class="report"><summary>מצאת טעות?</summary>
 <form data-report="${esc(event.slug)}"><label for="${event.slug}-text">מה לא נכון בעמוד?</label>
 <textarea id="${event.slug}-text" name="text" rows="3" maxlength="1000" required></textarea>
-<button type="submit">שליחה</button><p role="status"></p></form></details></div>
+<button type="submit">שליחה</button><p role="status"></p></form></details>
 </div>
 ${coverage(event, href)}
 ${articles(event, open)}
@@ -458,7 +474,7 @@ export function aboutPage(href: Href, email: string): string {
 <ol class="steps"><li><h3>איסוף</h3><p>האתר עוקב אחרי ${SOURCES.length + LINK_ONLY.length} אתרי חדשות בעברית ובערבית.</p></li>
 <li><h3>קיבוץ</h3><p>כתבות על אותו אירוע מרוכזות בעמוד אחד, תחת כותרת שמתארת מה קרה בלי לנקוט עמדה.</p></li>
 <li><h3>סדר</h3><p>בעמוד הראשי הסדר נקבע לפי ארבעה דברים: כמה גבוה האירוע מופיע בעמודי הבית של ${FRONT_NAMES}, כמה מהאתרים בכל צד כתבו עליו, כמה מחמשת הצדדים סיקרו אותו, וכמה האירוע והדיווחים עליו חדשים. לכל צד אותו משקל, מלבד הצד החרדי, שמקבל חצי, כי הקהל שלו קטן יותר. בתוך הימין, אתר נצפה יותר מקבל משקל גבוה יותר. האירוע הראשון הוא תמיד אירוע שיש עליו כתבות מימין, ממרכז ומשמאל. בציר הזמן אותם אירועים מסודרים לפי השעה שבה אתר שלישי דיווח עליהם.</p></li>
-<li><h3>סיכום</h3><p>לכל קבוצה נכתב סיכום קצר של מה שפורסם בה. הניסוח הוא שלי, בלי ציטוטים מהכתבות, אבל המונחים הם אלה שמקובלים באותה קבוצה. כך אפשר לראות לא רק מה כל צד מספר, אלא גם איך הוא מספר את זה.</p></li>
+<li><h3>סיכום</h3><p>לכל קבוצה נכתב סיכום קצר של מה שפורסם בה. הניסוח הוא שלי, בלי ציטוטים מהכתבות, אבל המונחים הם אלה שמקובלים באותה קבוצה. כשהסיכום נשען על כתבה אחת, יכול להופיע במקומו התקציר שהאתר עצמו פרסם, עם שם האתר וקישור לכתבה. כך אפשר לראות לא רק מה כל צד מספר, אלא גם איך הוא מספר את זה.</p></li>
 <li><h3>השוואה</h3><p>פילוח הסיקור מראה אילו אתרים כתבו על האירוע, ומה החלק של כל צד בסיקור. גם שתיקה היא מידע: קבוצה שלא נמצא בה סיקור מופיעה באפור. ליד חמשת הסיכומים נמצאת לשונית של השוואה, שמראה מה משותף לצדדים ובמה הם נבדלים, לפי הסיכומים, הכותרות והיקף הסיקור.</p></li>
 <li><h3>קריאה במקור</h3><p>בהמשך העמוד מופיעות כותרות הכתבות, עם שם האתר וקישור לכתבה המלאה. הסיכום הוא נקודת פתיחה, ולא תחליף לקריאה במקור.</p></li></ol>
 </section>
@@ -477,7 +493,7 @@ export function aboutPage(href: Href, email: string): string {
 </section>
 
 <section id="ai" class="box"><h2>השימוש בבינה מלאכותית</h2>
-<p>את כותרות האירועים, הסיכומים וההשוואות כותבת בינה מלאכותית, על סמך הכותרות והתקצירים שהאתרים מפרסמים. לפני הפרסום כל סיכום עובר בדיקה אוטומטית מול המקורות שלו, וסיכום שלא תואם להם, או שמעתיק מהם משפטים, אינו מתפרסם. הבדיקה מקטינה את הסיכון לטעות אבל לא מבטלת אותו, ולכן בכל עמוד אירוע אפשר לדווח על טעות.</p>
+<p>את כותרות האירועים, הסיכומים וההשוואות כותבת בינה מלאכותית, על סמך הכותרות והתקצירים שהאתרים מפרסמים. תקציר שכתב אתר החדשות עצמו מופיע מילה במילה, ולידו כתוב מי סיכם. לפני הפרסום כל סיכום שכתבה הבינה המלאכותית עובר בדיקה אוטומטית מול המקורות שלו, וסיכום שלא תואם להם, או שמעתיק מהם משפטים, אינו מתפרסם. הבדיקה מקטינה את הסיכון לטעות אבל לא מבטלת אותו, ולכן בכל עמוד אירוע אפשר לדווח על טעות.</p>
 </section>
 
 <section id="privacy" class="box"><h2>פרטיות</h2>

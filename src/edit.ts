@@ -1,6 +1,7 @@
 import { articleId, type Article } from './article.ts';
 import { closeness, level, MAX_TAKEN, taken } from './closeness.ts';
 import type { Event } from './cluster.ts';
+import { ownSummary } from './excerpt.ts';
 import type { Card, Comparison, EventView, Picture, Side } from './site/model.ts';
 import { LINK_HOSTS, LINK_ONLY, SOURCES, type Group } from './sources.ts';
 import { copiedWords, hasQuotation } from './summary-check.ts';
@@ -276,6 +277,13 @@ export function toView(event: Event, edit: Edit): EventView {
   for (const [group, points] of Object.entries(edit.points)) {
     const side = sides[group as Group];
     if (side && !failed.has(group as Group)) side.points = points.map(p => p.text);
+  }
+  const articles = new Map(kept(event, edit).map(a => [articleId(a.url), a]));
+  for (const [group, side] of Object.entries(sides) as [Group, Side][]) {
+    const points = side.points.length ? edit.points[group]! : [];
+    const only = articles.get(onlySource(points) ?? (!points.length && side.cards.length === 1 ? articleId(side.cards[0]!.url) : ''));
+    const text = only && ownSummary(only);
+    if (text) side.own = { sourceId: only.sourceId, url: only.url, text };
   }
   return {
     slug: edit.slug, title: edit.title, topic: edit.topic, sides,
