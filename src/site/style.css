@@ -165,6 +165,16 @@ h1, h2 { line-height: 1.2; font-weight: 700; text-wrap: balance; }
 .comparison details:first-child { border-top: 0; }
 .report summary { display: inline-block; padding-block: 10px; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .report form { padding-block: 8px; }
+/* One line under the summaries: who wrote them, and the link to report a mistake. The form opens under both. */
+.signed { display: grid; max-width: 660px; margin-top: 14px; }
+.signed p { grid-area: 1 / 1; justify-self: start; align-self: start; display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 15px; font-weight: 600; }
+.signed .mark { width: 18px; height: 18px; }
+.signed .report { grid-area: 1 / 1; }
+.signed p + .report summary { display: block; width: fit-content; margin-inline-start: auto; }
+@media (max-width: 370px) {
+  .signed .report { grid-row: 2; }
+  .signed p + .report summary { margin-inline-start: 0; }
+}
 
 .articles h2 { font-size: 22px; }
 .coverage-side { margin-top: 28px; }

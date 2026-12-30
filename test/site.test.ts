@@ -127,6 +127,12 @@ test('a picture is always shown with its author and licence', () => {
   assert.ok(!home([event(), event()], href).includes('<img'));
 });
 
+test('one line under the summaries says that AI wrote them, when there are any', () => {
+  assert.match(eventPage(event(), href), /<div class="signed"><p>.*? AI<\/p>/);
+  const bare = eventPage(event({ sides: { left: { points: [], cards: [card({ sourceId: 'haaretz' })] } } }), href);
+  assert.match(bare, /<div class="signed"><details class="report">/);
+});
+
 test('the end of an event page says that the summaries were written by AI, when there are any', () => {
   assert.equal(eventPage(event(), href).match(/נכתבו בבינה מלאכותית/g)?.length, 1);
   assert.ok(!eventPage(event({ sides: { left: { points: [], cards: [card({ sourceId: 'haaretz' })] } } }), href).includes('בינה מלאכותית'));
