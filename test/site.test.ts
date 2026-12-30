@@ -57,26 +57,26 @@ test('the split counts the part of each side\'s outlets, and equal parts get equ
     left: { points: [], cards: [card({ sourceId: 'haaretz' })] },
   } });
   const html = eventPage(e, href);
-  // Two of seven outlets in the center, however many articles, and one of six on the left.
-  assert.ok(html.includes('הסיקור הרחב ביותר הוא מהמרכז, 63%'));
+  // Two of seven outlets in the center, however many articles, and one of eight on the left.
+  assert.ok(html.includes('הסיקור הרחב ביותר הוא מהמרכז, 70%'));
   assert.equal(html.match(/<li class="none">/g)?.length, 5);
   // In the list below the lead: the leading side's share, and the number of outlets.
-  assert.ok(home([event(), e], href).includes('<span>63% מרכז</span>, 3 מקורות'));
+  assert.ok(home([event(), e], href).includes('<span>70% מרכז</span>, 3 מקורות'));
   // A tie names every leading side.
   const tie = event({ sides: { right: { points: [], cards: [card({ sourceId: 'kipa' })] }, center: { points: [], cards: [card()] } } });
   assert.ok(home([e, tie], href).includes('<span>50% ימין</span>, <span>50% מרכז</span>, 2 מקורות'));
   assert.ok(eventPage(tie, href).includes('הסיקור הרחב ביותר הוא מהימין ומהמרכז, במידה שווה'));
-  // When one outlet of every side reports: 65 / 3 of seven, of seven and of six, 15 of five and 20 of five.
+  // When one outlet of every side reports: 65 / 3 of seven, of seven and of eight, 15 of five and 20 of five.
   const one = (sourceId: string) => ({ points: [], cards: [card({ sourceId })] });
   const all = eventPage(event({ sides: { right: one('kipa'), center: one('ynet'), left: one('haaretz'), haredi: one('kore'), arab: one('panet') } }), href);
-  for (const text of ['ימין <b>18%</b>', 'מרכז <b>18%</b>', 'שמאל <b>21%</b>', 'חרדי <b>18%</b>', 'ערבי <b>24%</b>']) assert.ok(all.includes(text), text);
+  for (const text of ['ימין <b>19%</b>', 'מרכז <b>19%</b>', 'שמאל <b>17%</b>', 'חרדי <b>19%</b>', 'ערבי <b>25%</b>']) assert.ok(all.includes(text), text);
 });
 
 test('center-right and center-left are apart only in the split', () => {
   const cards = [card({ sourceId: 'walla' }), card({ sourceId: 'walla' }), card({ sourceId: 'kipa' })];
   const html = eventPage(event({ sides: { right: { points: ['נקודה'], cards }, left: { points: [], cards: [card({ sourceId: 'themarker' })] } } }), href);
-  assert.ok(html.includes('הסיקור הרחב ביותר הוא מהימין, 63%'));
-  assert.ok(html.includes('title="מרכז-ימין">32%</span>') && html.includes('title="ימין">32%</span>') && html.includes('title="מרכז-שמאל">37%</span>'));
+  assert.ok(html.includes('הסיקור הרחב ביותר הוא מהימין, 70%'));
+  assert.ok(html.includes('title="מרכז-ימין">35%</span>') && html.includes('title="ימין">35%</span>') && html.includes('title="מרכז-שמאל">30%</span>'));
   assert.match(html, /data-show="right" aria-pressed="false">ימין <small>3</);
   assert.equal(html.match(/data-group="right" data-source="walla"/g)?.length, 2);
   assert.ok(!/data-(show|group)="center-/.test(html));
@@ -212,5 +212,5 @@ test('the comparison is a tab of its own, and keeps one order of the sides', () 
   const panel = html.slice(html.indexOf('id="a-all"'), html.indexOf('data-report'));
   assert.deepEqual([...panel.matchAll(/class="side c-(\w+)"/g)].map(m => m[1]), ['right', 'arab', 'left']);
   assert.ok(panel.includes('נקודה ראשונה') && !panel.includes('<u>'));
-  assert.ok(panel.includes('נמצאו 2 כתבות מ-2 אתרים. הסיקור הרחב ביותר הוא מהשמאל (54%), והמצומצם ביותר מהמרכז (46%). לא נמצא סיקור מהימין, מהמגזר החרדי ומהחברה הערבית.'));
+  assert.ok(panel.includes('נמצאו 2 כתבות מ-2 אתרים. הסיקור הרחב ביותר הוא מהמרכז (53%), והמצומצם ביותר מהשמאל (47%). לא נמצא סיקור מהימין, מהמגזר החרדי ומהחברה הערבית.'));
 });

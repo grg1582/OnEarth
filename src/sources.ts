@@ -70,6 +70,8 @@ export const SOURCES: Source[] = [
   { id: 'haaretz', name: 'הארץ', group: 'left', lang: 'he', kind: 'rss', urls: ['https://www.haaretz.co.il/srv/htz---all-articles'] },
   { id: 'themarker', name: 'TheMarker', group: 'left', slot: 'center-left', lang: 'he', kind: 'rss', urls: ['https://www.themarker.com/srv/tm-all-articles'] },
   { id: 'hamakom', name: 'המקום הכי חם בגיהנום', group: 'left', lang: 'he', kind: 'rss', urls: ['https://www.ha-makom.co.il/feed/'] },
+  // The weekly of the Communist Party of Israel.
+  { id: 'zoha', name: 'זו הדרך', group: 'left', lang: 'he', kind: 'rss', urls: ['https://zoha.org.il/feed/'] },
 
   { id: 'kikar', name: 'כיכר השבת', group: 'haredi', lang: 'he', kind: 'rss', urls: ['https://www.kikar.co.il/feed'] },
   { id: 'jdn', name: 'JDN', group: 'haredi', lang: 'he', kind: 'rss', urls: ['https://www.jdn.co.il/feed/'] },
@@ -103,6 +105,7 @@ export const LINK_ONLY: Source[] = [
   { id: 'davar', name: 'דבר', group: 'left', lang: 'he', kind: 'rss', urls: ['https://www.davar1.co.il/feed/'] },
   { id: 'zman', name: 'זמן ישראל', group: 'left', slot: 'center-left', lang: 'he', kind: 'rss', urls: ['https://www.zman.co.il/feed/'] },
   { id: 'the7eye', name: 'העין השביעית', group: 'left', lang: 'he', kind: 'rss', urls: [] },
+  { id: 'mekomit', name: 'שיחה מקומית', group: 'left', lang: 'he', kind: 'rss', urls: ['https://www.mekomit.co.il/feed/'] },
 ];
 
 /**
@@ -113,7 +116,7 @@ export const LINK_ONLY: Source[] = [
 export const BY_POPULARITY: string[] = [
   'ynet', 'walla', 'maariv', 'now14', 'n12', 'kan', 'haaretz', 'israelhayom', 'globes', 'reshet13',
   'calcalist', 'inn', 'kikar', 'srugim', 'themarker', 'kipa', 'i24', 'kore', 'jdn', 'zman', 'panet',
-  'kularab', 'hamechadesh', 'davar', 'arab48', 'hamakom', 'the7eye', 'sonara', 'kolhai', 'ashams',
+  'kularab', 'hamechadesh', 'davar', 'arab48', 'hamakom', 'the7eye', 'mekomit', 'sonara', 'kolhai', 'zoha', 'ashams',
 ];
 
 /** Outlets that are not shown yet. Haredim 10 is readable from some networks, but not from GitHub's. */
@@ -130,5 +133,6 @@ export const LINK_HOSTS: Record<string, string[]> = {
   davar: ['davar1.co.il'],
   zman: ['zman.co.il'],
   the7eye: ['the7eye.org.il'],
+  mekomit: ['mekomit.co.il'],
   n12: ['mako.co.il', 'n12.co.il'],
 };
