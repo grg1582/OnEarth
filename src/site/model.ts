@@ -16,7 +16,7 @@ export interface Card {
 export interface Side {
   /** What this side's outlets report, in their own terms. Empty when there is no approved summary. */
   points: string[];
-  /** The outlet's own summary, word for word. It is shown instead of `points` when they rest on one article. */
+  /** The outlet's own summary, word for word. It is shown instead of `points` when the side has only one article. */
   own?: { sourceId: string; url: string; text: string };
   cards: Card[];
 }

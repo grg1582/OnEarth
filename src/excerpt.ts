@@ -1,6 +1,6 @@
 import type { Article } from './article.ts';
 
-/** Outlets whose own short text is never shown. A side that rests on one of their articles keeps the site's summary. */
+/** Outlets whose own short text is never shown. A side with only one of their articles keeps the site's summary. */
 export const NOT_SHOWN = new Set(['ynet', 'haaretz', 'themarker', 'israelhayom', 'calcalist']);
 
 /** Less than this is not a summary. */

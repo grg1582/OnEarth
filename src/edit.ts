@@ -279,9 +279,9 @@ export function toView(event: Event, edit: Edit): EventView {
     if (side && !failed.has(group as Group)) side.points = points.map(p => p.text);
   }
   const articles = new Map(kept(event, edit).map(a => [articleId(a.url), a]));
-  for (const [group, side] of Object.entries(sides) as [Group, Side][]) {
-    const points = side.points.length ? edit.points[group]! : [];
-    const only = articles.get(onlySource(points) ?? (!points.length && side.cards.length === 1 ? articleId(side.cards[0]!.url) : ''));
+  for (const side of Object.values(sides)) {
+    // The outlets are asked for this only where theirs is the one article of its side.
+    const only = side.cards.length === 1 ? articles.get(articleId(side.cards[0]!.url)) : undefined;
     const text = only && ownSummary(only);
     if (text) side.own = { sourceId: only.sourceId, url: only.url, text };
   }
