@@ -176,6 +176,12 @@ h1, h2 { line-height: 1.2; font-weight: 700; text-wrap: balance; }
   .sides + .report { margin-top: 0; }
   .sides + .report summary { margin-inline-start: 0; }
 }
+.claim { max-width: 660px; margin-top: 28px; }
+.claim label { display: block; margin: 18px 0 6px; font-weight: 600; }
+.claim .check { display: flex; align-items: flex-start; gap: 10px; font-weight: 400; }
+.claim .check input { flex: none; width: 22px; height: 22px; margin: 3px 0 0; accent-color: var(--ink); }
+.claim button { margin-top: 20px; }
+
 .articles h2 { font-size: 22px; }
 .coverage-side { margin-top: 28px; }
 .coverage-side section { padding: 14px 16px; border-radius: 6px; background: var(--card); }

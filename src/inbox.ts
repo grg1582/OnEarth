@@ -11,7 +11,7 @@ const keys = (prefix: string) => JSON.parse(kv('list', '--prefix', prefix)) as {
 const [command, key, ...found] = args;
 if (command === 'done') {
   const text = found.join(' ').trim();
-  if (!key?.startsWith('report:') || !text) throw new Error('Give the key of the report, and what was found');
+  if (!key || !/^(report|claim):/.test(key) || !text) throw new Error('Give the key of the report, and what was found');
   if (!keys(key).some(k => k.name === key)) throw new Error(`There is no report ${key}`);
   kv('put', `checked:${key}`, text);
   console.log(`Marked as checked: ${key}`);
@@ -20,5 +20,10 @@ if (command === 'done') {
   for (const { name } of keys('report:').filter(k => !checked.has(`checked:${k.name}`))) {
     const { at, slug, text } = JSON.parse(kv('get', name)) as { at: string; slug: string; text: string };
     console.log(`${name}\n  ${at} /e/${slug}\n  ${text.replace(/\s+/g, ' ')}`);
+  }
+  // Who wrote it and how to answer are only on /stats, so that they do not get into a log.
+  for (const { name } of keys('claim:').filter(k => !checked.has(`checked:${k.name}`))) {
+    const { at, owner, link } = JSON.parse(kv('get', name)) as { at: string; owner: string; link: string };
+    console.log(`${name}\n  ${at} A message about rights, for the editor to answer. From: ${owner}. About: ${link}`);
   }
 }

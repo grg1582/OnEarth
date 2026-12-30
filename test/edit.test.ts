@@ -138,11 +138,12 @@ test('a summary that rests on one article is one sentence', () => {
   assert.deepEqual(tooLong(two), []);
 });
 
-test('the summary of a side with one article gives way to the outlet\'s own, unless it is one that is not shown', () => {
+test('the summary of a side with one article gives way to the outlet\'s own, when that outlet approved it', () => {
   const text = 'השר הציג היום תוכנית חדשה לבניית דירות, ובאוצר מתנגדים לה.';
+  const approved = new Set(['kipa', 'kikar']);
   const own = (over: Partial<Article>, points: Edit['points'] = {}) => {
     const a = article({ excerpt: text, ...over });
-    return toView({ ...event, articles: [a] }, edit({ points })).sides[a.group]?.own?.text;
+    return toView({ ...event, articles: [a] }, edit({ points }), approved).sides[a.group]?.own?.text;
   };
   assert.equal(own({}), text);
   assert.equal(own({}, { right: [{ text: 'תוכנית דיור.', from: [id(right)] }] }), text);
@@ -153,6 +154,6 @@ test('the summary of a side with one article gives way to the outlet\'s own, unl
   assert.equal(own({ excerpt: `${text} (בארץ)`, sourceId: 'kikar' }), text);
   // With two articles, a summary stays even when it rests on one of them.
   const two = [right, article({ url: 'https://x.example/2', excerpt: text })];
-  const view = toView({ ...event, articles: two }, edit({ points: { right: [{ text: 'תוכנית דיור.', from: [id(two[1]!)] }] } }));
+  const view = toView({ ...event, articles: two }, edit({ points: { right: [{ text: 'תוכנית דיור.', from: [id(two[1]!)] }] } }), approved);
   assert.equal(view.sides.right!.own, undefined);
 });

@@ -4,7 +4,7 @@ import sharp from 'sharp';
 import { fontFaces, script, stylesheet } from './assets.ts';
 import type { EventView, Past } from './model.ts';
 import { cutPictures } from './pictures.ts';
-import { aboutPage, archivePage, esc, eventPage, footer, header, home, listed, loginPage, missingPage, ratingsPage, SLOGAN, statsLoginPage, statsPage, timeline, type Href } from './render.ts';
+import { aboutPage, archivePage, copyrightPage, esc, eventPage, footer, header, home, listed, loginPage, missingPage, ratingsPage, SLOGAN, statsLoginPage, statsPage, timeline, type Href } from './render.ts';
 
 /** One stored file, as the Worker serves it. */
 export interface SiteFile {
@@ -23,7 +23,7 @@ const EVENT_DAYS = 30;
 
 export const siteHref: Href = page => {
   if (page === 'home') return '/';
-  return ['about', 'archive', 'ratings', 'timeline'].includes(page) ? `/${page}` : `/e/${page}`;
+  return ['about', 'archive', 'copyright', 'ratings', 'timeline'].includes(page) ? `/${page}` : `/e/${page}`;
 };
 
 interface Options {
@@ -48,7 +48,7 @@ export async function buildSite(events: EventView[], options: Options): Promise<
 
   const css = [await fontFaces((name, body) => add('f', name, 'font/woff2', body)), await stylesheet(), options.iconCss].join('\n');
   const style = add('f', 'style.css', 'text/css; charset=utf-8', css);
-  const code = add('f', 'site.js', 'text/javascript; charset=utf-8', await script(['tabs.js', 'articles.js', 'coverage.js', 'line.js', 'report.js', 'jump.js', 'topics.js']));
+  const code = add('f', 'site.js', 'text/javascript; charset=utf-8', await script(['tabs.js', 'articles.js', 'coverage.js', 'line.js', 'report.js', 'claim.js', 'jump.js', 'topics.js']));
   const theme = add('f', 'theme.js', 'text/javascript; charset=utf-8', await readFile(new URL('theme.js', import.meta.url)));
   // The tab's icon has round corners. An iPhone rounds the corners of its own icon, and takes only a PNG.
   const drawing = await readFile(new URL('icon.svg', import.meta.url), 'utf8');
@@ -89,8 +89,9 @@ ${body}
       ...shown.map(e => ({ ...full(siteHref(e.slug), `${e.title} | ${name}`, eventPage(e, siteHref), EVENT_DAYS), title: e.title })),
       full('/about', `אודות ויצירת קשר | ${name}`, aboutPage(siteHref, options.email)),
       full('/ratings', `המקורות שלנו | ${name}`, ratingsPage(siteHref)),
+      full('/copyright', `זכויות יוצרים | ${name}`, copyrightPage(siteHref, options.email)),
       full('/404', `העמוד לא נמצא | ${name}`, missingPage(siteHref)),
-      page('/login', name, loginPage()),
+      page('/login', name, loginPage(siteHref)),
       page('/stats-login', `נתוני שימוש | ${name}`, statsLoginPage()),
       full('/stats', `נתוני שימוש | ${name}`, statsPage()),
       full('/timeline', `ציר זמן | ${name}`, timeline(shown, siteHref, past.length > 0)),

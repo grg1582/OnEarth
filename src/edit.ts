@@ -1,7 +1,7 @@
 import { articleId, type Article } from './article.ts';
 import { closeness, level, MAX_TAKEN, taken } from './closeness.ts';
 import type { Event } from './cluster.ts';
-import { ownSummary } from './excerpt.ts';
+import { APPROVED, ownSummary } from './excerpt.ts';
 import type { Card, Comparison, EventView, Picture, Side } from './site/model.ts';
 import { LINK_HOSTS, LINK_ONLY, SOURCES, type Group } from './sources.ts';
 import { copiedWords, hasQuotation } from './summary-check.ts';
@@ -256,7 +256,7 @@ export function tooLong(edit: Edit): Group[] {
     .map(([group]) => group);
 }
 
-export function toView(event: Event, edit: Edit): EventView {
+export function toView(event: Event, edit: Edit, approved = APPROVED): EventView {
   const failed = new Set(problems(event, edit).map(p => p.part));
   const missing = new Set(untranslated(event, edit));
   const sides: Partial<Record<Group, Side>> = {};
@@ -282,7 +282,7 @@ export function toView(event: Event, edit: Edit): EventView {
   for (const side of Object.values(sides)) {
     // The outlets are asked for this only where theirs is the one article of its side.
     const only = side.cards.length === 1 ? articles.get(articleId(side.cards[0]!.url)) : undefined;
-    const text = only && ownSummary(only);
+    const text = only && ownSummary(only, approved);
     if (text) side.own = { sourceId: only.sourceId, url: only.url, text };
   }
   return {

@@ -237,6 +237,32 @@ test('a report is saved with its text and page, and a bad or a hundred-and-first
   assert.equal(reports().length, 100);
 });
 
+test('a message about rights needs no code, is saved whole, and is shown only on the counts page', async () => {
+  const { ask, enter, saved, env } = setUp();
+  env.LIMIT = { limit: async () => ({ success: true }) };
+  const form = await ask('/copyright');
+  assert.equal(form.status, 200);
+  assert.ok((await form.text()).includes('data-claim'));
+  const send = (body: unknown) => ask('/copyright', { method: 'POST', body: JSON.stringify(body) });
+  const good = { name: 'דנה', owner: 'אתר <b>', email: 'dana@example.com', link: '/e/budget', text: ' להסיר ' };
+  assert.equal((await send({ ...good, extra: 'x' })).status, 201);
+  const kept = () => [...saved].filter(([k]) => k.startsWith('claim:'));
+  const { at, ...rest } = JSON.parse(String(kept()[0]![1].value));
+  assert.deepEqual(rest, { ...good, text: 'להסיר' });
+  assert.ok(Date.parse(at));
+  for (const bad of [null, {}, { ...good, email: 'x' }, { ...good, name: ' ' }, { ...good, text: 'x'.repeat(3001) }]) {
+    assert.equal((await send(bad)).status, 400);
+  }
+  const owner = (await enter('counts 2', '/stats')).headers.getSetCookie()[0]!.split(';')[0]!;
+  const page = async () => (await ask('/stats', { headers: { Cookie: owner } })).text();
+  const html = await page();
+  assert.ok(html.includes('dana@example.com') && html.includes('אתר &#60;b&#62;') && html.includes('ממתין לטיפול'));
+  saved.set(`checked:${kept()[0]![0]}`, { value: 'הוסר' });
+  assert.ok((await page()).includes('טופל. <bdi>הוסר</bdi>'));
+  for (let i = 1; i < 20; i++) await send(good);
+  assert.equal((await send(good)).status, 503);
+});
+
 test('the counts page shows the reports as text, and what was found', async () => {
   const { ask, enter, entered, saved } = setUp();
   const owner = (await enter('counts 2', '/stats')).headers.getSetCookie()[0]!.split(';')[0]!;

@@ -1,7 +1,7 @@
 // The site itself: asks for the entry code, serves the stored pages, keeps reports, and counts readers.
 import type { Count, Page, Summary } from './counter.ts';
 import { sign, verify } from './entry.ts';
-import { statsBody, type Report, type Reports } from './stats.ts';
+import { statsBody, type Claim, type Report, type Reports } from './stats.ts';
 
 export { Counter } from './counter.ts';
 
@@ -31,6 +31,9 @@ const STATS_DAYS = 365;
 /** The browser keeps the days on which it opened the site for this long, which is more than any month. */
 const VISIT_DAYS = 35;
 const REPORTS_PER_DAY = 100;
+const CLAIMS_PER_DAY = 20;
+/** The parts of a message about rights, and their greatest lengths. All of them are needed. */
+const CLAIM_PARTS = { name: 100, owner: 100, email: 200, link: 500, text: 3000 };
 /** How many reports `/stats` shows. */
 const REPORTS_SHOWN = 50;
 
@@ -131,6 +134,23 @@ async function report(request: Request, env: Env, now: Date): Promise<Response> 
   return text('Saved', 201);
 }
 
+/** Saves a message about rights. Its writer may not have the entry code. */
+async function claim(request: Request, env: Env, now: Date): Promise<Response> {
+  const body = await request.json().catch(() => undefined) as Record<string, unknown> | undefined;
+  const parts: Record<string, string> = {};
+  for (const [part, longest] of Object.entries(CLAIM_PARTS)) {
+    const given = body?.[part];
+    const words = typeof given === 'string' ? given.trim() : '';
+    if (!words || words.length > longest) return text('Bad message', 400);
+    parts[part] = words;
+  }
+  if (!/^[^\s@]+@[^\s@]+$/.test(parts.email!)) return text('Bad message', 400);
+  const prefix = `claim:${israelDay(now)}:`;
+  if ((await env.SITE.list({ prefix, limit: CLAIMS_PER_DAY })).keys.length >= CLAIMS_PER_DAY) return text('Too many messages', 503);
+  await env.SITE.put(prefix + crypto.randomUUID(), JSON.stringify({ at: now.toISOString(), ...parts }));
+  return text('Saved', 201);
+}
+
 async function names(env: Env, prefix: string): Promise<string[]> {
   const found: string[] = [];
   let cursor: string | undefined;
@@ -142,14 +162,26 @@ async function names(env: Env, prefix: string): Promise<string[]> {
   return found;
 }
 
+async function saved(env: Env, key: string): Promise<string | undefined> {
+  const { value } = await env.SITE.getWithMetadata(key, 'stream');
+  return value ? new Response(value).text() : undefined;
+}
+
+/** The newest messages about rights. `npm run inbox -- done` marks them too. */
+async function claims(env: Env): Promise<Claim[]> {
+  const [all, checked] = await Promise.all([names(env, 'claim:'), names(env, 'checked:claim:')]);
+  const found = await Promise.all(all.slice(-REPORTS_SHOWN).map(async (key): Promise<Claim | undefined> => {
+    const [body, done] = await Promise.all([saved(env, key), checked.includes(`checked:${key}`) ? saved(env, `checked:${key}`) : undefined]);
+    return body ? { ...JSON.parse(body) as Claim, found: done } : undefined;
+  }));
+  return found.filter(c => c !== undefined).sort((a, b) => b.at.localeCompare(a.at));
+}
+
 /** The newest reports, with what `npm run inbox -- done` wrote about them under `checked:`. */
 async function reports(env: Env): Promise<Reports> {
-  const [all, checked] = await Promise.all([names(env, 'report:'), names(env, 'checked:')]);
+  const [all, checked] = await Promise.all([names(env, 'report:'), names(env, 'checked:report:')]);
   const done = new Set(checked);
-  const read = async (key: string) => {
-    const { value } = await env.SITE.getWithMetadata(key, 'stream');
-    return value ? new Response(value).text() : undefined;
-  };
+  const read = (key: string) => saved(env, key);
   const titles = new Map<string, Promise<string | undefined>>();
   const title = async (slug: string) => {
     const { value, metadata } = await env.SITE.getWithMetadata(`file:/e/${slug}`, 'stream');
@@ -158,9 +190,9 @@ async function reports(env: Env): Promise<Reports> {
   };
   // The names start with the day, so the newest days are last.
   const newest = await Promise.all(all.slice(-REPORTS_SHOWN).map(async (key): Promise<Report | undefined> => {
-    const [saved, found] = await Promise.all([read(key), done.has(`checked:${key}`) ? read(`checked:${key}`) : undefined]);
-    if (!saved) return undefined;
-    const { at, slug, text } = JSON.parse(saved) as { at: string; slug: string; text: string };
+    const [body, found] = await Promise.all([read(key), done.has(`checked:${key}`) ? read(`checked:${key}`) : undefined]);
+    if (!body) return undefined;
+    const { at, slug, text } = JSON.parse(body) as { at: string; slug: string; text: string };
     if (!titles.has(slug)) titles.set(slug, title(slug));
     return { at, slug, text, title: await titles.get(slug), found };
   }));
@@ -185,13 +217,18 @@ async function respond(request: Request, env: Env, context: Context): Promise<Re
     if (!isOwner) return askForCode(request, env, now, { page: '/stats-login', name: 'stats', code: env.STATS_CODE, days: STATS_DAYS });
     if (!read) return redirect(request);
     const day = israelDay(now);
-    const [summary, sent] = await Promise.all([
+    const [summary, sent, rights] = await Promise.all([
       counter(env).fetch(`https://counter/?day=${day}`).then(res => res.json() as Promise<Summary>),
       reports(env).catch(() => undefined),
+      claims(env).catch(() => undefined),
     ]);
-    return await stored(env, '/stats', 200, html => html.replace('<!--stats-->', () => statsBody(summary, day, sent))) ?? text('Not found', 404);
+    return await stored(env, '/stats', 200, html => html.replace('<!--stats-->', () => statsBody(summary, day, sent, rights))) ?? text('Not found', 404);
   }
 
+  if (pathname === '/copyright') {
+    if (read) return await stored(env, pathname, 200, html => html) ?? text('Not found', 404);
+    return await isLimited(request, env) ? text('Too many messages', 429) : claim(request, env, now);
+  }
   if (!await verify(env.ENTRY_CODE, cookie(request, 'entry'), now)) {
     if (pathname.startsWith('/p/') || pathname === '/report') return text('Enter the code first', 401);
     return askForCode(request, env, now, { page: '/login', name: 'entry', code: env.ENTRY_CODE, days: ENTRY_DAYS });

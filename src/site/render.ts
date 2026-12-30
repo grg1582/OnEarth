@@ -1,4 +1,5 @@
 import { FRONT_PAGES } from '../front-pages.ts';
+import { APPROVED } from '../excerpt.ts';
 import { BY_POPULARITY, GROUP_NAMES, LINK_ONLY, SLOT_NAMES, SOURCES, type Group, type Slot, type Source } from '../sources.ts';
 import type { Card, Comparison, EventView, Listed, Past, Picture, Side, View } from './model.ts';
 
@@ -107,7 +108,7 @@ export function header(href: Href): string {
 }
 
 export function footer(href: Href): string {
-  return `<footer><p class="wrap"><a href="${href('about')}">אודות ויצירת קשר</a> <a href="${href('ratings')}">המקורות שלנו</a></p></footer>`;
+  return `<footer><p class="wrap"><a href="${href('about')}">אודות ויצירת קשר</a> <a href="${href('ratings')}">המקורות שלנו</a> <a href="${href('copyright')}">זכויות יוצרים</a></p></footer>`;
 }
 
 // Drawn and not written, because a letter sits at a different height in each phone's font.
@@ -474,7 +475,7 @@ export function aboutPage(href: Href, email: string): string {
 <ol class="steps"><li><h3>איסוף</h3><p>האתר עוקב אחרי ${SOURCES.length + LINK_ONLY.length} אתרי חדשות בעברית ובערבית.</p></li>
 <li><h3>קיבוץ</h3><p>כתבות על אותו אירוע מרוכזות בעמוד אחד, תחת כותרת שמתארת מה קרה בלי לנקוט עמדה.</p></li>
 <li><h3>סדר</h3><p>בעמוד הראשי הסדר נקבע לפי ארבעה דברים: כמה גבוה האירוע מופיע בעמודי הבית של ${FRONT_NAMES}, כמה מהאתרים בכל צד כתבו עליו, כמה מחמשת הצדדים סיקרו אותו, וכמה האירוע והדיווחים עליו חדשים. לכל צד אותו משקל, מלבד הצד החרדי, שמקבל חצי, כי הקהל שלו קטן יותר. בתוך הימין, אתר נצפה יותר מקבל משקל גבוה יותר. האירוע הראשון הוא תמיד אירוע שיש עליו כתבות מימין, ממרכז ומשמאל. בציר הזמן אותם אירועים מסודרים לפי השעה שבה אתר שלישי דיווח עליהם.</p></li>
-<li><h3>סיכום</h3><p>לכל קבוצה נכתב סיכום קצר של מה שפורסם בה. הניסוח הוא שלי, בלי ציטוטים מהכתבות, אבל המונחים הם אלה שמקובלים באותה קבוצה. כשיש בקבוצה כתבה אחת בלבד, יכול להופיע במקומו התקציר שהאתר עצמו פרסם, עם שם האתר וקישור לכתבה. כך אפשר לראות לא רק מה כל צד מספר, אלא גם איך הוא מספר את זה.</p></li>
+<li><h3>סיכום</h3><p>לכל קבוצה נכתב סיכום קצר של מה שפורסם בה. הניסוח הוא שלי, בלי ציטוטים מהכתבות, אבל המונחים הם אלה שמקובלים באותה קבוצה.${APPROVED.size ? ' כשיש בקבוצה כתבה אחת בלבד, יכול להופיע במקומו התקציר שהאתר עצמו פרסם, עם שם האתר וקישור לכתבה.' : ''} כך אפשר לראות לא רק מה כל צד מספר, אלא גם איך הוא מספר את זה.</p></li>
 <li><h3>השוואה</h3><p>פילוח הסיקור מראה אילו אתרים כתבו על האירוע, ומה החלק של כל צד בסיקור. גם שתיקה היא מידע: קבוצה שלא נמצא בה סיקור מופיעה באפור. ליד חמשת הסיכומים נמצאת לשונית של השוואה, שמראה מה משותף לצדדים ובמה הם נבדלים, לפי הסיכומים, הכותרות והיקף הסיקור.</p></li>
 <li><h3>קריאה במקור</h3><p>בהמשך העמוד מופיעות כותרות הכתבות, עם שם האתר וקישור לכתבה המלאה. הסיכום הוא נקודת פתיחה, ולא תחליף לקריאה במקור.</p></li></ol>
 </section>
@@ -493,12 +494,12 @@ export function aboutPage(href: Href, email: string): string {
 </section>
 
 <section id="ai" class="box"><h2>השימוש בבינה מלאכותית</h2>
-<p>את כותרות האירועים, הסיכומים וההשוואות כותבת בינה מלאכותית, על סמך הכותרות והתקצירים שהאתרים מפרסמים. תקציר שכתב אתר החדשות עצמו מופיע מילה במילה, ולידו כתוב מי סיכם. לפני הפרסום כל סיכום שכתבה הבינה המלאכותית עובר בדיקה אוטומטית מול המקורות שלו, וסיכום שלא תואם להם, או שמעתיק מהם משפטים, אינו מתפרסם. הבדיקה מקטינה את הסיכון לטעות אבל לא מבטלת אותו, ולכן בכל עמוד אירוע אפשר לדווח על טעות.</p>
+<p>את כותרות האירועים, הסיכומים וההשוואות כותבת בינה מלאכותית, על סמך הכותרות והתקצירים שהאתרים מפרסמים.${APPROVED.size ? ' תקציר שכתב אתר החדשות עצמו מופיע מילה במילה, ולידו כתוב מי סיכם.' : ''} לפני הפרסום כל סיכום שכתבה הבינה המלאכותית עובר בדיקה אוטומטית מול המקורות שלו, וסיכום שלא תואם להם, או שמעתיק מהם משפטים, אינו מתפרסם. הבדיקה מקטינה את הסיכון לטעות אבל לא מבטלת אותו, ולכן בכל עמוד אירוע אפשר לדווח על טעות.</p>
 </section>
 
 <section id="privacy" class="box"><h2>פרטיות</h2>
 <p>האתר לא מבקש שם או כתובת מייל, ולא שומר מי קרא מה. הדפדפן זוכר שהוקלד קוד כניסה, אם נבחר מצב כהה או בהיר, ובאילו ימים בחודש האחרון האתר נפתח בו. כך אפשר לספור כמה אנשים חוזרים לאתר בלי לדעת מי הם. האתר סופר גם כמה פעמים נפתח כל עמוד, באילו שעות, ואם נכנסו מטלפון או ממחשב, בלי לשמור מי פתח אותו.</p>
-<p>מדיווח על טעות נשמרים הטקסט, העמוד והשעה בלבד.</p>
+<p>מדיווח על טעות נשמרים הטקסט, העמוד והשעה בלבד. בפנייה על זכויות יוצרים נשמרים גם השם והמייל שנכתבו בטופס, כדי שאפשר יהיה להשיב. הם לא מתפרסמים.</p>
 </section>
 
 <section id="contact"><h2>יצירת קשר</h2>
@@ -506,8 +507,25 @@ export function aboutPage(href: Href, email: string): string {
 <p>כל פנייה נקראת. כדי שאפשר יהיה לטפל בה מהר, כדאי לכתוב:</p>
 <ul class="tiles"><li><h3>טעות באתר</h3><p>קישור לעמוד האירוע, מה לא נכון בו, ואם אפשר גם מקור שמראה זאת.</p></li>
 <li><h3>ערעור על סיווג</h3><p>שם אתר החדשות, הקבוצה שמתאימה לו יותר והסיבה.</p></li>
-<li><h3>כלי תקשורת</h3><p>שם האתר והבקשה, למשל לתקן, לשנות או להסיר תוכן שלכם שמופיע כאן.</p></li>
+<li><h3>כלי תקשורת</h3><p>שם האתר והבקשה, למשל לתקן, לשנות או להסיר תוכן שלכם שמופיע כאן. לפנייה על זכויות יש <a href="${href('copyright')}">טופס מיוחד</a>.</p></li>
 <li><h3>שאלות והצעות</h3><p>כל דבר שיכול לשפר את האתר.</p></li></ul></section></main>`;
+}
+
+/** Open without the entry code, because the owner of a text or a picture may have none. */
+export function copyrightPage(href: Href, email: string): string {
+  return `<main class="wrap page about">${back(href)}<header><h1>דיווח על הפרת זכויות יוצרים</h1>
+<p class="lead">מופיע באתר תוכן שלך בלי אישור? אפשר לבקש כאן לתקן אותו או להסיר אותו.</p></header>
+<form class="claim" data-claim>
+<label for="claim-name">שם מלא</label><input id="claim-name" name="name" maxlength="100" autocomplete="name" required>
+<label for="claim-owner">בעל הזכויות, למשל שם אתר החדשות</label><input id="claim-owner" name="owner" maxlength="100" autocomplete="organization" required>
+<label for="claim-email">מייל לתשובה</label><input id="claim-email" name="email" type="email" maxlength="200" autocomplete="email" dir="ltr" required>
+<label for="claim-link">קישור לעמוד באתר שלנו, או כותרת האירוע</label><input id="claim-link" name="link" maxlength="500" dir="auto" required>
+<label for="claim-text">מה התוכן שלך, איפה הוא פורסם במקור, ומה הבקשה</label><textarea id="claim-text" name="text" rows="6" maxlength="3000" required></textarea>
+<label class="check"><input type="checkbox" name="sure" required> <span>המידע נכון, והזכויות שייכות לי או שיש לי הרשאה לפנות בשם בעל הזכויות.</span></label>
+<button type="submit">שליחה</button><p role="status"></p></form>
+<section><h2>מה קורה אחרי השליחה</h2>
+<p>הפנייה נשמרת ומגיעה לעורך, והתשובה תישלח למייל שנכתב בטופס. הפרטים ישמשו רק לטיפול בפנייה ולא יתפרסמו.</p>
+<p>אפשר גם לכתוב ישירות ל-<a href="mailto:${esc(email)}" dir="ltr">${esc(email)}</a>.</p></section></main>`;
 }
 
 /** One group's outlets, each with its logo. The name is written beside it, so a screen reader skips the logo. */
@@ -555,14 +573,15 @@ function codeForm(label: string, before = ''): string {
  * The Worker shows this page at every address until the code is entered, and shows the error after a wrong one.
  * Everyone can see it, so it explains the site without showing an event.
  */
-export function loginPage(): string {
+export function loginPage(href: Href): string {
   return `<main class="login welcome"><div><h1 class="logo">${MARK}<span>תמונה מלאה<small>${SLOGAN}</small></span></h1>
 <p>אתר חדשות שמראה זה לצד זה איך כל חלקי התקשורת בישראל מסקרים את אירועי היום.</p>
 <div class="bar">${ORDER.map(g => `<span class="c-${g}">${GROUP_NAMES[g]}</span>`).join('')}</div>
 <ul><li>כתבות מ-${SOURCES.length + LINK_ONLY.length} אתרי חדשות, במקום אחד</li>
 <li>סיכום קצר של כל צד, והשוואה ביניהם</li>
 <li>קישור לכל כתבה באתר המקורי</li></ul></div>
-${codeForm('קוד הכניסה שקיבלת', '<p>האתר פתוח כרגע למוזמנים בלבד.</p>')}</main>`;
+${codeForm('קוד הכניסה שקיבלת', '<p>האתר פתוח כרגע למוזמנים בלבד.</p>')}
+<p class="meta"><a href="${href('copyright')}">דיווח על הפרת זכויות יוצרים</a></p></main>`;
 }
 
 export function statsLoginPage(): string {

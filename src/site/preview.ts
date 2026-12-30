@@ -6,7 +6,7 @@ import { fontFaces, script, stylesheet } from './assets.ts';
 import { iconStyles } from './icons.ts';
 import type { EventView } from './model.ts';
 import { cutPictures } from './pictures.ts';
-import { aboutPage, eventPage, footer, header, home, loginPage, ratingsPage, timeline } from './render.ts';
+import { aboutPage, copyrightPage, eventPage, footer, header, home, loginPage, ratingsPage, timeline } from './render.ts';
 
 const email = process.env.CONTACT_EMAIL;
 if (!email) throw new Error('Set CONTACT_EMAIL, the address on the About page, in .env');
@@ -30,12 +30,13 @@ ${await iconStyles()}
 .try{padding:10px 18px;background:#ececec;font-size:14px;text-align:center}
 </style></head><body>
 <p class="try">תצוגה לתכנון, עם חדשות מ-28 בדצמבר. כל קוד כניסה יעבוד. התמונות הן לדוגמה.</p>
-${view('login', loginPage(), false)}
+${view('login', loginPage(href), false)}
 ${view('home', home(events, href))}
 ${view('timeline', timeline(events, href))}
 ${events.map(e => view(e.slug, eventPage(e, href))).join('\n')}
 ${view('about', aboutPage(href, email))}
 ${view('ratings', ratingsPage(href))}
+${view('copyright', copyrightPage(href, email))}
 <script type="module">
 ${await script(['tabs.js', 'articles.js', 'coverage.js', 'line.js'])}
 const views = [...document.querySelectorAll('[data-view]')];

@@ -44,6 +44,20 @@ export interface Report {
 }
 export interface Reports { total: number; waiting: number; newest: Report[] }
 
+/** A message about rights, with what was done about it. */
+export interface Claim { at: string; name: string; owner: string; email: string; link: string; text: string; found?: string }
+
+/** Everything in the messages is shown as text only. */
+function claimList(claims: Claim[] | undefined): string {
+  if (!claims) return '<p>אי אפשר לקרוא את הפניות כרגע. כדאי לרענן את העמוד בעוד דקה.</p>';
+  if (!claims.length) return '<p>עוד לא נשלחו פניות.</p>';
+  return `<ol class="reports">${claims.map(c => `<li><p class="meta">${reportTime.format(new Date(c.at))}, <bdi>${esc(c.owner)}</bdi></p>
+<p><bdi>${esc(c.name)}</bdi>, <bdi>${esc(c.email)}</bdi></p>
+<p class="said" dir="auto">${esc(c.link)}</p>
+<p class="said" dir="auto">${esc(c.text)}</p>
+<p class="meta">${c.found === undefined ? 'ממתין לטיפול' : `טופל. <bdi>${esc(c.found)}</bdi>`}</p></li>`).join('')}</ol>`;
+}
+
 /** Readers' reports of mistakes. Everything in them is shown as text only. */
 function reportList(reports: Reports | undefined): string {
   if (!reports) return '<p>אי אפשר לקרוא את הדיווחים כרגע. כדאי לרענן את העמוד בעוד דקה.</p>';
@@ -56,7 +70,7 @@ function reportList(reports: Reports | undefined): string {
 }
 
 /** The private page with the site's own counts, for `day` and the time before it. */
-export function statsBody(summary: Summary, day: string, reports?: Reports): string {
+export function statsBody(summary: Summary, day: string, reports?: Reports, claims?: Claim[]): string {
   const byDay = new Map(summary.days.map(d => [d.day, d]));
   const before = (n: number) => new Date(Date.parse(day) - n * 86_400_000).toISOString().slice(0, 10);
   const stayed = (at: string, from = 2, to = STREAK_DAYS) =>
@@ -110,6 +124,7 @@ ${tile('מתוכם קוראים קבועים', month.regular, `נכנסו לפח
 ${tile('נכנסו גם אתמול וגם היום', summary.partsSince ? today.stayed : '-', summary.partsSince ? `קוראים של אתמול שחזרו היום: ${ofBefore(days.length - 1)}` : 'יוצג אחרי הכניסה הבאה של קורא')}
 ${tile('פתיחות של אירועים היום', today.opens, `אתמול: ${yesterday.opens.toLocaleString('he-IL')}`)}
 ${tile('אירועים לקורא ביום', weekReaders ? decimal(sum(week, 'opens') / weekReaders) : '-', 'ממוצע של 7 הימים האחרונים')}
+${tile('פניות על זכויות שממתינות', claims?.filter(c => c.found === undefined).length ?? '-')}
 ${tile('דיווחים שממתינים לבדיקה', reports?.waiting ?? '-', reports ? `מתוך ${reports.total.toLocaleString('he-IL')} שנשלחו` : '')}</dl>
 
 <h2>קוראים בכל יום</h2>
@@ -135,6 +150,9 @@ ${days.filter(d => d.readers || d.opens).reverse().map(d => `<tr><td>${longDay(d
 ${summary.events.length ? lines(summary.events.map(e => ({
     name: `<a href="/e/${esc(e.slug)}">${esc(e.title)}</a>`, n: e.opens, label: `${opened(e.opens)}${e.today ? `, ${e.today.toLocaleString('he-IL')} היום` : ''}`,
   }))) : '<p>עוד לא נפתחו אירועים.</p>'}
+
+<h2>פניות על זכויות יוצרים</h2>
+${claimList(claims)}
 
 <h2>דיווחים על טעויות</h2>
 ${reportList(reports)}
