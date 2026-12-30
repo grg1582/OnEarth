@@ -89,6 +89,20 @@ test('the right code opens the page that was asked for, and is remembered for a 
   assert.ok((await page.text()).includes('אושר התקציב'));
 });
 
+test('the guest code opens the site, but not the counts, and removing it leaves the readers in', async () => {
+  const { ask, enter, entered, env } = setUp();
+  const { Cookie: reader } = await entered();
+  assert.equal((await enter('guest code 7')).status, 401);
+  env.GUEST_CODE = 'Guest Code 7';
+  const guest = (await enter('guest code 7')).headers.getSetCookie()[0]!.split(';')[0]!;
+  const status = async (Cookie: string, path = '/') => (await ask(path, { headers: { Cookie } })).status;
+  assert.deepEqual([await status(guest), await status(guest, '/stats'), await status(reader)], [200, 401, 200]);
+  delete env.GUEST_CODE;
+  assert.deepEqual([await status(guest), await status(reader)], [401, 200]);
+  env.GUEST_CODE = '';
+  assert.equal((await enter('')).status, 401);
+});
+
 test('a wrong code, an empty code, a changed cookie and an old cookie do not open the site', async () => {
   const { ask, enter, entered, env } = setUp();
   for (const code of ['example code 2', '', ' ']) {

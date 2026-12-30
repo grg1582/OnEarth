@@ -18,6 +18,8 @@ export interface Env {
   LIMIT: { limit(options: { key: string }): Promise<{ success: boolean }> };
   /** The code that the invited readers got. A new code asks everyone to enter again. */
   ENTRY_CODE: string;
+  /** A second entry code, for outlets that want to see the site. It can be changed or removed without asking the readers to enter again. */
+  GUEST_CODE?: string;
   /** Opens the page with the counts. */
   STATS_CODE: string;
   COUNTER: { idFromName(name: string): unknown; get(id: unknown): { fetch(url: string, init?: RequestInit): Promise<Response> } };
@@ -98,15 +100,20 @@ function visit(request: Request, env: Env, context: Context, now: Date, page: Pa
 /** Tablets count as phones, except an iPad, which calls itself a computer. */
 const isPhone = (request: Request) => /Mobi|Android|iPhone|iPad/i.test(request.headers.get('User-Agent') ?? '');
 
+/** Whether one of the codes signed this cookie. */
+async function opens(codes: string[], given: string, now: Date): Promise<boolean> {
+  return (await Promise.all(codes.map(code => verify(code, given, now)))).includes(true);
+}
+
 /** Shows a page that asks for a code, and checks the code that was sent. The right one is remembered in `name`. */
-async function askForCode(request: Request, env: Env, now: Date, ask: { page: string; name: string; code: string; days: number }): Promise<Response> {
+async function askForCode(request: Request, env: Env, now: Date, ask: { page: string; name: string; codes: string[]; days: number }): Promise<Response> {
   const form = (edit: (html: string) => string) => stored(env, ask.page, 401, edit);
   if (request.method !== 'POST') return await form(html => html) ?? text('The site is not ready yet', 503);
   if (await isLimited(request, env)) return text('יותר מדי ניסיונות. אפשר לנסות שוב בעוד דקה.', 429);
   const given = (await request.formData().catch(() => undefined))?.get('code');
   // The cookie is signed with the code itself, so only the right code makes one that is accepted.
   const made = typeof given === 'string' ? await sign(given, new Date(now.getTime() + ask.days * DAY * 1000)) : '';
-  if (!await verify(ask.code, made, now)) {
+  if (!await opens(ask.codes, made, now)) {
     return await form(html => html.replace('role="alert" hidden', 'role="alert"')) ?? text('Wrong code', 401);
   }
   const back = redirect(request);
@@ -214,7 +221,7 @@ async function respond(request: Request, env: Env, context: Context): Promise<Re
 
   const isOwner = await verify(env.STATS_CODE, cookie(request, 'stats'), now);
   if (pathname === '/stats') {
-    if (!isOwner) return askForCode(request, env, now, { page: '/stats-login', name: 'stats', code: env.STATS_CODE, days: STATS_DAYS });
+    if (!isOwner) return askForCode(request, env, now, { page: '/stats-login', name: 'stats', codes: [env.STATS_CODE], days: STATS_DAYS });
     if (!read) return redirect(request);
     const day = israelDay(now);
     const [summary, sent, rights] = await Promise.all([
@@ -229,9 +236,10 @@ async function respond(request: Request, env: Env, context: Context): Promise<Re
     if (read) return await stored(env, pathname, 200, html => html) ?? text('Not found', 404);
     return await isLimited(request, env) ? text('Too many messages', 429) : claim(request, env, now);
   }
-  if (!await verify(env.ENTRY_CODE, cookie(request, 'entry'), now)) {
+  const codes = env.GUEST_CODE ? [env.ENTRY_CODE, env.GUEST_CODE] : [env.ENTRY_CODE];
+  if (!await opens(codes, cookie(request, 'entry'), now)) {
     if (pathname.startsWith('/p/') || pathname === '/report') return text('Enter the code first', 401);
-    return askForCode(request, env, now, { page: '/login', name: 'entry', code: env.ENTRY_CODE, days: ENTRY_DAYS });
+    return askForCode(request, env, now, { page: '/login', name: 'entry', codes, days: ENTRY_DAYS });
   }
   if (!read) {
     if (pathname !== '/report') return redirect(request);
