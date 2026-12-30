@@ -44,24 +44,24 @@ test('a place on a home page counts less as the report and the event get older',
   const event = (publishedAt: string, front: Record<string, number>) => ({ articles: [article({ publishedAt })], front });
   const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
   const center = 3; // home pages that are read on this side
-  near(score(event(now.toISOString(), { ynet: 1 }), now), 2 / center + 1 / 5);
-  near(score(event('2026-12-28T08:00:00.000Z', { ynet: 1 }), now), (2 / center + 1 / 5) / 2 * 0.5 ** (4 / 8));
+  near(score(event(now.toISOString(), { ynet: 1 }), now), 2 / center + 1 / 6);
+  near(score(event('2026-12-28T08:00:00.000Z', { ynet: 1 }), now), (2 / center + 1 / 6) / 2 * 0.5 ** (4 / 8));
   // The feed of an outlet can lack the story that its home page shows.
-  near(score(event(now.toISOString(), { n12: 2 }), now), 2 / center / 2 + 1 / 5);
+  near(score(event(now.toISOString(), { n12: 2 }), now), 2 / center / 2 + 1 / 6);
   // A side with more outlets does not weigh more: all three home pages of the center give 2 together.
-  near(score(event(now.toISOString(), { ynet: 1, maariv: 1, n12: 1 }), now), 2 + 1 / 5);
-  near(score(event(now.toISOString(), { haaretz: 1 }), now), 2 + 1 / 5);
-  near(score(event(now.toISOString(), { kikar: 1, kore: 1 }), now), 1 + 1 / 5);
+  near(score(event(now.toISOString(), { ynet: 1, maariv: 1, n12: 1 }), now), 2 + 1 / 6);
+  near(score(event(now.toISOString(), { haaretz: 1 }), now), 2 + 1 / 6);
+  near(score(event(now.toISOString(), { kikar: 1, kore: 1 }), now), 1 + 1 / 6);
   // On the right the more popular home page counts more, and both together still give 2.
-  near(score(event(now.toISOString(), { walla: 1 }), now), 2 * (7 / 10) + 1 / 5);
-  near(score(event(now.toISOString(), { srugim: 1 }), now), 2 * (3 / 10) + 1 / 5);
-  near(score(event(now.toISOString(), { walla: 1, srugim: 1 }), now), 2 + 1 / 5);
+  near(score(event(now.toISOString(), { walla: 1 }), now), 2 * (6 / 8) + 1 / 6);
+  near(score(event(now.toISOString(), { srugim: 1 }), now), 2 * (2 / 8) + 1 / 6);
+  near(score(event(now.toISOString(), { walla: 1, srugim: 1 }), now), 2 + 1 / 6);
   // Three outlets have reported on it since the morning, and each has a new report from this minute.
   const sources = ['ynet', 'haaretz', 'kipa'];
   const morning = sources.map((sourceId, i) => article({ url: `m${i}`, sourceId, publishedAt: '2026-12-28T00:00:00.000Z' }));
   const followUps = sources.map((sourceId, i) => article({ url: `f${i}`, sourceId, publishedAt: now.toISOString() }));
-  // One of five outlets in the center and one of four on the left. On the right, Kipa counts 2 of 18 by readers.
-  near(score({ articles: [...morning, ...followUps], front: {} }, now), (1 / 5 + 1 / 4 + 2 / 18) * 0.5 ** (12 / 8));
+  // One of six outlets in the center and one of four on the left. On the right, Kipa counts 1 of 13 by readers.
+  near(score({ articles: [...morning, ...followUps], front: {} }, now), (1 / 6 + 1 / 4 + 1 / 13) * 0.5 ** (12 / 8));
 });
 
 test('an article that a search found counts like one that was read', () => {

@@ -119,7 +119,7 @@ const COVERAGE_POINTS = 1;
 const SIDE_WEIGHT: Record<Group, number> = { right: 1, center: 1, left: 1, haredi: 0.5, arab: 1 };
 /** In these sides an outlet counts more the more it is read. In the others all outlets count the same. */
 const BY_READERS: Group[] = ['right'];
-/** What each outlet counts within its side: of seven by readers, the most read counts 7 and the least read 1. */
+/** What each outlet counts within its side: of six by readers, the most read counts 6 and the least read 1. */
 const OUTLET_WEIGHT = new Map((Object.keys(SIDE_WEIGHT) as Group[]).flatMap((group) => {
   const ids = [...SOURCES, ...LINK_ONLY].filter((s) => s.group === group).map((s) => s.id).sort((a, b) => BY_POPULARITY.indexOf(a) - BY_POPULARITY.indexOf(b));
   return ids.map((id, i) => [id, BY_READERS.includes(group) ? ids.length - i : 1] as const);

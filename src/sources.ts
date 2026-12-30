@@ -65,7 +65,7 @@ export const SOURCES: Source[] = [
     urls: [2, 829].map((n) => `https://www.globes.co.il/webservice/rss/rssfeeder.asmx/FeederNode?iID=${n}`),
   },
   { id: 'calcalist', name: 'כלכליסט', group: 'center', lang: 'he', kind: 'rss', urls: ['https://www.calcalist.co.il/Integration/StoryRss2.xml'] },
-  { id: 'i24', name: 'i24NEWS', group: 'right', slot: 'center-right', lang: 'he', kind: 'rss', urls: ['https://www.i24news.tv/he/rss'] },
+  { id: 'i24', name: 'i24NEWS', group: 'center', lang: 'he', kind: 'rss', urls: ['https://www.i24news.tv/he/rss'] },
 
   { id: 'haaretz', name: 'הארץ', group: 'left', lang: 'he', kind: 'rss', urls: ['https://www.haaretz.co.il/srv/htz---all-articles'] },
   { id: 'themarker', name: 'TheMarker', group: 'left', slot: 'center-left', lang: 'he', kind: 'rss', urls: ['https://www.themarker.com/srv/tm-all-articles'] },
