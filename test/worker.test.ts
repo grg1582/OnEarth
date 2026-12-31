@@ -163,6 +163,8 @@ test('a browser is counted once a day, and events each time they are opened', as
     since: today(),
     partsSince: today(),
     codesSince: today(),
+    outs: [],
+    outsSince: null,
     streaks: [],
     months: [{ month: today().slice(0, 7), readers: 1, regular: 0 }],
     events: [{ slug: 'budget', title: 'אושר התקציב', opens: 2, today: 2 }],
@@ -200,6 +202,24 @@ test('a reader who also came yesterday is counted, with the days in a row', asyn
   assert.deepEqual(streaks, [2, 3, 7].map(length => ({ day: today(), length, readers: 1 })));
 });
 
+test('a click on an article is counted by its outlet, and not for the owner, a check or an unknown outlet', async () => {
+  const { ask, enter, entered, summary } = setUp();
+  const { Cookie } = await entered();
+  const click = async (body: string, headers: Record<string, string> = {}) => (await ask('/out', { method: 'POST', body, headers: { Cookie, ...headers } })).status;
+  assert.equal((await ask('/out', { method: 'POST', body: 'ynet' })).status, 401);
+  assert.deepEqual([await click('ynet'), await click('ynet'), await click('now14')], [204, 204, 204]);
+  assert.equal(await click('<b>'), 400);
+  const owner = (await enter('counts 2', '/stats')).headers.getSetCookie()[0]!.split(';')[0]!;
+  assert.deepEqual([await click('ynet', { Cookie: `${Cookie}; ${owner}` }), await click('ynet', { 'X-Check': '1' })], [204, 204]);
+  const { parts, outs, outsSince } = await summary() as { parts: unknown; outs: unknown; outsSince: string };
+  assert.deepEqual(parts, [{ kind: 'out', name: 'now14', n: 1 }, { kind: 'out', name: 'ynet', n: 2 }]);
+  assert.deepEqual([outs, outsSince], [[{ day: today(), n: 3 }], today()]);
+  const html = await (await ask('/stats', { headers: { Cookie: owner } })).text();
+  assert.match(html, /<li>ynet\n.*2 כניסות \(67%\).*<li>ערוץ 14\n.*כניסה אחת \(33%\)/s);
+  const event = await (await ask('/e/budget', { headers: { Cookie } })).text();
+  assert.ok(event.includes('data-out="ynet"'));
+});
+
 test('the counts open only with their own code, and the owner is not counted', async () => {
   const { ask, enter, entered, summary } = setUp();
   const reader = await entered();
@@ -215,7 +235,7 @@ test('the counts open only with their own code, and the owner is not counted', a
   assert.equal((await ask('/', { headers: { Cookie: owner } })).status, 401);
   const both = { Cookie: `${reader.Cookie}; ${owner}` };
   assert.equal((await ask('/e/budget', { headers: both })).headers.getSetCookie().length, 0);
-  assert.deepEqual(await summary(), { days: [], since: null, months: [], events: [], streaks: [], parts: [], partsSince: null, codesSince: null });
+  assert.deepEqual(await summary(), { days: [], since: null, months: [], events: [], streaks: [], parts: [], partsSince: null, codesSince: null, outs: [], outsSince: null });
   const page = await (await ask('/stats', { headers: both })).text();
   assert.ok(page.includes('קוראים היום') && !page.includes('<!--stats-->'));
 });
@@ -242,10 +262,12 @@ test('the counts page shows every day of the last month, and event titles as tex
     parts: [{ kind: 'hour', name: '8', n: 3 }, { kind: 'device', name: 'phone', n: 3 }, { kind: 'device', name: 'computer', n: 1 },
       { kind: 'code', name: 'readers', n: 4 }, { kind: 'code', name: 'outlets', n: 1 }, { kind: 'code-views', name: 'readers', n: 9 }],
     codesSince: '2027-01-10',
+    outs: [{ day: '2027-01-10', n: 3 }],
+    outsSince: '2027-01-10',
     partsSince: '2027-01-10',
     streaks: [{ day: '2027-01-10', length: 2, readers: 1 }],
   }, '2027-01-10');
-  assert.equal(html.match(/<li tabindex/g)?.length, 30 + 30 + 30 + 24);
+  assert.equal(html.match(/<li tabindex/g)?.length, 30 + 30 + 30 + 30 + 24);
   assert.ok(html.includes('1 מתוך 4 (25%)'));
   assert.match(html, /height:100%.*height:50%/s);
   assert.ok(html.includes('4 קוראים (80%)') && html.includes('קורא אחד (20%)') && html.includes('9 פתיחות (100%)') && html.includes('אין פתיחות'));

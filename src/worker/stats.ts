@@ -1,4 +1,5 @@
 import { CHART_DAYS, EVENT_DAYS, REGULAR_DAYS, STREAK_DAYS, type Code, type Device, type Page, type Summary } from './counter.ts';
+import { LINK_ONLY, SOURCES } from '../sources.ts';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const format = (options: Intl.DateTimeFormatOptions) => {
@@ -18,6 +19,7 @@ const DEVICE_NAMES: Record<Device, string> = { phone: 'טלפון', computer: '�
 const CODE_NAMES: Record<Code, string> = { readers: 'הקוד של החברים', outlets: 'הקוד של אתרי החדשות' };
 const READER_NAMES = { new: 'חדשים', back: 'חוזרים' };
 const opened = (n: number) => (n ? count(n, 'פתיחה אחת', 'פתיחות') : 'אין פתיחות');
+const entries = (n: number) => (n ? count(n, 'כניסה אחת', 'כניסות') : 'אין כניסות');
 const decimal = (n: number) => n.toLocaleString('he-IL', { maximumFractionDigits: 1 });
 
 /** Columns, each with a label that shows on hover and focus. */
@@ -72,13 +74,14 @@ function reportList(reports: Reports | undefined): string {
 
 /** The private page with the site's own counts, for `day` and the time before it. */
 export function statsBody(summary: Summary, day: string, reports?: Reports, claims?: Claim[]): string {
+  const outs = new Map(summary.outs.map(o => [o.day, o.n]));
   const byDay = new Map(summary.days.map(d => [d.day, d]));
   const before = (n: number) => new Date(Date.parse(day) - n * 86_400_000).toISOString().slice(0, 10);
   const stayed = (at: string, from = 2, to = STREAK_DAYS) =>
     summary.streaks.filter(s => s.day === at && s.length >= from && s.length <= to).reduce((n, s) => n + s.readers, 0);
   const days = Array.from({ length: CHART_DAYS }, (_, i) => {
     const at = before(CHART_DAYS - 1 - i);
-    return { day: at, readers: byDay.get(at)?.readers ?? 0, opens: byDay.get(at)?.opens ?? 0, stayed: stayed(at) };
+    return { day: at, readers: byDay.get(at)?.readers ?? 0, opens: byDay.get(at)?.opens ?? 0, stayed: stayed(at), outs: outs.get(at) ?? 0 };
   });
   const today = days.at(-1)!;
   const yesterday = days.at(-2)!;
@@ -112,6 +115,15 @@ export function statsBody(summary: Summary, day: string, reports?: Reports, clai
       return { name, n, label: `${n.toLocaleString('he-IL')} (${Math.round((n * 100) / total)}%)` };
     }));
   };
+  // From the most entries to the least, and then the names of the outlets without any.
+  const outlets = () => {
+    const found = part('out');
+    const total = Math.max(1, [...found.values()].reduce((a, b) => a + b, 0));
+    const all = [...SOURCES, ...LINK_ONLY].map(s => ({ name: esc(s.name), n: found.get(s.id) ?? 0 })).sort((a, b) => b.n - a.n);
+    const without = all.filter(o => !o.n).map(o => `<bdi>${o.name}</bdi>`);
+    return lines(all.filter(o => o.n).map(o => ({ ...o, label: `${entries(o.n)} (${Math.round((o.n * 100) / total)}%)` })))
+      + (without.length ? `<p class="meta">בלי כניסות: ${without.join(', ')}</p>` : '');
+  };
   const byCode = (kind: string, label: (n: number) => string) => {
     const found = part(kind);
     const total = Math.max(1, [...found.values()].reduce((a, b) => a + b, 0));
@@ -121,7 +133,7 @@ export function statsBody(summary: Summary, day: string, reports?: Reports, clai
     }));
   };
   const axis = (from: string, to: string) => `<p class="axis meta"><span>${from}</span><span>${to}</span></p>`;
-  const chart = (of: 'readers' | 'opens', label: (n: number) => string) => `<p class="meta">${CHART_DAYS} הימים האחרונים. הקו העליון הוא ${label(Math.max(1, ...days.map(d => d[of])))}.</p>
+  const chart = (of: 'readers' | 'opens' | 'outs', label: (n: number) => string) => `<p class="meta">${CHART_DAYS} הימים האחרונים. הקו העליון הוא ${label(Math.max(1, ...days.map(d => d[of])))}.</p>
 ${columns(days.map(d => ({ name: longDay(d.day), n: d[of], label: label(d[of]) })))}
 ${axis(shortDay(days[0]!.day), 'היום')}`;
 
@@ -132,6 +144,7 @@ ${tile(`קוראים שונים ב${monthName(month.month)}`, month.readers)}
 ${tile('מתוכם קוראים קבועים', month.regular, `נכנסו לפחות ב-${REGULAR_DAYS} ימים שונים בחודש`)}
 ${tile('נכנסו גם אתמול וגם היום', summary.partsSince ? today.stayed : '-', summary.partsSince ? `קוראים של אתמול שחזרו היום: ${ofBefore(days.length - 1)}` : 'יוצג אחרי הכניסה הבאה של קורא')}
 ${tile('פתיחות של אירועים היום', today.opens, `אתמול: ${yesterday.opens.toLocaleString('he-IL')}`)}
+${tile('כניסות לכתבות היום', summary.outsSince ? today.outs : '-', summary.outsSince ? `אתמול: ${summary.outsSince < day ? yesterday.outs.toLocaleString('he-IL') : 'עוד לא נספר'}` : 'יוצג אחרי הכניסה הראשונה')}
 ${tile('אירועים לקורא ביום', weekReaders ? decimal(sum(week, 'opens') / weekReaders) : '-', 'ממוצע של 7 הימים האחרונים')}
 ${tile('פניות על זכויות שממתינות', claims?.filter(c => c.found === undefined).length ?? '-')}
 ${tile('דיווחים שממתינים לבדיקה', reports?.waiting ?? '-', reports ? `מתוך ${reports.total.toLocaleString('he-IL')} שנשלחו` : '')}</dl>
@@ -167,6 +180,16 @@ ${days.filter(d => d.readers || d.opens).reverse().map(d => `<tr><td>${longDay(d
 ${summary.events.length ? lines(summary.events.map(e => ({
     name: `<a href="/e/${esc(e.slug)}">${esc(e.title)}</a>`, n: e.opens, label: `${opened(e.opens)}${e.today ? `, ${e.today.toLocaleString('he-IL')} היום` : ''}`,
   }))) : '<p>עוד לא נפתחו אירועים.</p>'}
+
+<h2>כניסות לכתבות באתרי החדשות</h2>
+${summary.outsSince ? `<p class="meta">לחיצות על קישור לכתבה, מתוך האתר. נספר מ${longDay(summary.outsSince)}, והיום הזה חלקי.</p>
+<h3>בכל יום</h3>
+${chart('outs', entries)}
+<details><summary>הכניסות לפי יום בטבלה</summary><table><tr><th>יום</th><th>כניסות</th></tr>
+${days.filter(d => d.outs).reverse().map(d => `<tr><td>${longDay(d.day)}</td><td>${d.outs}</td></tr>`).join('')}</table></details>
+<h3>לפי ערוץ</h3>
+<p class="meta">${CHART_DAYS} הימים האחרונים</p>
+${outlets()}` : '<p>יוצג אחרי שקורא ייכנס לכתבה מתוך האתר.</p>'}
 
 <h2>פניות על זכויות יוצרים</h2>
 ${claimList(claims)}

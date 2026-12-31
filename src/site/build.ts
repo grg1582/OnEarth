@@ -48,7 +48,7 @@ export async function buildSite(events: EventView[], options: Options): Promise<
 
   const css = [await fontFaces((name, body) => add('f', name, 'font/woff2', body)), await stylesheet(), options.iconCss].join('\n');
   const style = add('f', 'style.css', 'text/css; charset=utf-8', css);
-  const code = add('f', 'site.js', 'text/javascript; charset=utf-8', await script(['tabs.js', 'articles.js', 'coverage.js', 'line.js', 'report.js', 'claim.js', 'jump.js', 'topics.js']));
+  const code = add('f', 'site.js', 'text/javascript; charset=utf-8', await script(['tabs.js', 'articles.js', 'coverage.js', 'line.js', 'report.js', 'claim.js', 'jump.js', 'topics.js', 'out.js']));
   const theme = add('f', 'theme.js', 'text/javascript; charset=utf-8', await readFile(new URL('theme.js', import.meta.url)));
   // The tab's icon has round corners. An iPhone rounds the corners of its own icon, and takes only a PNG.
   const drawing = await readFile(new URL('icon.svg', import.meta.url), 'utf8');

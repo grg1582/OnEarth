@@ -93,7 +93,7 @@ function madeBy(event: EventView): string {
 
 /** Who wrote a side's summary: the outlet itself, or AI. */
 function signature({ own, points }: Side): string {
-  if (own) return `<p class="signed"><a href="${safeUrl(own.url)}">סוכם ע"י ${esc(outletName(own.sourceId))}</a></p>`;
+  if (own) return `<p class="signed"><a href="${safeUrl(own.url)}" data-out="${esc(own.sourceId)}">סוכם ע"י ${esc(outletName(own.sourceId))}</a></p>`;
   return points.length ? BY_AI : '<p class="signed"></p>';
 }
 
@@ -355,7 +355,7 @@ function card(c: Card, group: Group): string {
     c.translated ? 'תורגם מערבית' : '',
     c.publishedAt ? '' : c.headlineUsed ? 'בסיכום נכללה רק הכותרת' : 'לא נכללה בסיכום',
   ].filter(Boolean).join(', ');
-  return `<li data-group="${group}" data-source="${esc(c.sourceId)}"><a href="${safeUrl(c.url)}" target="_blank" rel="noopener">
+  return `<li data-group="${group}" data-source="${esc(c.sourceId)}"><a href="${safeUrl(c.url)}" data-out="${esc(c.sourceId)}" target="_blank" rel="noopener">
 <p class="by">${icon(c.sourceId)}<strong>${esc(outletName(c.sourceId))}</strong><span class="side c-${group}">${GROUP_NAMES[group]}</span></p>
 <h3>${esc(c.title)}</h3>
 <p class="meta">${meta}</p></a></li>`;
@@ -500,7 +500,7 @@ export function aboutPage(href: Href, email: string): string {
 </section>
 
 <section id="privacy" class="box"><h2>פרטיות</h2>
-<p>האתר לא מבקש שם או כתובת מייל, ולא שומר מי קרא מה. הדפדפן זוכר שהוקלד קוד כניסה, אם נבחר מצב כהה או בהיר, ובאילו ימים בחודש האחרון האתר נפתח בו. כך אפשר לספור כמה אנשים חוזרים לאתר בלי לדעת מי הם. האתר סופר גם כמה פעמים נפתח כל עמוד, באילו שעות, אם נכנסו מטלפון או ממחשב ובאיזה קוד כניסה, בלי לשמור מי פתח אותו.</p>
+<p>האתר לא מבקש שם או כתובת מייל, ולא שומר מי קרא מה. הדפדפן זוכר שהוקלד קוד כניסה, אם נבחר מצב כהה או בהיר, ובאילו ימים בחודש האחרון האתר נפתח בו. כך אפשר לספור כמה אנשים חוזרים לאתר בלי לדעת מי הם. האתר סופר גם כמה פעמים נפתח כל עמוד, באילו שעות, אם נכנסו מטלפון או ממחשב ובאיזה קוד כניסה, וגם כמה פעמים נכנסו מכאן לכתבות של כל אתר חדשות. הוא לא שומר מי עשה זאת.</p>
 <p>מדיווח על טעות נשמרים הטקסט, העמוד והשעה בלבד. בפנייה על זכויות יוצרים נשמרים גם השם והמייל שנכתבו בטופס, כדי שאפשר יהיה להשיב. הם לא מתפרסמים.</p>
 </section>
 
@@ -599,6 +599,7 @@ export function statsPage(): string {
 <h2>איך סופרים</h2>
 <ul><li>קורא הוא דפדפן אחד. מי שנכנס גם מהטלפון וגם מהמחשב נספר פעמיים.</li>
 <li>פתיחה היא כל טעינה של עמוד אירוע, גם אם אותו קורא פתח אותו קודם.</li>
+<li>כניסה לכתבה היא לחיצה על קישור לכתבה בעמוד אירוע. פתיחה מתוך תפריט של לחיצה ארוכה או של הכפתור הימני לא נספרת.</li>
 <li>טאבלט נספר בדרך כלל כטלפון. יש טאבלטים שמזדהים כמחשב.</li>
 <li>כניסות מדפדפן שהוקלד בו קוד הנתונים ובדיקות של האתר לא נספרות.</li></ul></main>`;
 }

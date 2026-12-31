@@ -1,5 +1,6 @@
 // The site itself: asks for the entry code, serves the stored pages, keeps reports, and counts readers.
 import type { Code, Count, Page, Summary } from './counter.ts';
+import { LINK_ONLY, SOURCES } from '../sources.ts';
 import { sign, verify } from './entry.ts';
 import { statsBody, type Claim, type Report, type Reports } from './stats.ts';
 
@@ -49,6 +50,7 @@ const HEADERS = {
 const israelDay = (now: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(now);
 const israelHour = (now: Date) => Number(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Jerusalem', hour: 'numeric', hourCycle: 'h23' }).format(now));
 const PAGES: Record<string, Page> = { '/': 'home', '/timeline': 'timeline', '/archive': 'archive', '/about': 'about', '/ratings': 'ratings' };
+const OUTLETS = new Set([...SOURCES, ...LINK_ONLY].map(s => s.id));
 const text = (body: string, status: number) => new Response(body, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
 const setCookie = (name: string, value: string, days: number) =>
   `${name}=${value}; Path=/; Max-Age=${days * DAY}; HttpOnly; Secure; SameSite=Lax`;
@@ -95,6 +97,18 @@ function visit(request: Request, env: Env, context: Context, now: Date, page: Pa
       .catch(() => console.warn('A visit was not counted')));
   }
   return isFirst ? setCookie('days', days.join('.'), VISIT_DAYS) : undefined;
+}
+
+/** Counts a click on a link to an article, by its outlet only. The article and the event are not sent. */
+async function wentOut(request: Request, env: Env, context: Context, now: Date): Promise<Response> {
+  const outlet = await request.text();
+  if (!OUTLETS.has(outlet)) return text('Unknown outlet', 400);
+  // Its own key, so that clicks do not use up the tries of the entry code.
+  if ((await env.LIMIT.limit({ key: `out:${request.headers.get('CF-Connecting-IP') ?? ''}` })).success) {
+    context.waitUntil(counter(env).fetch('https://counter/', { method: 'POST', body: JSON.stringify({ day: israelDay(now), outlet } satisfies Count) })
+      .catch(() => console.warn('A click was not counted')));
+  }
+  return new Response(null, { status: 204 });
 }
 
 /** Tablets count as phones, except an iPad, which calls itself a computer. */
@@ -244,10 +258,11 @@ async function respond(request: Request, env: Env, context: Context): Promise<Re
   const entry = cookie(request, 'entry');
   const isInvited = await verify(env.ENTRY_CODE, entry, now);
   if (!isInvited && !await opens(codes, entry, now)) {
-    if (pathname.startsWith('/p/') || pathname === '/report') return text('Enter the code first', 401);
+    if (pathname.startsWith('/p/') || pathname === '/report' || pathname === '/out') return text('Enter the code first', 401);
     return askForCode(request, env, now, { page: '/login', name: 'entry', codes, days: ENTRY_DAYS });
   }
   if (!read) {
+    if (pathname === '/out') return isOwner || isCheck(request) ? new Response(null, { status: 204 }) : wentOut(request, env, context, now);
     if (pathname !== '/report') return redirect(request);
     return await isLimited(request, env) ? text('Too many reports', 429) : report(request, env, now);
   }

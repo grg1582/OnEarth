@@ -134,7 +134,7 @@ test('under each summary stands who wrote it: AI, or the outlet itself', () => {
   assert.ok(html.includes('<p class="signed"></p>'));
   const own = { sourceId: 'kikar', url: 'https://example.com/k', text: 'תקציר <של> האתר' };
   const quoted = eventPage(event({ sides: { haredi: { points: ['נקודה'], own, cards: [card({ sourceId: 'kikar' })] } } }), href);
-  assert.match(quoted, /<p data-quote>תקציר &#60;של&#62; האתר<\/p><p class="signed"><a href="https:\/\/example.com\/k">סוכם ע"י כיכר השבת<\/a><\/p>/);
+  assert.match(quoted, /<p data-quote>תקציר &#60;של&#62; האתר<\/p><p class="signed"><a href="https:\/\/example.com\/k" data-out="kikar">סוכם ע"י כיכר השבת<\/a><\/p>/);
   assert.ok(!quoted.includes('נקודה') && !quoted.includes('בינה מלאכותית'));
 });
 
