@@ -1,15 +1,10 @@
 name: Watch
-# Starts an update of the site when the news needs one. See src/check-update.ts.
+# Says in its log whether the site needs an update. See src/check-update.ts.
 on:
   # GitHub starts these hours late or not at all, so each run starts the next one. This only starts the chain again.
   schedule:
     - cron: '4-54/10 * * * *'
   workflow_dispatch:
-    inputs:
-      force:
-        description: Start an update even when none is needed
-        type: boolean
-        default: false
 permissions:
   contents: read
 concurrency:
@@ -31,27 +26,23 @@ jobs:
         with:
           path: .cache/models
           key: models-${{ hashFiles('src/embed.ts') }}
-      # When the last update was started and for which articles (hashes). Forks can read this cache.
+      # When this check first called each new event's articles new (hashes). Forks can read this cache.
       - uses: actions/cache/restore@v4
         with:
-          path: data/fired.json
-          key: fired-${{ github.run_id }}
-          restore-keys: fired-
+          path: data/reported.json
+          key: reported-${{ github.run_id }}
+          restore-keys: reported-
       - run: npm run collect
       - run: npm run cluster > /dev/null
       - id: check
         run: npm run -s check-update
         env:
           SITE_URL: https://news.tmuna-mlea.workers.dev
-          # The scheduled task that updates the site. It starts only with the token.
-          FIRE_URL: https://api.anthropic.com/v1/claude_code/routines/trig_012evwH9erqyEcFSFhtJjGyx/fire
-          FIRE_TOKEN: ${{ secrets.FIRE_TOKEN }}
-          FORCE: ${{ inputs.force }}
-      - if: hashFiles('data/fired.json') != ''
+      - if: hashFiles('data/reported.json') != ''
         uses: actions/cache/save@v4
         with:
-          path: data/fired.json
-          key: fired-${{ github.run_id }}
+          path: data/reported.json
+          key: reported-${{ github.run_id }}
       - id: end
         if: always()
         run: echo "at=$(date +%s)" >> "$GITHUB_OUTPUT"

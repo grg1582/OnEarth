@@ -1,6 +1,19 @@
 # An update of the site
 
-A scheduled task follows these steps when `src/check-update.ts` finds a new event for the top of the home page. That check runs every ten minutes on GitHub, without AI, and two updates are at least 45 minutes apart. No update has a fixed hour. Whoever does the writing is called the editor here.
+A scheduled task runs every 45 minutes and first finds out whether the site needs an update. Only then does it follow the steps below. No update has a fixed hour. Whoever does the writing is called the editor here.
+
+## Is an update needed?
+
+`src/check-update.ts` runs every ten minutes on GitHub, without AI, and says in its log whether there is a new event for the top of the home page.
+
+1. Read its last answer:
+   ```sh
+   repo=repos/grg1582/OnEarth/actions
+   last=$(for run in $(gh api "$repo/workflows/watch.yml/runs?per_page=4" --jq '.workflow_runs[].id'); do gh api "$repo/runs/$run/jobs" --jq '.jobs[] | select(.name == "watch" and .conclusion == "success") | "\(.id) \(.completed_at)"'; done | head -1)
+   echo "Checked at ${last#* }. Now: $(date -u +%FT%TZ)"; gh api "$repo/jobs/${last% *}/logs" | grep -oE 'No update is needed|An update is needed'
+   ```
+2. When GitHub checked in the last 25 minutes, its answer decides. "An update is needed": follow the steps below. "No update is needed": end quietly and change nothing.
+3. When there is no answer from the last 25 minutes, check by yourself: check out the branch that the task names, and run `npm ci`, `npm run collect`, `npm run cluster > /dev/null` and `SITE_URL=https://news.tmuna-mlea.workers.dev npm run -s check-update`. Its answer decides in the same way. At the end start the check on GitHub again, once: `gh api -X POST repos/grg1582/OnEarth/actions/workflows/watch.yml/dispatches -f ref=claude/project-thread-g6kej1`.
 
 ## Steps
 
@@ -31,18 +44,6 @@ Two updates must not run at once. Before anything else, read `lock.txt` in the s
 An update changes only `data/` and the state folder. It does not change the code or push to the repository. A problem in the code is reported and left for the editor.
 
 If a step fails, leave the site as it is. An old page is better than a wrong one.
-
-## When the check on GitHub did not run
-
-Another scheduled task looks a few times a day whether that check still runs, and does it by itself when it does not.
-
-1. ```sh
-   gh api "repos/grg1582/OnEarth/actions/workflows/watch.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0].updated_at'; date -u +%FT%TZ
-   ```
-   When the first time is less than 40 minutes before the second, the check runs. End quietly and do nothing else.
-2. Otherwise check out the branch and run `npm ci`, `npm run collect`, `npm run cluster > /dev/null` and `SITE_URL=https://news.tmuna-mlea.workers.dev npm run -s check-update`.
-3. When it prints that an update is needed and that `FIRE_URL` or `FIRE_TOKEN` is not set, follow all the steps above, from the lock on. When it prints that no update is needed, or that there was one a short time ago, leave the site as it is.
-4. At the end start the check on GitHub again, once: `gh api -X POST repos/grg1582/OnEarth/actions/workflows/watch.yml/dispatches -f ref=claude/project-thread-g6kej1`.
 
 ## Choosing events
 
