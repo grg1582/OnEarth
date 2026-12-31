@@ -113,6 +113,10 @@ const RANK_HOURS = 24;
 const HALF_LIFE_HOURS = 4;
 /** What an event gets from one side when it is the main story of all the home pages of that side. */
 const FRONT_POINTS = 2;
+/** The leading outlets of each side. The top of their home pages counts more. Channel 14 leads on the right, but it refuses to be read, so Walla stands in for it. */
+export const LEADERS: Record<Group, string[]> = { right: ['walla'], center: ['ynet', 'n12'], left: ['haaretz'], haredi: ['kore'], arab: ['panet'] };
+/** What an event gets on top of that from one side when it is the main story of the leading outlets of that side. This part does not fade, because what leads there now is the news of now. */
+const LEADER_POINTS = 2;
 /** What an event gets from one side when all the outlets of that side have a report from this minute. */
 const COVERAGE_POINTS = 1;
 /** The part of these points that each side gives. The Haredi side speaks to a smaller public. */
@@ -129,6 +133,7 @@ const sides = (outlets: Source[]) => (Object.keys(SIDE_WEIGHT) as Group[]).map((
 const SIDES = sides(SOURCES);
 const ALL_SIDES = sides([...SOURCES, ...LINK_ONLY]);
 const FRONT_SIDES = SIDES.map(({ group, weight, ids }) => ({ group, weight, ids: ids.filter((id) => FRONT_PAGES.some((p) => p.sourceId === id)) })).filter((s) => s.ids.length);
+const LEADER_SIDES = SIDES.map(({ group, weight }) => ({ group, weight, ids: LEADERS[group] }));
 /** After this time an event stands half as high, however many reports still come in about it. */
 const EVENT_HALF_LIFE_HOURS = 8;
 /** An event is as old as the first report of this outlet, counted in the order in which they came. */
@@ -168,7 +173,7 @@ export function placeStories(stories: FrontStory[], found: (number | undefined)[
 
 /**
  * How high an event stands on the site. The main story of a home page counts as 1, the second as 1/2, the third as 1/3, and
- * so on. The part of a side's outlets that reported on the event gives a little more. Both are averages within a side, so
+ * so on. The home pages of the LEADERS count once more by themselves, and that part does not fade. The part of a side's outlets that reported on the event gives a little more. All three are averages within a side, so
  * that a side does not weigh more because it has more outlets, and OUTLET_WEIGHT is the weight in the average. An outlet's part fades with the age of its last report, and
  * the whole with the age of the event, so that a story from the morning does not lead the site all day because of its
  * follow-ups. `linked` are the articles that a search found. Without it nobody has searched yet, and the outlets that only a
@@ -194,7 +199,8 @@ export function score(event: Pick<Event, 'articles' | 'front'>, now: Date, linke
     sides.reduce((sum, { weight, ids }) => sum + (weight * total(ids, value)) / total(ids, () => 1), 0);
   const points = perSide(FRONT_SIDES, place) * FRONT_POINTS + perSide(linked ? ALL_SIDES : SIDES, reported) * COVERAGE_POINTS;
   const start = [...first.values()].sort((a, b) => a - b).slice(0, OUTLETS_TO_START).at(-1)!;
-  return points * left(start, EVENT_HALF_LIFE_HOURS);
+  const top = perSide(LEADER_SIDES, (sourceId) => (event.front[sourceId] ? 1 / event.front[sourceId] : 0)) * LEADER_POINTS;
+  return points * left(start, EVENT_HALF_LIFE_HOURS) + top;
 }
 
 /** Some outlets publish one article at two addresses. */

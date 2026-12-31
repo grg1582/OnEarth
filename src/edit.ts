@@ -69,13 +69,13 @@ function namedOutlet(text: string): string | undefined {
   return NAMES.find(n => new RegExp(`(^|[^\\p{L}])[בלמהוש]?${n}([^\\p{L}]|$)`, 'u').test(text));
 }
 
-/** Finds what was written about this event in an earlier run: the entry that shares the most articles with it. */
-export function findFor<T extends { read: string[] }>(event: Event, written: T[]): T | undefined {
+/** Finds what was written about this event in an earlier run: the entry that shares the most articles with it. Those that the editor dropped are about something else. */
+export function findFor<T extends { read: string[]; dropped?: string[] }>(event: Event, written: T[]): T | undefined {
   const ids = new Set(event.articles.map(a => articleId(a.url)));
   let best: T | undefined;
   let most = 0;
   for (const w of written) {
-    const shared = w.read.filter(id => ids.has(id)).length;
+    const shared = w.read.filter(id => ids.has(id) && !w.dropped?.includes(id)).length;
     if (shared > most) [best, most] = [w, shared];
   }
   return best;

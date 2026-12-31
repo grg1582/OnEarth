@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { articleId, type Article } from '../src/article.ts';
-import { cluster, findEvents, join, placeStories, rejoin, score, separate, toEvents } from '../src/cluster.ts';
-import { parseOpening } from '../src/front-pages.ts';
+import { cluster, findEvents, join, LEADERS, placeStories, rejoin, score, separate, toEvents } from '../src/cluster.ts';
+import { FRONT_PAGES, parseOpening } from '../src/front-pages.ts';
+import { SOURCES } from '../src/sources.ts';
 import { mergeArticles } from '../src/store.ts';
 import { isInScope } from '../src/topic.ts';
 
@@ -44,24 +45,37 @@ test('a place on a home page counts less as the report and the event get older',
   const event = (publishedAt: string, front: Record<string, number>) => ({ articles: [article({ publishedAt })], front });
   const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
   const center = 3; // home pages that are read on this side
-  near(score(event(now.toISOString(), { ynet: 1 }), now), 2 / center + 1 / 6);
-  near(score(event('2026-12-28T08:00:00.000Z', { ynet: 1 }), now), (2 / center + 1 / 6) / 2 * 0.5 ** (4 / 8));
+  const cover = 1 / 6;
+  // ynet and N12 lead the center together, so each gives half of the 2 more points of a leading outlet.
+  near(score(event(now.toISOString(), { ynet: 1 }), now), 2 / center + cover + 1);
+  // That part does not fade while the story is still there.
+  near(score(event('2026-12-28T08:00:00.000Z', { ynet: 1 }), now), (2 / center + cover) / 2 * 0.5 ** (4 / 8) + 1);
   // The feed of an outlet can lack the story that its home page shows.
-  near(score(event(now.toISOString(), { n12: 2 }), now), 2 / center / 2 + 1 / 6);
-  // A side with more outlets does not weigh more: all three home pages of the center give 2 together.
-  near(score(event(now.toISOString(), { ynet: 1, maariv: 1, n12: 1 }), now), 2 + 1 / 6);
-  near(score(event(now.toISOString(), { haaretz: 1 }), now), 2 + 1 / 6);
-  near(score(event(now.toISOString(), { kikar: 1, kore: 1 }), now), 1 + 1 / 6);
-  // On the right the more popular home page counts more, and both together still give 2.
-  near(score(event(now.toISOString(), { walla: 1 }), now), 2 * (6 / 8) + 1 / 6);
-  near(score(event(now.toISOString(), { srugim: 1 }), now), 2 * (2 / 8) + 1 / 6);
-  near(score(event(now.toISOString(), { walla: 1, srugim: 1 }), now), 2 + 1 / 6);
+  near(score(event(now.toISOString(), { n12: 2 }), now), 2 / center / 2 + cover + 1 / 2);
+  // A side with more outlets does not weigh more: all three home pages of the center give 2 together, and its leaders 2 more.
+  near(score(event(now.toISOString(), { ynet: 1, maariv: 1, n12: 1 }), now), 4 + cover);
+  near(score(event(now.toISOString(), { haaretz: 1 }), now), 4 + cover);
+  near(score(event(now.toISOString(), { kikar: 1, kore: 1 }), now), 2 + cover);
+  near(score(event(now.toISOString(), { kikar: 1 }), now), 1 / 2 + cover);
+  // On the right the more popular home page counts more, and both together still give 2. Walla leads there.
+  near(score(event(now.toISOString(), { walla: 1 }), now), 2 * (6 / 8) + cover + 2);
+  near(score(event(now.toISOString(), { srugim: 1 }), now), 2 * (2 / 8) + cover);
+  near(score(event(now.toISOString(), { walla: 1, srugim: 1 }), now), 4 + cover);
   // Three outlets have reported on it since the morning, and each has a new report from this minute.
   const sources = ['ynet', 'haaretz', 'kipa'];
   const morning = sources.map((sourceId, i) => article({ url: `m${i}`, sourceId, publishedAt: '2026-12-28T00:00:00.000Z' }));
   const followUps = sources.map((sourceId, i) => article({ url: `f${i}`, sourceId, publishedAt: now.toISOString() }));
   // One of six outlets in the center and one of four on the left. On the right, Kipa counts 1 of 13 by readers.
   near(score({ articles: [...morning, ...followUps], front: {} }, now), (1 / 6 + 1 / 4 + 1 / 13) * 0.5 ** (12 / 8));
+});
+
+test('the home page of every leading outlet is read, and it belongs to its side', () => {
+  for (const [group, ids] of Object.entries(LEADERS)) {
+    for (const id of ids) {
+      assert.ok(FRONT_PAGES.some((p) => p.sourceId === id), id);
+      assert.equal(SOURCES.find((s) => s.id === id)?.group, group);
+    }
+  }
 });
 
 test('an article that a search found counts like one that was read', () => {

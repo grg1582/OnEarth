@@ -57,6 +57,8 @@ test('an event is matched with what was written about it by the articles they sh
   const [a, b] = [{ read: [id(right)] }, { read: [id(right), id(left)] }];
   assert.equal(findFor(event, [a, b]), b);
   assert.equal(findFor(event, [{ read: ['0000000'] }]), undefined);
+  // An article that the editor dropped is about something else.
+  assert.equal(findFor(event, [{ read: [id(right)], dropped: [id(right)] }]), undefined);
 });
 
 const two = { right: [{ text: 'השר מבטיח 40 אלף דירות.', from: [id(right)] }], left: [{ text: 'יש ספק אם התוכנית תצליח.', from: [id(left)] }] };
