@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { articleId } from '../src/article.ts';
-import { newEvents, reasonToWait } from '../src/check-update.ts';
+import { handled, newEvents, reasonToWait } from '../src/check-update.ts';
 import type { Event } from '../src/cluster.ts';
 import { known } from '../src/site/publish-known.ts';
 
@@ -13,15 +13,20 @@ test('an event is new when the editor has seen none of its articles, and only th
 });
 
 test('an update does not start near another one', () => {
-  // Israel is two hours ahead of UTC in December.
   const wait = (now: string, updated: string, fired?: string) => reasonToWait(new Date(`2026-12-29T${now}:00Z`), `2026-12-29T${updated}:00Z`, fired && `2026-12-29T${fired}:00Z`);
-  assert.equal(wait('10:15', '08:42'), undefined);
-  assert.match(wait('10:00', '08:42')!, /updated a short time ago/);
-  assert.match(wait('10:15', '08:42', '09:00')!, /started a short time ago/);
-  assert.match(wait('18:46', '16:42')!, /22:00 comes soon/);
-  assert.match(wait('20:10', '18:12')!, /22:00 is running/);
-  assert.equal(wait('20:45', '18:12'), undefined);
-  assert.match(wait('05:50', '03:12')!, /08:00 comes soon/);
+  assert.equal(wait('10:15', '09:30'), undefined);
+  assert.match(wait('10:14', '09:30')!, /updated a short time ago/);
+  assert.match(wait('10:15', '08:42', '09:31')!, /started a short time ago/);
+  // No hour of the day holds an update back.
+  assert.equal(wait('05:50', '05:00'), undefined);
+  assert.equal(wait('19:50', '19:00'), undefined);
+});
+
+test('an event starts one update, and another one only when the site did not change', () => {
+  const fired = { at: '2026-12-29T10:00:00.000Z', ids: ['a'], siteAt: '2026-12-29T09:00:00.000Z' };
+  assert.deepEqual(handled(fired, '2026-12-29T10:05:00.000Z'), ['a']);
+  assert.deepEqual(handled(fired, fired.siteAt), []);
+  assert.deepEqual(handled({}, fired.siteAt), []);
 });
 
 test('a publish without new articles does not count as an update', () => {
