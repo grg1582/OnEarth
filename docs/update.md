@@ -1,19 +1,6 @@
 # An update of the site
 
-A scheduled task runs every 45 minutes and first finds out whether the site needs an update. Only then does it follow the steps below. No update has a fixed hour. Whoever does the writing is called the editor here.
-
-## Is an update needed?
-
-`src/check-update.ts` runs every ten minutes on GitHub, without AI, and says in its log whether there is a new event for the top of the home page.
-
-1. Read its last answer:
-   ```sh
-   repo=repos/grg1582/OnEarth/actions
-   last=$(for run in $(gh api "$repo/workflows/watch.yml/runs?per_page=4" --jq '.workflow_runs[].id'); do gh api "$repo/runs/$run/jobs" --jq '.jobs[] | select(.name == "watch" and .conclusion == "success") | "\(.id) \(.completed_at)"'; done | head -1)
-   echo "Checked at ${last#* }. Now: $(date -u +%FT%TZ)"; gh api "$repo/jobs/${last% *}/logs" | grep -oE 'No update is needed|An update is needed'
-   ```
-2. When GitHub checked in the last 25 minutes, its answer decides. "An update is needed": follow the steps below. "No update is needed": end quietly and change nothing.
-3. When there is no answer from the last 25 minutes, check by yourself: check out the branch that the task names, and run `npm ci`, `npm run collect`, `npm run cluster > /dev/null` and `SITE_URL=https://news.tmuna-mlea.workers.dev npm run -s check-update`. Its answer decides in the same way. At the end start the check on GitHub again, once: `gh api -X POST repos/grg1582/OnEarth/actions/workflows/watch.yml/dispatches -f ref=claude/project-thread-g6kej1`.
+A scheduled task follows these steps when `src/check-update.ts` finds a new event for the top of the home page. That check runs every ten minutes on GitHub, without AI, and two updates are at least 45 minutes apart. No update has a fixed hour. Whoever does the writing is called the editor here.
 
 ## Steps
 
