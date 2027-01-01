@@ -4,9 +4,9 @@ import { writeFile } from 'node:fs/promises';
 import { articleId, type Article } from './article.ts';
 import type { Event } from './cluster.ts';
 import { findFor, problems, tooLong, unsummarised, untranslated, type Edits } from './edit.ts';
-import { readOpenings, type FrontStory } from './front-pages.ts';
+import type { FrontStory } from './front-pages.ts';
 import { GROUP_NAMES, LINK_ONLY, SOURCES, type Group } from './sources.ts';
-import { EDITS_FILE, EVENTS_FILE, NO_EDITS, OPEN_STORIES_FILE, readJson } from './store.ts';
+import { ARTICLES_FILE, EDITS_FILE, EVENTS_FILE, NO_EDITS, OPEN_STORIES_FILE, readJson } from './store.ts';
 
 /** More than the site shows, because some events are skipped. */
 const EVENTS = 14;
@@ -58,8 +58,12 @@ const out = events.map((event, i) => {
     ...earlier.length ? ['Earlier headlines:', byGroup(earlier, 0)] : [], ...links.length ? ['Links, headline only:', ...links] : []].join('\n');
 });
 const stories = await readJson<FrontStory[]>(OPEN_STORIES_FILE, []);
-const openings = await readOpenings(stories);
-const open = stories.map((s, i) => `- [${articleId(s.url)}] ${names.get(s.sourceId)}, place ${s.place}: ${s.title}\n  ${openings[i] || '(the article could not be read)'}`);
+// The article pages are not opened. What the outlet's own feed says about the story is enough, when the feed has it.
+const collected = new Map((await readJson<Article[]>(ARTICLES_FILE, [])).map(a => [articleId(a.url), a]));
+const open = stories.map((s) => {
+  const excerpt = collected.get(articleId(s.url))?.excerpt.replace(/\s+/g, ' ').slice(0, EXCERPT_LENGTH);
+  return `- [${articleId(s.url)}] ${names.get(s.sourceId)}, place ${s.place}: ${s.title}${excerpt ? ` | ${excerpt}` : ''}`;
+});
 if (open.length) {
   // A main story can lift an event that stands lower. Two headlines are enough to know it.
   out.push(`## Other events, only for placing the main stories below\n${all.slice(EVENTS).map((e, i) => `${EVENTS + i + 1}. ${e.articles.slice(0, 2).map(a => a.title).join(' | ')}`).join('\n')}`);

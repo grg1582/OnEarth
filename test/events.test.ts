@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { articleId, type Article } from '../src/article.ts';
 import { cluster, findEvents, join, LEADERS, placeStories, rejoin, score, separate, toEvents } from '../src/cluster.ts';
-import { FRONT_PAGES, parseOpening } from '../src/front-pages.ts';
+import { FRONT_PAGES } from '../src/front-pages.ts';
 import { SOURCES } from '../src/sources.ts';
 import { mergeArticles } from '../src/store.ts';
 import { isInScope } from '../src/topic.ts';
@@ -133,12 +133,6 @@ test('an event that was written about stays whole when its articles are split', 
 
 test('a dropped article leaves its event, and stays in another one', () => {
   assert.deepEqual(separate([[0, 1, 2], [3, 4]], [{ kept: [0, 1], dropped: [2, 4] }]), [[0, 1], [2], [3, 4]]);
-});
-
-test('the start of an article is read from its description and its first lines', () => {
-  const html = '<meta charset="utf-8"><meta name="description" content="מה &quot;קרה&quot;"/><script>{"articleBody":"שורה \\"ראשונה\\" <b>כאן</b>"}</script>';
-  assert.equal(parseOpening(html), 'מה "קרה" שורה "ראשונה" כאן');
-  assert.equal(parseOpening('<p>ללא תיאור</p>'), '');
 });
 
 test('the article of a story that the editor placed moves into the event', () => {
