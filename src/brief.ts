@@ -16,19 +16,19 @@ const all = await readJson<Event[]>(EVENTS_FILE, []);
 const events = all.slice(0, EVENTS);
 const edits = await readJson<Edits>(EDITS_FILE, NO_EDITS);
 
-/** The short text is given for the first two articles of each outlet, which is enough to write from. */
-const EXCERPTS = 2;
 const EXCERPT_LENGTH = 300;
 
-function lines(articles: Article[], excerpts = EXCERPTS): string {
-  const seen: Record<string, number> = {};
+/** The articles come oldest first. The short text is given for the oldest and the newest article of each outlet that have one. */
+function lines(articles: Article[], excerpts = true): string {
+  const withText = articles.filter(a => excerpts && a.excerpt);
+  const oldest = new Map([...withText].reverse().map(a => [a.sourceId, a]));
+  const newest = new Map(withText.map(a => [a.sourceId, a]));
   return articles.map(a => {
-    const n = seen[a.sourceId] = (seen[a.sourceId] ?? 0) + 1;
-    const excerpt = n <= excerpts && a.excerpt ? ` | ${a.excerpt.replace(/\s+/g, ' ').slice(0, EXCERPT_LENGTH)}` : '';
+    const excerpt = oldest.get(a.sourceId) === a || newest.get(a.sourceId) === a ? ` | ${a.excerpt.replace(/\s+/g, ' ').slice(0, EXCERPT_LENGTH)}` : '';
     return `- [${articleId(a.url)}] ${names.get(a.sourceId)}: ${a.title}${excerpt}`;
   }).join('\n');
 }
-const byGroup = (articles: Article[], excerpts?: number) => (Object.keys(GROUP_NAMES) as Group[])
+const byGroup = (articles: Article[], excerpts?: boolean) => (Object.keys(GROUP_NAMES) as Group[])
   .map(g => [g, articles.filter(a => a.group === g)] as const)
   .filter(([, list]) => list.length)
   .map(([g, list]) => `${g}\n${lines(list, excerpts)}`)
@@ -55,7 +55,7 @@ const out = events.map((event, i) => {
   const earlier = event.articles.filter(a => read.has(articleId(a.url)) && !edit.dropped?.includes(articleId(a.url)));
   const links = (edit.links ?? []).map(l => `- [${articleId(l.url)}] ${names.get(l.sourceId)}: ${l.title}`);
   return [head, title, ...summaries.length ? ['Summaries:', ...summaries] : [], ...todo.length ? ['Problems:', ...todo] : [], ...added.length ? ['New articles:', byGroup(added)] : [],
-    ...earlier.length ? ['Earlier headlines:', byGroup(earlier, 0)] : [], ...links.length ? ['Links, headline only:', ...links] : []].join('\n');
+    ...earlier.length ? ['Earlier headlines:', byGroup(earlier, false)] : [], ...links.length ? ['Links, headline only:', ...links] : []].join('\n');
 });
 const stories = await readJson<FrontStory[]>(OPEN_STORIES_FILE, []);
 // The article pages are not opened. What the outlet's own feed says about the story is enough, when the feed has it.
