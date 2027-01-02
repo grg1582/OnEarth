@@ -258,14 +258,14 @@ export function percentages(parts: number[]): number[] {
   return parts.map(n => (n ? Math.max(1, Math.round((n * 100) / total)) : 0));
 }
 
-/** What outlets of one side add to the split: each of them counts once, however many articles it published. */
-function reach(sourceIds: string[]): number {
-  return new Set(sourceIds).size;
+/** What outlets of one side add to the split: the part that they are of all the side's outlets, so that a side does not get more because it has more of them. */
+function reach(group: Group, sourceIds: string[]): number {
+  return new Set(sourceIds).size / [...OUTLETS.values()].filter(s => s.group === group).length;
 }
 
 /** Each side's share of the coverage. `leaders` are the sides with the most: more than one in a tie. */
 function shares(event: EventView): { share: Record<Group, number>; leaders: Group[] } {
-  const whole = percentages(ORDER.map(g => reach((event.sides[g]?.cards ?? []).map(c => c.sourceId))));
+  const whole = percentages(ORDER.map(g => reach(g, (event.sides[g]?.cards ?? []).map(c => c.sourceId))));
   const most = Math.max(...whole);
   return {
     share: Object.fromEntries(ORDER.map((g, i) => [g, whole[i]!])) as Record<Group, number>,
@@ -324,7 +324,7 @@ function coverage(event: EventView, href: Href): string {
   const cards = ORDER.flatMap(group => cardsOf(event, group).map(c => ({ id: c.sourceId, group, slot: slotOf(OUTLETS.get(c.sourceId)!) })));
   const outlets = (at: typeof cards) => [...new Set(at.map(c => c.id))];
   const inSlot = SLOTS.map(slot => cards.filter(c => c.slot === slot));
-  const slotShare = percentages(inSlot.map(at => reach(at.map(c => c.id))));
+  const slotShare = percentages(inSlot.map(at => (at[0] ? reach(at[0].group, at.map(c => c.id)) : 0)));
   const rows: [string, string | number][] = [
     ['סך כל מקורות החדשות', countSources(event)],
     ...ORDER.map((g): [string, number] => [GROUP_NAMES[g], outlets(cards.filter(c => c.group === g)).length]),
@@ -550,7 +550,7 @@ export function ratingsPage(href: Href): string {
 <li><h3>פתיחה במרכז</h3><p>כל אירוע נפתח בסיכום של המרכז. כשאין שם סיכום נפתחת קבוצה אחרת, שמתחלפת מאירוע לאירוע.</p></li>
 <li><h3>כתבה מכל קבוצה בתורה</h3><p>ברשימה של כל הכתבות מופיעה כתבה אחת מכל קבוצה בכל פעם, כדי שאף צד לא ימלא את ראש הרשימה.</p></li>
 <li><h3>צבעים</h3><p>הצבעים נועדו רק להבדיל בין הקבוצות, ואינם מייצגים מפלגות.</p></li>
-<li><h3>אחוזים</h3><p>האחוזים מראים איך האתרים שסיקרו את האירוע מתחלקים בין הצדדים. כל אתר נספר פעם אחת, גם אם פרסם כמה כתבות. למשל, אם סיקרו אותו שני אתרים מהימין ושני אתרים מהמרכז, כל צד מקבל 50%. הסכום הוא 100, עד כדי עיגול.</p></li>
+<li><h3>אחוזים</h3><p>האחוזים משווים בין הצדדים לפי החלק מהאתרים של כל צד שסיקר את האירוע. לכל הצדדים יש משקל זהה, גם אם לאחד מהם יש יותר אתרים. כל אתר נספר פעם אחת, גם אם פרסם כמה כתבות. למשל, אם סיקרו את האירוע מחצית מהאתרים של הימין ומחצית מהאתרים של המרכז, כל צד מקבל 50%. הסכום הוא 100, עד כדי עיגול.</p></li>
 <li><h3>כפתור אפור</h3><p>כשקבוצה לא סיקרה אירוע, הכפתור שלה אפור. הכוונה היא רק לאתרים שברשימה הזאת.</p></li></ul></section></main>`;
 }
 
