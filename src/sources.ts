@@ -20,6 +20,8 @@ export interface Source {
   group: Group;
   /** The outlet's column in the split, when that is not its group. */
   slot?: Slot;
+  /** Set for an outlet that does not follow the news around the clock, such as a site of investigations. Its articles are shown, and the percentages leave it out. */
+  notRunning?: true;
   lang: 'he' | 'ar';
   kind: 'rss' | 'news-sitemap' | 'panet-home';
   urls: string[];
@@ -69,9 +71,9 @@ export const SOURCES: Source[] = [
 
   { id: 'haaretz', name: 'הארץ', group: 'left', lang: 'he', kind: 'rss', urls: ['https://www.haaretz.co.il/srv/htz---all-articles'] },
   { id: 'themarker', name: 'TheMarker', group: 'left', slot: 'center-left', lang: 'he', kind: 'rss', urls: ['https://www.themarker.com/srv/tm-all-articles'] },
-  { id: 'hamakom', name: 'המקום הכי חם בגיהנום', group: 'left', lang: 'he', kind: 'rss', urls: ['https://www.ha-makom.co.il/feed/'] },
+  { id: 'hamakom', name: 'המקום הכי חם בגיהנום', group: 'left', notRunning: true, lang: 'he', kind: 'rss', urls: ['https://www.ha-makom.co.il/feed/'] },
   // The weekly of the Communist Party of Israel.
-  { id: 'zoha', name: 'זו הדרך', group: 'left', lang: 'he', kind: 'rss', urls: ['https://zoha.org.il/feed/'] },
+  { id: 'zoha', name: 'זו הדרך', group: 'left', notRunning: true, lang: 'he', kind: 'rss', urls: ['https://zoha.org.il/feed/'] },
 
   { id: 'kikar', name: 'כיכר השבת', group: 'haredi', lang: 'he', kind: 'rss', urls: ['https://www.kikar.co.il/feed'] },
   { id: 'jdn', name: 'JDN', group: 'haredi', lang: 'he', kind: 'rss', urls: ['https://www.jdn.co.il/feed/'] },
@@ -104,8 +106,8 @@ export const LINK_ONLY: Source[] = [
   { id: 'reshet13', name: 'חדשות 13', group: 'center', lang: 'he', kind: 'rss', urls: [] },
   { id: 'davar', name: 'דבר', group: 'left', lang: 'he', kind: 'rss', urls: ['https://www.davar1.co.il/feed/'] },
   { id: 'zman', name: 'זמן ישראל', group: 'left', slot: 'center-left', lang: 'he', kind: 'rss', urls: ['https://www.zman.co.il/feed/'] },
-  { id: 'the7eye', name: 'העין השביעית', group: 'left', lang: 'he', kind: 'rss', urls: [] },
-  { id: 'mekomit', name: 'שיחה מקומית', group: 'left', lang: 'he', kind: 'rss', urls: ['https://www.mekomit.co.il/feed/'] },
+  { id: 'the7eye', name: 'העין השביעית', group: 'left', notRunning: true, lang: 'he', kind: 'rss', urls: [] },
+  { id: 'mekomit', name: 'שיחה מקומית', group: 'left', notRunning: true, lang: 'he', kind: 'rss', urls: ['https://www.mekomit.co.il/feed/'] },
 ];
 
 /**

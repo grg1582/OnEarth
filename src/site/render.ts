@@ -258,9 +258,13 @@ export function percentages(parts: number[]): number[] {
   return parts.map(n => (n ? Math.max(1, Math.round((n * 100) / total)) : 0));
 }
 
-/** What outlets of one side add to the split: the part that they are of all the side's outlets, so that a side does not get more because it has more of them. */
+/**
+ * What outlets of one side add to the split: the part that they are of all the side's outlets, so that a side does not
+ * get more because it has more of them. Outlets that do not follow the news around the clock are in neither number.
+ */
 function reach(group: Group, sourceIds: string[]): number {
-  return new Set(sourceIds).size / [...OUTLETS.values()].filter(s => s.group === group).length;
+  const running = [...OUTLETS.values()].filter(s => s.group === group && !s.notRunning);
+  return running.filter(s => sourceIds.includes(s.id)).length / running.length;
 }
 
 /** Each side's share of the coverage. `leaders` are the sides with the most: more than one in a tie. */
@@ -332,11 +336,11 @@ function coverage(event: EventView, href: Href): string {
     ['פילוח הסיקור', leading(share, leaders)],
   ];
   const from = list(leaders.map(s => FROM[s]));
-  const line = leaders.length === 1 ? `הסיקור הרחב ביותר הוא ${from}, ${share[leaders[0]!]}%` : `הסיקור הרחב ביותר הוא ${from}, במידה שווה`;
+  const line = !leaders.length ? 'האירוע סוקר רק באתרים שלא נכללים באחוזים' : leaders.length === 1 ? `הסיקור הרחב ביותר הוא ${from}, ${share[leaders[0]!]}%` : `הסיקור הרחב ביותר הוא ${from}, במידה שווה`;
   const segments = SLOTS.map((s, i) => slotShare[i]
     ? `<span class="c-${s}" style="flex-grow:${slotShare[i]}" title="${SLOT_NAMES[s]}">${slotShare[i]}%</span>` : '').join('');
   const columns = SLOTS.map((s, i) =>
-    `<li class="${slotShare[i] ? `c-${s}` : 'none'}"><div><p>${column(outlets(inSlot[i]!))}</p></div>${SLOT_NAMES[s]}</li>`).join('');
+    `<li class="${inSlot[i]!.length ? `c-${s}` : 'none'}"><div><p>${column(outlets(inSlot[i]!))}</p></div>${SLOT_NAMES[s]}</li>`).join('');
   return `<aside class="coverage-side" data-coverage><section class="details"><h2>פרטי הסיקור</h2>
 <dl>${rows.map(([name, value]) => `<div><dt>${name}</dt><dd>${value}</dd></div>`).join('')}</dl></section>
 <section class="split"><div class="title"><h2>פילוח הסיקור</h2>
@@ -390,14 +394,17 @@ ${madeBy(event)}</section>`;
 function amounts(event: EventView): string {
   const { share, leaders } = shares(event);
   const covered = coveredGroups(event);
-  const least = Math.min(...covered.map(g => share[g]));
+  // A side can be covered only by outlets that the percentages leave out.
+  const counted = covered.filter(g => share[g]);
+  const uncounted = covered.filter(g => !share[g]);
+  const least = Math.min(...counted.map(g => share[g]));
   const names = (groups: Group[]) => list(groups.map(g => FROM[g]));
   const count = `${countArticles(covered.reduce((n, g) => n + event.sides[g]!.cards.length, 0))} מ${countSources(event) === 1 ? 'אתר אחד' : `-${countSources(event)} אתרים`}`;
   const missing = ORDER.filter(g => !covered.includes(g));
-  const most = share[leaders[0]!];
-  return `נמצאו ${count}. ${least === most
-    ? `לכל הצדדים שסיקרו יש אותו חלק, ${most}%.`
-    : `הסיקור הרחב ביותר הוא ${names(leaders)} (${most}%), והמצומצם ביותר ${names(covered.filter(g => share[g] === least))} (${least}%).`}${missing.length ? ` לא נמצא סיקור ${names(missing)}.` : ''}`;
+  const most = leaders[0] && share[leaders[0]];
+  return `נמצאו ${count}.${!most ? '' : least === most
+    ? ` ${uncounted.length ? 'לשאר הצדדים' : 'לכל הצדדים'} שסיקרו יש אותו חלק, ${most}%.`
+    : ` הסיקור הרחב ביותר הוא ${names(leaders)} (${most}%), והמצומצם ביותר ${names(counted.filter(g => share[g] === least))} (${least}%).`}${uncounted.length ? ` הסיקור ${names(uncounted)} הוא רק מאתרים שלא נכללים באחוזים.` : ''}${missing.length ? ` לא נמצא סיקור ${names(missing)}.` : ''}`;
 }
 
 function comparison(event: EventView, { overview, shared, differences }: Comparison): string {
@@ -551,6 +558,7 @@ export function ratingsPage(href: Href): string {
 <li><h3>כתבה מכל קבוצה בתורה</h3><p>ברשימה של כל הכתבות מופיעה כתבה אחת מכל קבוצה בכל פעם, כדי שאף צד לא ימלא את ראש הרשימה.</p></li>
 <li><h3>צבעים</h3><p>הצבעים נועדו רק להבדיל בין הקבוצות, ואינם מייצגים מפלגות.</p></li>
 <li><h3>אחוזים</h3><p>האחוזים משווים בין הצדדים לפי החלק מהאתרים של כל צד שסיקר את האירוע. לכל הצדדים יש משקל זהה, גם אם לאחד מהם יש יותר אתרים. כל אתר נספר פעם אחת, גם אם פרסם כמה כתבות. למשל, אם סיקרו את האירוע מחצית מהאתרים של הימין ומחצית מהאתרים של המרכז, כל צד מקבל 50%. הסכום הוא 100, עד כדי עיגול.</p></li>
+<li><h3>אתרים שלא נכללים באחוזים</h3><p>באחוזים נכללים רק אתרים שמדווחים חדשות באופן שוטף לאורך היום. ${list([...OUTLETS.values()].filter(s => s.notRunning).map(s => esc(s.name)))} מתמקדים בתחקירים, בפרשנות, בביקורת תקשורת או בעיתונות מפלגתית. הכתבות שלהם מופיעות באתר, אבל לא משפיעות על האחוזים.</p></li>
 <li><h3>כפתור אפור</h3><p>כשקבוצה לא סיקרה אירוע, הכפתור שלה אפור. הכוונה היא רק לאתרים שברשימה הזאת.</p></li></ul></section></main>`;
 }
 
