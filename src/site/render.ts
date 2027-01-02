@@ -260,11 +260,11 @@ export function percentages(parts: number[]): number[] {
 
 /**
  * What outlets of one side add to the split: the part that they are of all the side's outlets, so that a side does not
- * get more because it has more of them. Outlets that do not follow the news around the clock are in neither number.
+ * get more because it has more of them. Outlets that are `uncounted` are in neither number.
  */
 function reach(group: Group, sourceIds: string[]): number {
-  const running = [...OUTLETS.values()].filter(s => s.group === group && !s.notRunning);
-  return running.filter(s => sourceIds.includes(s.id)).length / running.length;
+  const counted = [...OUTLETS.values()].filter(s => s.group === group && !s.uncounted);
+  return counted.filter(s => sourceIds.includes(s.id)).length / counted.length;
 }
 
 /** Each side's share of the coverage. `leaders` are the sides with the most: more than one in a tie. */
@@ -541,6 +541,7 @@ function outletGroup(slot: Slot): string {
 }
 
 export function ratingsPage(href: Href): string {
+  const uncounted = (why: Source['uncounted']) => list([...OUTLETS.values()].filter(s => s.uncounted === why).map(s => esc(s.name)));
   return `<main class="wrap page about ratings">${back(href)}<header><h1>המקורות שלנו</h1>
 <p class="lead">כל אתר חדשות שייך לקבוצה אחת קבועה. הסיווג מתאר את קו המערכת של האתר או את הקהל שהוא פונה אליו. הוא לא ציון על איכות או על אמינות, והוא לא נקבע לפי כתבה בודדת.</p></header>
 <div class="groups">${SLOTS.map(outletGroup).join('\n')}</div>
@@ -558,7 +559,7 @@ export function ratingsPage(href: Href): string {
 <li><h3>כתבה מכל קבוצה בתורה</h3><p>ברשימה של כל הכתבות מופיעה כתבה אחת מכל קבוצה בכל פעם, כדי שאף צד לא ימלא את ראש הרשימה.</p></li>
 <li><h3>צבעים</h3><p>הצבעים נועדו רק להבדיל בין הקבוצות, ואינם מייצגים מפלגות.</p></li>
 <li><h3>אחוזים</h3><p>האחוזים משווים בין הצדדים לפי החלק מהאתרים של כל צד שסיקר את האירוע. לכל הצדדים יש משקל זהה, גם אם לאחד מהם יש יותר אתרים. כל אתר נספר פעם אחת, גם אם פרסם כמה כתבות. למשל, אם סיקרו את האירוע מחצית מהאתרים של הימין ומחצית מהאתרים של המרכז, כל צד מקבל 50%. הסכום הוא 100, עד כדי עיגול.</p></li>
-<li><h3>אתרים שלא נכללים באחוזים</h3><p>באחוזים נכללים רק אתרים שמדווחים חדשות באופן שוטף לאורך היום. ${list([...OUTLETS.values()].filter(s => s.notRunning).map(s => esc(s.name)))} מתמקדים בתחקירים, בפרשנות, בביקורת תקשורת או בעיתונות מפלגתית. הכתבות שלהם מופיעות באתר, אבל לא משפיעות על האחוזים.</p></li>
+<li><h3>אתרים שלא נכללים באחוזים</h3><p>${uncounted('focus')} לא נכללים כי הם מתמקדים בתחקירים, בפרשנות, בביקורת תקשורת או בעיתונות מפלגתית, ולא בדיווח שוטף. ${uncounted('economy')} לא נכללים כי הם מתמקדים בכלכלה. הכתבות של כולם מופיעות באתר, אבל לא משפיעות על האחוזים.</p></li>
 <li><h3>כפתור אפור</h3><p>כשקבוצה לא סיקרה אירוע, הכפתור שלה אפור. הכוונה היא רק לאתרים שברשימה הזאת.</p></li></ul></section></main>`;
 }
 
