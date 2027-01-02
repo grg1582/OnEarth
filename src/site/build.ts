@@ -37,6 +37,7 @@ interface Options {
 /**
  * The pages, and the files they use. A file's name changes with its content, so browsers can keep it. `archive` has every
  * event whose page is still stored, with those of the home page. It is a day short, so that no link leads to a deleted page.
+ * An event that a later one overtook gets a page, and is in the archive at once.
  */
 export async function buildSite(events: EventView[], options: Options): Promise<{ files: SiteFile[]; pages: SiteFile[]; archive: Past[] }> {
   const files = new Map<string, SiteFile>();
@@ -59,7 +60,12 @@ export async function buildSite(events: EventView[], options: Options): Promise<
 
   const now = options.now ?? new Date();
   const oldest = new Date(now.getTime() - (EVENT_DAYS - 1) * 86_400_000).toISOString();
-  const past = (options.archive ?? []).filter(p => p.storedAt > oldest && !events.some(e => e.slug === p.slug));
+  const current = shown.filter(e => !e.later);
+  const stored = (e: EventView): Past => ({ ...listed(e), storedAt: now.toISOString() });
+  const past = [
+    ...shown.filter(e => e.later).map(stored),
+    ...(options.archive ?? []).filter(p => p.storedAt > oldest && !events.some(e => e.slug === p.slug)),
+  ];
 
   const page = (path: string, title: string, body: string, days?: number): SiteFile => ({
     path, days, type: 'text/html; charset=utf-8', body: `<!DOCTYPE html>
@@ -94,11 +100,11 @@ ${body}
       page('/login', name, loginPage(siteHref)),
       page('/stats-login', `נתוני שימוש | ${name}`, statsLoginPage()),
       full('/stats', `נתוני שימוש | ${name}`, statsPage()),
-      full('/timeline', `ציר זמן | ${name}`, timeline(shown, siteHref, past.length > 0)),
+      full('/timeline', `ציר זמן | ${name}`, timeline(current, siteHref, past.length > 0)),
       ...past.length ? [full('/archive', `ארכיון | ${name}`, archivePage(past, siteHref))] : [],
       // Last, so that it never links to a page that is not stored yet.
-      full('/', `${name} | ${SLOGAN}`, home(shown, siteHref, past.length > 0)),
+      full('/', `${name} | ${SLOGAN}`, home(current, siteHref, past.length > 0)),
     ],
-    archive: [...shown.map(e => ({ ...listed(e), storedAt: now.toISOString() })), ...past],
+    archive: [...current.map(stored), ...past],
   };
 }

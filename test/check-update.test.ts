@@ -12,6 +12,16 @@ test('an event is new when the editor has seen none of its articles, and only th
   assert.deepEqual(newEvents(events, known(edits, [], new Date())).map((e) => e.id), ['c1', 'e1']);
 });
 
+test('an event that a later one overtook takes no place among the first five', () => {
+  const event = (...urls: string[]) => ({ id: urls[0], articles: urls.map((url) => ({ url })) }) as Event;
+  const events = [event('a1', 'a2', 'a3'), event('b1'), event('c1'), event('d1'), event('e1'), event('f1')];
+  const seen = (url: string, more = {}) => ({ slug: url, read: [articleId(url)], ...more });
+  const old = { slug: 'old', read: ['a1', 'a2'].map(articleId), overtakenBy: 'b1' };
+  const edits = (first: object) => ({ events: [first, ...['b1', 'c1', 'd1', 'e1'].map((u) => seen(u))], skipped: [] }) as never;
+  assert.deepEqual(newEvents(events, known(edits(old), [], new Date())).map((e) => e.id), ['f1']);
+  assert.deepEqual(newEvents(events, known(edits({ ...old, overtakenBy: undefined }), [], new Date())), []);
+});
+
 test('an update does not start near another one', () => {
   const wait = (now: string, updated: string, fired?: string) => reasonToWait(new Date(`2026-12-29T${now}:00Z`), `2026-12-29T${updated}:00Z`, fired && `2026-12-29T${fired}:00Z`);
   assert.equal(wait('10:15', '09:30'), undefined);

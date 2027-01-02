@@ -25,10 +25,18 @@ interface Fired {
 }
 const KEPT_IDS = 500;
 
-/** The events at the top that have no article in common with what the editor has seen. */
-export function newEvents(events: Event[], known: Pick<Known, 'ids'>): Event[] {
+/**
+ * The events at the top that have no article in common with what the editor has seen. An overtaken event is not on the home
+ * page, so it takes no place at the top here either.
+ */
+export function newEvents(events: Event[], known: Pick<Known, 'ids' | 'overtaken'>): Event[] {
   const seen = new Set(known.ids);
-  return events.slice(0, TOP).filter((e) => !e.articles.some((a) => seen.has(articleId(a.url))));
+  const overtaken = new Set(known.overtaken);
+  const isOvertaken = (e: Event) => {
+    const old = e.articles.map((a) => articleId(a.url)).filter((id) => seen.has(id));
+    return old.filter((id) => overtaken.has(id)).length > old.length / 2;
+  };
+  return events.filter((e) => !isOvertaken(e)).slice(0, TOP).filter((e) => !e.articles.some((a) => seen.has(articleId(a.url))));
 }
 
 /**
@@ -52,7 +60,7 @@ async function main(): Promise<void> {
   if (!res.ok) throw new Error(`${KNOWN_PATH} answered ${res.status}`);
   const known = await res.json() as Known;
   const fired = await readJson<Fired>(FIRED_FILE, {});
-  const found = newEvents(await readJson<Event[]>(EVENTS_FILE, []), { ids: [...known.ids, ...handled(fired, known.at)] });
+  const found = newEvents(await readJson<Event[]>(EVENTS_FILE, []), { ...known, ids: [...known.ids, ...handled(fired, known.at)] });
   console.log(`Last update: ${known.at}. New events in the first ${TOP}: ${found.length}`);
   // Without headlines, because the log of a public repository is public.
   for (const e of found) console.log(`- ${e.sourceIds.length} outlets, ${e.groups.length} sides`);

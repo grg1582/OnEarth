@@ -3,7 +3,7 @@
 import { writeFile } from 'node:fs/promises';
 import { articleId, type Article } from './article.ts';
 import type { Event } from './cluster.ts';
-import { findFor, problems, tooLong, unsummarised, untranslated, type Edits } from './edit.ts';
+import { findFor, laterOf, problems, tooLong, unsummarised, untranslated, type Edits } from './edit.ts';
 import type { FrontStory } from './front-pages.ts';
 import { GROUP_NAMES, LINK_ONLY, SOURCES, type Group } from './sources.ts';
 import { ARTICLES_FILE, EDITS_FILE, EVENTS_FILE, NO_EDITS, OPEN_STORIES_FILE, readJson } from './store.ts';
@@ -42,6 +42,8 @@ const out = events.map((event, i) => {
   if (!edit) return `${head}\nNew\n${byGroup(event.articles)}`;
   const read = new Set(edit.read);
   const added = event.articles.filter(a => !read.has(articleId(a.url)));
+  const later = laterOf(edit, edits.events);
+  if (later) return [head, `Written as ${edit.slug}, and overtaken by ${later.slug}: it is off the home page and needs no writing.`, ...added.length ? ['New articles. Move those that are about the later event:', byGroup(added, false)] : []].join('\n');
   const todo = [
     ...problems(event, edit).map(p => `- ${p.part ?? 'event'}: ${p.text}`),
     ...tooLong(edit).map(g => `- ${g}: rests on one article, so it needs one point of one sentence`),

@@ -35,6 +35,11 @@ export interface Edit {
   hebrew?: Record<string, string>;
   /** Articles that a search found, from the outlets in LINK_HOSTS. */
   links?: { sourceId: string; url: string; title: string; /** Set by save-edits: the event's last report when the link was found. */ at?: string }[];
+  /**
+   * The slug of a later event that made this one out of date, such as an attack after the reports that one may come. It
+   * leaves the home page for the archive, and the two pages lead to each other.
+   */
+  overtakenBy?: string;
   points: Partial<Record<Group, Point[]>>;
   /**
    * Needed when two sides or more have a summary. It is written again whenever a summary changes. The points of its
@@ -88,6 +93,19 @@ const LEAD_SIDES: Group[] = ['right', 'center', 'left'];
 export function withLead(views: EventView[]): EventView[] {
   const lead = views.find(v => LEAD_SIDES.every(g => v.sides[g]?.cards.length));
   return lead ? [lead, ...views.filter(v => v !== lead)] : views;
+}
+
+/** The event that overtook this one and was not overtaken itself. Undefined when there is none, or when the names lead in a circle. */
+export function laterOf<T extends Pick<Edit, 'slug' | 'overtakenBy'>>(edit: T, written: T[]): T | undefined {
+  const passed = new Set([edit]);
+  let last = edit;
+  while (last.overtakenBy) {
+    const next = written.find(w => w.slug === last.overtakenBy);
+    if (!next) break;
+    if (passed.has(next)) return undefined;
+    passed.add(last = next);
+  }
+  return last === edit ? undefined : last;
 }
 
 /** The event's articles, without those that the editor dropped. */

@@ -83,6 +83,10 @@ export interface EventView {
   updatedAt: string;
   picture?: Picture;
   comparison?: Comparison;
+  /** A later event made this one out of date. Its page is kept, but it is not on the home page. */
+  later?: { slug: string; title: string };
+  /** The events that this one made out of date. */
+  earlier?: { slug: string; title: string }[];
   /** A group with no coverage is absent. */
   sides: Partial<Record<Group, Side>>;
 }

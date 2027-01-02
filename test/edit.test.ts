@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { articleId, type Article } from '../src/article.ts';
 import type { Event } from '../src/cluster.ts';
 import type { Group } from '../src/sources.ts';
-import { findFor, problems, tooClose, tooLong, toView, unsummarised, untranslated, withLead, type Edit } from '../src/edit.ts';
+import { findFor, laterOf, problems, tooClose, tooLong, toView, unsummarised, untranslated, withLead, type Edit } from '../src/edit.ts';
 
 const article = (over: Partial<Article>): Article => ({
   url: 'https://x.example/right', sourceId: 'kipa', group: 'right', lang: 'he', title: 'השר הודיע על רפורמה במחירי הדיור',
@@ -158,4 +158,12 @@ test('the summary of a side with one article gives way to the outlet\'s own, whe
   const two = [right, article({ url: 'https://x.example/2', excerpt: text })];
   const view = toView({ ...event, articles: two }, edit({ points: { right: [{ text: 'תוכנית דיור.', from: [id(two[1]!)] }] } }), approved);
   assert.equal(view.sides.right!.own, undefined);
+});
+
+test('an overtaken event leads to the last event that overtook it', () => {
+  const [a, b, c] = [{ slug: 'a', overtakenBy: 'b' }, { slug: 'b', overtakenBy: 'c' }, { slug: 'c' }] as [{ slug: string; overtakenBy?: string }, { slug: string; overtakenBy?: string }, { slug: string; overtakenBy?: string }];
+  assert.equal(laterOf(a, [a, b, c]), c);
+  assert.equal(laterOf(c, [a, b, c]), undefined);
+  assert.equal(laterOf(a, [a]), undefined);
+  assert.equal(laterOf(a, [a, { slug: 'b', overtakenBy: 'a' }]), undefined);
 });

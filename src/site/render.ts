@@ -436,14 +436,14 @@ export function eventPage(event: EventView, href: Href): string {
   return `<main class="wrap"><article class="event"><div class="story">${back(href)}
 <p class="meta">${esc(event.topic)}, עודכן ${time(event.updatedAt)}</p>
 <h1>${esc(event.title)}</h1>
-<div class="sides"><div class="tabs" role="tablist" aria-label="סיכום לפי קבוצה">${tabs}</div>
+${event.later ? `<p class="later">התפתחות חדשה: <a href="${href(event.later.slug)}">${esc(event.later.title)}</a></p>\n` : ''}<div class="sides"><div class="tabs" role="tablist" aria-label="סיכום לפי קבוצה">${tabs}</div>
 ${panels}
 ${event.comparison ? `<div role="tabpanel" id="${event.slug}-all" aria-labelledby="${event.slug}-all-tab" hidden>${comparison(event, event.comparison)}${BY_AI}</div>` : ''}</div>
 <details class="report"><summary>מצאת טעות?</summary>
 <form data-report="${esc(event.slug)}"><label for="${event.slug}-text">מה לא נכון בעמוד?</label>
 <textarea id="${event.slug}-text" name="text" rows="3" maxlength="1000" required></textarea>
 <button type="submit">שליחה</button><p role="status"></p></form></details>
-</div>
+${event.earlier ? `<div class="earlier"><h2>מה קדם לאירוע</h2><ul>${event.earlier.map(e => `<li><a href="${href(e.slug)}">${esc(e.title)}</a></li>`).join('')}</ul></div>\n` : ''}</div>
 ${coverage(event, href)}
 ${articles(event, open)}
 </article></main>`;

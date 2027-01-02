@@ -170,6 +170,13 @@ h1, h2 { line-height: 1.2; font-weight: 700; text-wrap: balance; }
 .signed { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-top: auto; padding-top: 14px; font-size: 15px; font-weight: 600; }
 .signed .mark { width: 18px; height: 18px; }
 .report { max-width: 660px; }
+/* An event that a later one made out of date leads to it, and the later one leads back. */
+.later { margin: 14px 0 20px; padding: 12px 16px; border-inline-start: 4px solid var(--ink); font-size: 16px; line-height: 1.5; }
+.later a { font-weight: 600; }
+.earlier { max-width: 660px; margin-top: 20px; }
+.earlier h2 { margin: 0 0 6px; font-size: 18px; }
+.earlier ul { margin: 0; padding: 0; list-style: none; }
+.earlier li { padding-block: 8px; line-height: 1.5; }
 .sides + .report { margin-top: -44px; }
 .sides + .report summary { display: block; width: fit-content; margin-inline-start: auto; }
 @media (max-width: 370px) {

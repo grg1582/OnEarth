@@ -31,8 +31,8 @@ ${await iconStyles()}
 </style></head><body>
 <p class="try">תצוגה לתכנון, עם חדשות מ-28 בדצמבר. כל קוד כניסה יעבוד. התמונות הן לדוגמה.</p>
 ${view('login', loginPage(href), false)}
-${view('home', home(events, href))}
-${view('timeline', timeline(events, href))}
+${view('home', home(events.filter(e => !e.later), href))}
+${view('timeline', timeline(events.filter(e => !e.later), href))}
 ${events.map(e => view(e.slug, eventPage(e, href))).join('\n')}
 ${view('about', aboutPage(href, email))}
 ${view('ratings', ratingsPage(href))}

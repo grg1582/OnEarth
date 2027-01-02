@@ -355,3 +355,14 @@ test('an event that left the home page stays in the archive as long as its page'
   assert.ok(second.pages.at(-1)!.body.includes('href="/archive"'));
   assert.ok(!paths(await build(next, '2027-01-27T12:00:00Z', second.archive)).includes('/archive'));
 });
+
+test('an overtaken event is in the archive and not on the home page, and the two pages lead to each other', async () => {
+  const old: EventView = { ...events[0]!, slug: 'old', title: 'ישנה', later: { slug: 'budget', title: 'חדשה' } };
+  const built = await buildSite([{ ...events[0]!, earlier: [{ slug: 'old', title: 'ישנה' }] }, old], { email: 'editor@example.com', iconCss: '' });
+  const page = (path: string) => built.pages.find(p => p.path === path)!.body as string;
+  assert.ok(!page('/').includes('/e/old') && !page('/timeline').includes('/e/old'));
+  assert.ok(page('/archive').includes('href="/e/old"') && !page('/archive').includes('href="/e/budget"'));
+  assert.ok(page('/e/old').includes('התפתחות חדשה: <a href="/e/budget">'));
+  assert.ok(page('/e/budget').includes('<li><a href="/e/old">ישנה</a></li>'));
+  assert.deepEqual(built.archive.map(e => e.slug), ['budget', 'old']);
+});

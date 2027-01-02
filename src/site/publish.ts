@@ -51,4 +51,4 @@ const already = storedFiles();
 const added = files.map(entry).filter(e => !already.has(e.key));
 if (added.length) await store('files', added);
 await store('pages', [...pages.map(entry), { key: 'archive', value: JSON.stringify(archive) }, entry({ path: KNOWN_PATH, type: 'application/json', body: JSON.stringify(known(edits, await readJson<Article[]>(ARTICLES_FILE, []), new Date())) })]);
-console.log(`Stored ${pages.length} pages and ${added.length} new files. The archive has ${archive.length - events.length} events besides those of the home page.`);
+console.log(`Stored ${pages.length} pages and ${added.length} new files. The archive has ${archive.length - events.filter(e => !e.later).length} events besides those of the home page.`);

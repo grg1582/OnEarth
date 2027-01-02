@@ -3,7 +3,7 @@
 // from the last run. In `from`, an article of `links` can be named by its address.
 import { articleId } from './article.ts';
 import type { Event } from './cluster.ts';
-import { findFor, problems, tooClose, tooLong, unsummarised, untranslated, type Edit, type Edits } from './edit.ts';
+import { findFor, laterOf, problems, tooClose, tooLong, unsummarised, untranslated, type Edit, type Edits } from './edit.ts';
 import type { FrontStory } from './front-pages.ts';
 import { EDITS_FILE, EVENTS_FILE, FRONT_FILE, NO_EDITS, readJson, writeJson } from './store.ts';
 
@@ -67,6 +67,14 @@ for (const { number, also = [], ...fields } of draft.events) {
   for (const a of untranslated(event, edit)) {
     failed++;
     console.log(`${edit.slug}: no Hebrew headline: ${articleId(a.url)} ${a.title}`);
+  }
+}
+for (const e of out.events) {
+  if (!e.overtakenBy || laterOf(e, out.events)) continue;
+  // Once the later event has no articles left, it is gone from the file.
+  if (draft.events.some(d => d.overtakenBy === e.overtakenBy)) {
+    failed++;
+    console.log(`${e.slug}: overtakenBy is not the slug of a later event: ${e.overtakenBy}`);
   }
 }
 // A choice is kept for as long as the story is on the home page.
