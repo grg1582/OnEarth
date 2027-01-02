@@ -258,13 +258,16 @@ export function percentages(parts: number[]): number[] {
   return parts.map(n => (n ? Math.max(1, Math.round((n * 100) / total)) : 0));
 }
 
+/** What each side counts in the coverage split. The rest is divided evenly between the right, the center and the left. */
+const SHARE_WEIGHT: Record<Group, number> = { right: 65 / 3, center: 65 / 3, left: 65 / 3, haredi: 15, arab: 20 };
+
 /**
- * What outlets of one side add to the split: the part that they are of all the side's outlets, so that a side does not
- * get more because it has more of them. Outlets that are `uncounted` are in neither number.
+ * What outlets of one side add to the split: the part that they are of all the side's outlets, times the side's weight,
+ * so that a side does not get more because it has more of them. Outlets that are `uncounted` are in neither number.
  */
 function reach(group: Group, sourceIds: string[]): number {
   const counted = [...OUTLETS.values()].filter(s => s.group === group && !s.uncounted);
-  return counted.filter(s => sourceIds.includes(s.id)).length / counted.length;
+  return (counted.filter(s => sourceIds.includes(s.id)).length / counted.length) * SHARE_WEIGHT[group];
 }
 
 /** Each side's share of the coverage. `leaders` are the sides with the most: more than one in a tie. */
@@ -558,7 +561,7 @@ export function ratingsPage(href: Href): string {
 <li><h3>פתיחה במרכז</h3><p>כל אירוע נפתח בסיכום של המרכז. כשאין שם סיכום נפתחת קבוצה אחרת, שמתחלפת מאירוע לאירוע.</p></li>
 <li><h3>כתבה מכל קבוצה בתורה</h3><p>ברשימה של כל הכתבות מופיעה כתבה אחת מכל קבוצה בכל פעם, כדי שאף צד לא ימלא את ראש הרשימה.</p></li>
 <li><h3>צבעים</h3><p>הצבעים נועדו רק להבדיל בין הקבוצות, ואינם מייצגים מפלגות.</p></li>
-<li><h3>אחוזים</h3><p>האחוזים משווים בין הצדדים לפי החלק מהאתרים של כל צד שסיקר את האירוע. לכל הצדדים יש משקל זהה, גם אם לאחד מהם יש יותר אתרים. כל אתר נספר פעם אחת, גם אם פרסם כמה כתבות. למשל, אם סיקרו את האירוע מחצית מהאתרים של הימין ומחצית מהאתרים של המרכז, כל צד מקבל 50%. הסכום הוא 100, עד כדי עיגול.</p></li>
+<li><h3>אחוזים</h3><p>האחוזים משווים בין הצדדים לפי החלק מהאתרים של כל צד שסיקר את האירוע. לכל צד יש משקל קבוע: הערבי 20%, החרדי 15%, ו-65% מחולקים שווה בשווה בין הימין, המרכז והשמאל. צד שיש לו יותר אתרים לא מקבל יותר. כל אתר נספר פעם אחת, גם אם פרסם כמה כתבות. האחוזים שמוצגים מחושבים מתוך הצדדים שסיקרו, ולכן הסכום שלהם הוא 100, עד כדי עיגול. מסיבה זו צד יכול לקבל יותר מהמשקל הקבוע שלו כשצדדים אחרים סיקרו פחות.</p></li>
 <li><h3>אתרים שלא נכללים באחוזים</h3><p>${uncounted('focus')} לא נכללים כי הם מתמקדים בתחקירים, בפרשנות, בביקורת תקשורת או בעיתונות מפלגתית, ולא בדיווח שוטף. ${uncounted('economy')} לא נכללים כי הם מתמקדים בכלכלה. הכתבות של כולם מופיעות באתר, אבל לא משפיעות על האחוזים.</p></li>
 <li><h3>כפתור אפור</h3><p>כשקבוצה לא סיקרה אירוע, הכפתור שלה אפור. הכוונה היא רק לאתרים שברשימה הזאת.</p></li></ul></section></main>`;
 }

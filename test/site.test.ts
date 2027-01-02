@@ -57,19 +57,19 @@ test('the split counts the part of each side\'s outlets, and equal parts get equ
     left: { points: [], cards: [card({ sourceId: 'haaretz' })] },
   } });
   const html = eventPage(e, href);
-  // Three of the center's seven counted outlets, however many articles, and one of the left's three.
-  assert.ok(html.includes('הסיקור הרחב ביותר הוא מהמרכז, 56%'));
+  // Three of the center's six counted outlets, however many articles, and one of the left's three.
+  assert.ok(html.includes('הסיקור הרחב ביותר הוא מהמרכז, 60%'));
   assert.equal(html.match(/<li class="none">/g)?.length, 5);
   // In the list below the lead: the leading side's share, and the number of outlets.
-  assert.ok(home([event(), e], href).includes('<span>56% מרכז</span>, 4 מקורות'));
+  assert.ok(home([event(), e], href).includes('<span>60% מרכז</span>, 4 מקורות'));
   // A tie names every leading side.
   const tie = event({ sides: { right: { points: [], cards: [card({ sourceId: 'kipa' }), card({ sourceId: 'inn' })] }, left: { points: [], cards: [card({ sourceId: 'haaretz' })] } } });
   assert.ok(home([e, tie], href).includes('<span>50% ימין</span>, <span>50% שמאל</span>, 3 מקורות'));
   assert.ok(eventPage(tie, href).includes('הסיקור הרחב ביותר הוא מהימין ומהשמאל, במידה שווה'));
-  // When one outlet of every side reports: one of six, of seven, of three, of five and of five.
+  // When one outlet of every side reports: 65 / 3 of six, of six and of three, 15 of five and 20 of five.
   const one = (sourceId: string) => ({ points: [], cards: [card({ sourceId })] });
   const all = eventPage(event({ sides: { right: one('kipa'), center: one('ynet'), left: one('haaretz'), haredi: one('kore'), arab: one('panet') } }), href);
-  for (const text of ['ימין <b>16%</b>', 'מרכז <b>14%</b>', 'שמאל <b>32%</b>', 'חרדי <b>19%</b>', 'ערבי <b>19%</b>']) assert.ok(all.includes(text), text);
+  for (const text of ['ימין <b>17%</b>', 'מרכז <b>17%</b>', 'שמאל <b>34%</b>', 'חרדי <b>14%</b>', 'ערבי <b>19%</b>']) assert.ok(all.includes(text), text);
   // When all of the right's six outlets and all of the left's three report, the two are equal.
   const side = (...ids: string[]) => ({ points: [], cards: ids.map(sourceId => card({ sourceId })) });
   assert.ok(eventPage(event({ sides: { right: side('israelhayom', 'now14', 'walla', 'inn', 'srugim', 'kipa'), left: side('haaretz', 'davar', 'zman') } }), href).includes('מהימין ומהשמאל, במידה שווה'));
@@ -82,10 +82,10 @@ test('uncounted outlets are shown, and the percentages leave them out', () => {
   const html = eventPage(event({ comparison, sides: { right: side('kipa', 'inn'), center: side('calcalist'), left: side('haaretz', ...slow) } }), href);
   assert.ok(html.includes('הוא מהימין ומהשמאל, במידה שווה') && html.includes('<dt>שמאל</dt><dd>6</dd>') && html.includes('data-source="zoha"') && html.includes('לשאר הצדדים שסיקרו יש אותו חלק, 50%. הסיקור מהמרכז הוא רק'));
   const only = eventPage(event({ comparison, sides: { right: side('kipa'), center: side('ynet', 'n12'), left: side(...slow) } }), href);
-  assert.ok(only.includes('והמצומצם ביותר מהימין (37%). הסיקור מהשמאל הוא רק מאתרים שלא נכללים באחוזים. לא נמצא סיקור'));
+  assert.ok(only.includes('והמצומצם ביותר מהימין (33%). הסיקור מהשמאל הוא רק מאתרים שלא נכללים באחוזים. לא נמצא סיקור'));
   assert.ok(!only.includes('>0%') && /<li class="c-left"><div><p>.*zoha|<li class="c-left"><div><p><(span|img)/.test(only));
   assert.ok(!/undefined|Infinity|NaN/.test(eventPage(event({ comparison, sides: { left: side(...slow) } }), href)));
-  assert.ok(ratingsPage(href).includes('<p>המקום הכי חם בגיהנום, זו הדרך, העין השביעית ושיחה מקומית לא נכללים') && ratingsPage(href).includes('כלכליסט ו-TheMarker לא נכללים'));
+  assert.ok(ratingsPage(href).includes('<p>המקום הכי חם בגיהנום, זו הדרך, העין השביעית ושיחה מקומית לא נכללים') && ratingsPage(href).includes('גלובס, כלכליסט ו-TheMarker לא נכללים'));
 });
 
 test('center-right and center-left are apart only in the split', () => {
@@ -233,5 +233,5 @@ test('the comparison is a tab of its own, and keeps one order of the sides', () 
   const panel = html.slice(html.indexOf('id="a-all"'), html.indexOf('data-report'));
   assert.deepEqual([...panel.matchAll(/class="side c-(\w+)"/g)].map(m => m[1]), ['right', 'arab', 'left']);
   assert.ok(panel.includes('נקודה ראשונה') && !panel.includes('<u>'));
-  assert.ok(panel.includes('נמצאו 2 כתבות מ-2 אתרים. הסיקור הרחב ביותר הוא מהשמאל (70%), והמצומצם ביותר מהמרכז (30%). לא נמצא סיקור מהימין, מהמגזר החרדי ומהחברה הערבית.'));
+  assert.ok(panel.includes('נמצאו 2 כתבות מ-2 אתרים. הסיקור הרחב ביותר הוא מהשמאל (67%), והמצומצם ביותר מהמרכז (33%). לא נמצא סיקור מהימין, מהמגזר החרדי ומהחברה הערבית.'));
 });

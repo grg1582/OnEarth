@@ -65,7 +65,7 @@ export const SOURCES: Source[] = [
     urls: ['RssChadashot', 'RssFeedsPolitiMedini', 'RssFeedsKalkalaBaArez', 'RssFeedsZavaVeBetachon'].map((s) => `https://www.maariv.co.il/Rss/${s}`),
   },
   {
-    id: 'globes', name: 'גלובס', group: 'center', lang: 'he', kind: 'rss',
+    id: 'globes', name: 'גלובס', group: 'center', uncounted: 'economy', lang: 'he', kind: 'rss',
     // The home page and law.
     urls: [2, 829].map((n) => `https://www.globes.co.il/webservice/rss/rssfeeder.asmx/FeederNode?iID=${n}`),
   },
