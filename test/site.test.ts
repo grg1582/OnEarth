@@ -85,7 +85,7 @@ test('uncounted outlets are shown, and the percentages leave them out', () => {
   assert.ok(only.includes('והמצומצם ביותר מהימין (37%). הסיקור מהשמאל הוא רק מאתרים שלא נכללים באחוזים. לא נמצא סיקור'));
   assert.ok(!only.includes('>0%') && /<li class="c-left"><div><p>.*zoha|<li class="c-left"><div><p><(span|img)/.test(only));
   assert.ok(!/undefined|Infinity|NaN/.test(eventPage(event({ comparison, sides: { left: side(...slow) } }), href)));
-  assert.ok(ratingsPage(href).includes('<p>המקום הכי חם בגיהנום, זו הדרך, העין השביעית ושיחה מקומית לא נכללים'));
+  assert.ok(ratingsPage(href).includes('<p>המקום הכי חם בגיהנום, זו הדרך, העין השביעית ושיחה מקומית לא נכללים') && ratingsPage(href).includes('כלכליסט ו-TheMarker לא נכללים'));
 });
 
 test('center-right and center-left are apart only in the split', () => {

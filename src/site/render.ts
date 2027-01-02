@@ -279,7 +279,7 @@ function shares(event: EventView): { share: Record<Group, number>; leaders: Grou
 
 /** "א", "א וב" or "א, ב וג". */
 function list(words: string[]): string {
-  return words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} ו${words.at(-1)}`;
+  return words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} ו${/^\w/.test(words.at(-1)!) ? '-' : ''}${words.at(-1)}`;
 }
 
 /** For example "33% ימין", or in a tie "33% שמאל, 33% ערבי". */
