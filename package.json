@@ -12,6 +12,7 @@
     "cluster": "node src/cluster-run.ts",
     "brief": "node src/brief.ts",
     "save-edits": "node src/save-edits.ts",
+    "proofread": "node src/proofread.ts",
     "picture": "node src/picture.ts",
     "build-view": "node src/build-view.ts",
     "preview": "node --env-file-if-exists=.env src/site/preview.ts",

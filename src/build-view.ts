@@ -2,6 +2,8 @@
 // summary with a problem is left out.
 import type { Event } from './cluster.ts';
 import { findFor, laterOf, problems, toView, unsummarised, untranslated, withLead, type Edit, type Edits } from './edit.ts';
+import { articleId } from './article.ts';
+import { unread } from './hebrew.ts';
 import type { EventView } from './site/model.ts';
 import { EDITS_FILE, EVENTS_FILE, NO_EDITS, readJson, SITE_FILE, writeJson } from './store.ts';
 
@@ -41,5 +43,13 @@ const past = overtaken.flatMap(({ view, by }) => {
   return [{ ...view, later: { slug: later.slug, title: later.title } }];
 });
 await writeJson(SITE_FILE, [...withLead(views), ...past]);
+// This comes after the file is written, because `proofread` reads it.
+let toRead = 0;
+for (const view of views) {
+  const translated = Object.values(view.sides).flatMap(s => s.cards).filter(c => c.translated).map(c => articleId(c.url));
+  toRead += unread(edits.events.find(e => e.slug === view.slug)!, translated).length;
+}
+if (toRead) console.log(`${toRead} texts were not proofread. Run "npm run proofread".`);
+failed += toRead;
 console.log(`${SITE_FILE}: ${views.length} events, ${past.length} overtaken, ${failed} problems`);
 if (failed || !views.length) process.exitCode = 1;

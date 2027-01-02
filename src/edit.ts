@@ -40,6 +40,8 @@ export interface Edit {
    * leaves the home page for the archive, and the two pages lead to each other.
    */
   overtakenBy?: string;
+  /** The texts that were proofread, by `textId`. Set by `proofread`. */
+  proofread?: string[];
   points: Partial<Record<Group, Point[]>>;
   /**
    * Needed when two sides or more have a summary. It is written again whenever a summary changes. The points of its
